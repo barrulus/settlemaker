@@ -36,7 +36,7 @@ describe('inhabited cultivated countryside',()=> {
   });
 
   it('retains cultivated parcels around a large rural allocation with full clearance',()=> {
-    const model=createSettlementModel({...input,population:200000},{seed:2,development:{preset:'city',corePopulation:10000,ruralPopulation:20000}});
+    const model=createSettlementModel({...input,population:200000},{seed:2,farmland:true,development:{preset:'city',corePopulation:10000,ruralPopulation:20000}});
     expect(model.residents.assigned).toBe(200000);
     expect(model.residents.rural?.assigned).toBe(20000);
     const fields=new PlacementIndex<Polygon>();
@@ -72,7 +72,7 @@ describe('inhabited cultivated countryside',()=> {
   });
 
   it('distributes the reported 10k fixture among fields on short connected tracks',()=> {
-    const model=createSettlementModel(input,{seed:2,development});
+    const model=createSettlementModel(input,{seed:2,farmland:true,development});
     expect(model.residents.insideWalls.assigned).toBe(5000);
     expect(model.residents.rural).toMatchObject({requested:1000,assigned:1000,unassigned:0});
     expect(model.residents.assigned).toBe(10000);

@@ -42,13 +42,10 @@ function woodlandNoise(x: number, y: number, seed: number): number {
  * geometry, not a radial exclusion band, determines where trees can grow. */
 export function buildVegetation(
   site: Site, green: Green, lanes: Lane[], lots: Lot[], crofts: Croft[], fields: FieldBlock[],
-  groveEdge: RadialExtent, innerEdge: RadialExtent, shorefrontReachM: number, rng: SeededRandom,
+  groveEdge: RadialExtent, innerEdge: RadialExtent | null, shorefrontReachM: number, rng: SeededRandom,
   reservations: Point[][] = [],
   samplingScale = 1,
 ): Vegetation[] {
-  const rimExtent = innerEdge.plus(VEG_BAND_DEPTH_M);
-  const rimMaxM = rimExtent.maxM;
-  if (!(rimMaxM > 0)) return [];
   const maxRadius = Math.max(...floraKinds(site.biome, true).map(id => plantRadius(id, VEG_SCALE_MAX)));
   const rejected = floraClearance(green, lanes, lots, crofts, fields, site.water, shorefrontReachM, reservations, maxRadius);
   const banks = waterBoundarySegments(site.water);
@@ -122,6 +119,10 @@ export function buildVegetation(
     }
   }
 
+  // A compact settlement retains its interior groves but has no woodland band.
+  if (!innerEdge) return trees;
+  const rimExtent = innerEdge.plus(VEG_BAND_DEPTH_M);
+  const rimMaxM = rimExtent.maxM;
   // Close stems make overlapping crowns; broad correlated cover leaves
   // organic clearings. Arid and exposed biomes retain more open ground.
   const spacing = (site.biome === 'desert' ? 6 : site.biome === 'tundra' ? 4.8 : 3.8) * samplingScale;

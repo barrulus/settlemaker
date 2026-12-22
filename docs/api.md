@@ -134,6 +134,7 @@ reader and coverage validation.
 | --- | --- |
 | `seed` | Safe integer; omitted derives a seed from the settlement input. |
 | `engine` | `auto`, `village` or `city`; shorthand for layout selection. |
+| `farmland` | Optional boolean. Include fields and surrounding woodland by default up to 1,000 residents, independently of layout. Set `true` to include them at any population or `false` for a closer frame without them. Rural housing and population allocations are unchanged. |
 | `development` | Explicit preset, core/rural population and occupancy controls; see [planning](settlement-planning.md). |
 | `theme` | Named colour treatment; omitted uses natural biome colours. |
 | `style` | Partial `RenderTheme` overrides. |

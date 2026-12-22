@@ -4,8 +4,8 @@ Supported by both physical development presets through direct generation and
 compressed URL input. This is the contract for coverage, precision, precedence
 and diagnostics. All input and output geometry uses local metres.
 
-The hosted renderer is a separate deployment. A host must display the library's
-errors and warnings and verify the deployed version before enabling measured
+The hosted renderer is a separate deployment. A host must display generation
+errors and verify the deployed version before enabling measured
 inputs. See the [URL adapter contract](url-api.md) and [library API](api.md).
 
 ## Scope and wire format
@@ -426,7 +426,7 @@ FMG's painted bank outlines are separately offset and rounded; this provenance
 does not claim their stylized thickness as physical river width.
 
 If only mouth width is available, omit the unsupported local survey and
-show a nonfatal `water-river-local-width-unavailable` warning inside Settlemaker.
+record a nonfatal `water-river-local-width-unavailable` issue in the result.
 FMG communicates that omission through optional `waterContext.omittedRivers`,
 an array of `{ riverId?: string, reason: 'local-width-unavailable' }`. This is
 not a declaration that the surrounding region has no river. Mouth-width-only
@@ -435,8 +435,7 @@ rendering, if introduced later, needs an explicit approximation contract.
 For a custom unit, FMG must have a positive, explicit metres-per-unit conversion.
 If none exists, send `status: 'unknown-units'` with its label. Omit metric geometry
 and distance assertions. This is neither a zero-distance shore nor an empty
-measured survey. Settlemaker must display the units diagnostic itself so the
-iframe user can see why geographic water is unavailable. Do not silently assume custom units
+measured survey. Record the missing conversion in the water result. Do not silently assume custom units
 are kilometres. Audit each measurement by its source unit; kilometre-valued
 context windows and corridor distances also need the selected-unit conversion
 when their underlying measurements were made in map coordinates.
@@ -460,16 +459,11 @@ cannot read a cross-origin iframe's library result. Do not depend on iframe DOM
 access, polling its JavaScript, or a result listener that has not been specified.
 No `postMessage` protocol is introduced by this contract.
 
-Settlemaker must display errors and nonfatal warnings visibly **inside both the
-embedded preview and the external-open page**. Errors replace the failed map;
-nonfatal warnings accompany the rendered map. They must be readable on initial
-load without hover, clicking or other iframe interaction: FMG's preview can have
-pointer events disabled. Coverage errors include the required survey radius in
-the visible explanation. Unknown units and omitted local river widths must be
-identified as unavailable data, not presented as a verified dry landscape.
-
-Also expose a machine-readable `waterContextResult` through the library generation
-result for direct consumers and Settlemaker's own UI:
+Show fatal errors in both embedded previews and standalone maps without
+requiring pointer interaction. Include the required survey radius in coverage
+errors. Keep nonfatal warnings, including unknown units and missing local
+river widths, in the machine-readable `waterContextResult` on the generation
+result and session metadata. Successful maps display without debug banners.
 
 ```ts
 interface WaterContextResult {
@@ -506,7 +500,7 @@ representation for this mode.
 Roll out in this order:
 
 1. Implement and test the Settlemaker decoder, water preparation, bounded planning,
-   precedence, canonical/union-boundary queries, precision, visible diagnostics
+   precedence, canonical/union-boundary queries, precision, error reporting
    and output semantics described here.
 2. Publish/pin a release explicitly supporting **water-context v1 for both physical layouts**.
 3. Enable FMG's measured payload against that release. Verify both preview
@@ -538,8 +532,8 @@ Both implementations must test:
 - URL-budget/compression fallback cannot discard measured or unknown state.
 - No-context URLs retain existing compatibility behavior.
 - Real iframe and external-open flows for coverage errors, unknown units, geometry
-  conflicts and missing local river width: diagnostics visible without pointer
-  interaction; no implicit automatic resurvey. Library-only tests do not satisfy
+  conflicts and missing local river width. Verify visible fatal errors, retained
+  metadata, no debug banners and no automatic resurvey. Library-only tests do not satisfy
   this acceptance case.
 - A curve with endpoints outside the survey but an interior arc entering it;
   hidden coastlines, coastline edits/settings changes and an old loaded save.

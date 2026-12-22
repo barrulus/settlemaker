@@ -8,6 +8,8 @@ import { ROUTE_CLASS_ORDER, type RouteType } from '../village/route-class.js';
 export interface ParsedSettlementUrl {
   burg: AzgaarBurgInput;
   seedOverride?: number;
+  /** Generation override shared by flat and compressed links. */
+  farmland?: boolean;
   /** theme= preset name; caller validates against PALETTES. */
   paletteName?: string;
   /** style= decoded overrides, merged over the palette-derived theme. */
@@ -246,6 +248,10 @@ export async function parseSettlementUrl(
   try { resolveSettlementEngine(burg.population, burg.engine); }
   catch (error) { throw new UrlCodecError('engine', (error as Error).message); }
 
+  const farmland = params.get('farmland');
+  if (farmland !== null && farmland !== '1' && farmland !== '0') {
+    throw new UrlCodecError('farmland', 'farmland must be 1 or 0.');
+  }
   const style = params.get('style');
   let themeOverrides = style !== null
     ? sanitizeThemeOverrides(await decodeJsonParam(style))
@@ -268,6 +274,7 @@ export async function parseSettlementUrl(
 
   return {
     burg,
+    ...(farmland !== null ? { farmland: farmland === '1' } : {}),
     ...(seedOverride !== undefined ? { seedOverride } : {}),
     ...(paletteName !== undefined ? { paletteName } : {}),
     ...(themeOverrides !== undefined ? { themeOverrides } : {}),

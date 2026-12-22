@@ -1,6 +1,6 @@
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
 import { seedFromString } from '../input/azgaar-input.js';
-import { resolveSettlementEngine, type SettlementEngine } from '../input/settlement-engine.js';
+import { resolveSettlementEngine, VILLAGE_POP_CEILING, type SettlementEngine } from '../input/settlement-engine.js';
 import { inferWaterfront } from '../input/waterfront.js';
 import { coverageExceeded, WaterContextError } from '../input/water-context.js';
 import { paletteForTheme, type ThemeName } from '../output/palette.js';
@@ -22,6 +22,8 @@ export interface SettlementOptions {
   /** Preset shorthand when development is omitted; overrides input.engine. */
   engine?: SettlementEngine;
   seed?: number;
+  /** Include fields and outer woodland. Defaults to true through 1,000 residents. */
+  farmland?: boolean;
   theme?: ThemeName;
   style?: Partial<RenderTheme>;
   skin?: SettlementSkin;
@@ -45,6 +47,8 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
       throw new TypeError(`The ${key} generation option is retired. Use theme, style, skin and render for physical output; GeoJSON always uses settlemaker/physical-plan.`);
     }
   }
+  if (options.farmland !== undefined && typeof options.farmland !== 'boolean') throw new RangeError('farmland must be boolean');
+  const farmland = options.farmland ?? (input.population <= VILLAGE_POP_CEILING);
   const preset = resolveSettlementEngine(input.population, options.engine ?? input.engine);
   const development = resolveDevelopment(input.population, input.walls, options.development ?? { preset });
   if (options.theme !== undefined) paletteForTheme(options.theme);
@@ -85,7 +89,7 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     layout.scene.population = input.population;
     timeGenerationStage('rural', observe, () => addRuralHousing(layout, development, seed));
     residents = timeGenerationStage('residents', observe, () => allocateResidents(layout.buildings, input.population, development.corePopulation, development.ruralPopulation));
-    timeGenerationStage('landscape', observe, () => dressSettlement(layout, seed));
+    timeGenerationStage('landscape', observe, () => dressSettlement(layout, seed, farmland));
     const diagnostics = [...layout.diagnostics];
     if (frontage.adjustments.length) {
       const result = layout.site.waterContextResult ??= { version: 1, status: 'approximate', issues: [] };

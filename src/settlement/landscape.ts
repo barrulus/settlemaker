@@ -20,7 +20,7 @@ import { coverageExceeded } from '../input/water-context.js';
 
 /** Both layout techniques hand their occupied ground to the same field and
  * woodland planner. No pixel scale or population-to-diameter conversion. */
-export function dressSettlement(layout: Layout, seed: number): void {
+export function dressSettlement(layout: Layout, seed: number, farmland = true): void {
   const { scene, site, green } = layout;
   const L = scene.layers;
   const harbourGround = harbourSolidRings(L.harbours);
@@ -39,7 +39,8 @@ export function dressSettlement(layout: Layout, seed: number): void {
   }
   const lots=buildingLots(layout);
   const ruralIds=new Set(layout.buildings.filter(b=>b.settlementRole==='rural').map(b=>b.id));
-  const countryside=countrysidePlan(layout,seed),urbanLots=countryside.urbanLots;
+  // Plan before extending the approach roads, as their length affects field siting.
+  const countryside = farmland ? countrysidePlan(layout, seed) : undefined;
   const builtPoints = L.buildings.flatMap(b => b.ring.map(p => new Point(p.x, p.y)));
   // Rural homes reserve their actual footprints, not an empty radial envelope
   // around every hamlet. Fields remain interleaved with inhabited countryside.
@@ -79,27 +80,33 @@ export function dressSettlement(layout: Layout, seed: number): void {
   const lanes: Lane[] = L.roads.map((r, i) => ({ id: `street:${i}`, type: 'local', points: r.path.map(p => new Point(p.x, p.y)), widthM: r.width ?? 3 }));
   const reservations = [...L.greens.map(g => g.ring), ...L.piers.map(p => p.ring), ...harbourGround,
     ...L.buildings.filter(b => b.id && ruralIds.has(b.id)).map(b => b.ring)].map(r => r.map(p => new Point(p.x, p.y)));
-  const farmClaims=L.buildings.filter(b=>b.id?.startsWith('building:rural:')).map(b=>b.ring.map(p=>new Point(p.x,p.y)));
+  const farmClaims = farmland
+    ? L.buildings.filter(b => b.id?.startsWith('building:rural:')).map(b => b.ring.map(p => new Point(p.x,p.y)))
+    : [];
   for(const road of L.roads.filter(r=>r.id?.startsWith('street:rural:')))for(let i=1;i<road.path.length;i++) {
     const corridor=roadCorridor(road.path[i-1],road.path[i],(road.width??3)+1).vertices;
-    reservations.push(corridor);farmClaims.push(corridor);
+    reservations.push(corridor);
+    if (farmland) farmClaims.push(corridor);
   }
   const rng = new SeededRandom(seed ^ 0x51f15e);
-  const fields = buildFields(site, green, lanes, urbanLots, [], rng, new Set(urbanLots.map(l => l.id)), reservations, {
+  // Rural housing and water access are planned independently. Only subdivide
+  // the hinterland and extend the frame when the countryside is requested.
+  const fields = countryside ? buildFields(site, green, lanes, countryside.urbanLots, [], rng,
+    new Set(countryside.urbanLots.map(l => l.id)), reservations, {
     regionPlan: countryside.plan,
     accessible: countryside.cultivable,
     ...(farmClaims.length?{refineAround:{claims:farmClaims,targetAreaM2:1200,maxDepth:5}}:{}),
     parcelAreaM2: 1200 * Math.max(1, site.population / 20000),
     maxCutDepth: 20,
     approachLaneIds: new Set(lanes.filter((_,i)=>L.roads[i].kind==='road').map(l=>l.id)),
-  });
+  }) : {blocks: [], regionPolygon: []};
   L.fields = fields.blocks.map(f => ({ ring: f.polygon, glyph: f.glyph, angleDeg: f.furrowBearingDeg }));
   const landscapePoints = [...builtPoints, ...fields.blocks.flatMap(f => f.polygon), ...fields.regionPolygon];
   const edge = radialExtent(green.centre, landscapePoints, Math.max(1, green.diameter / 2));
   // City-scale landscapes use a coarser sampling grid, with actual tree sizes
   // retained. This bounds decorative output without changing housing or units.
   const samplingScale = Math.max(1, edge.maxM / 650);
-  const vegetation = buildVegetation(site, green, lanes, lots, [], fields.blocks, extent, edge, extent.maxM, rng, reservations, samplingScale);
+  const vegetation = buildVegetation(site, green, lanes, lots, [], fields.blocks, extent, farmland ? edge : null, extent.maxM, rng, reservations, samplingScale);
   if (samplingScale > 1) layout.diagnostics.push(`landscape vegetation sampled at ${samplingScale.toFixed(2)} times the base spacing`);
   L.vegetation.push(...vegetation.map(v => ({ at: v.position, kind: v.glyph, scale: (ARTWORK_MANIFEST[v.glyph]?.footprint?.[0] ?? 7) * (v.scale ?? 1), rotationDeg: 0 })));
   // Bounds include the full painted footprint of trees and symbols. Approach
@@ -107,6 +114,12 @@ export function dressSettlement(layout: Layout, seed: number): void {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   const include = (x: number, y: number, pad = 0) => { minX = Math.min(minX, x - pad); minY = Math.min(minY, y - pad); maxX = Math.max(maxX, x + pad); maxY = Math.max(maxY, y + pad); };
   for (const p of landscapePoints) include(p.x, p.y);
+  if (!farmland) {
+    // A field boundary no longer encloses parks, piers or bridge landings.
+    for (const feature of [...L.greens, ...L.piers, ...(L.ground ?? [])])
+      for (const p of feature.ring) include(p.x, p.y);
+    for (const bridge of L.bridges ?? []) for (const p of bridge.path) include(p.x, p.y, bridge.width / 2);
+  }
   for (const v of L.vegetation) include(v.at.x, v.at.y, v.scale / 2);
   for (const s of L.symbols) include(s.at.x, s.at.y, Math.hypot(s.scale, s.scaleY ?? s.scale) / 2);
   for (const w of L.walls) for (const r of w.polylines) for (const p of r) include(p.x, p.y, 5);

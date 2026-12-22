@@ -43,7 +43,7 @@ describe('physical neighbourhood character', () => {
   });
 
   it('conserves an explicit rural allocation with adopted farm houses and connected new hamlets', () => {
-    const model=createSettlementModel(input,{seed:2,development:{preset:'city',corePopulation:1000,ruralPopulation:400}});
+    const model=createSettlementModel(input,{seed:2,farmland:true,development:{preset:'city',corePopulation:1000,ruralPopulation:400}});
     expect(model.residents.insideWalls.assigned).toBe(1000);
     expect(model.residents.rural).toMatchObject({requested:400,assigned:400,unassigned:0});
     expect(model.residents.urban).toMatchObject({requested:1600,assigned:1600,unassigned:0});

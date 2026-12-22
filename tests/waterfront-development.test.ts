@@ -22,7 +22,7 @@ const shore: AzgaarBurgInput = {
 
 describe('coastal neighbourhoods beyond the compact core', () => {
   let model: SettlementModel;
-  beforeAll(() => { model=createSettlementModel(shore,{seed:2}); },30000);
+  beforeAll(() => { model=createSettlementModel(shore,{seed:2,farmland:true}); },30000);
 
   it('reserves a protected harbour and an unobstructed dry road to the existing town gate', () => {
     const L=model.scene.layers, harbour=L.harbours![0];
@@ -51,7 +51,7 @@ describe('coastal neighbourhoods beyond the compact core', () => {
     delete neutralInput.harbourSize;
     delete neutralInput.harbourWaterKind;
     delete neutralInput.waterContext;
-    const neutral=createSettlementModel(neutralInput,{seed:2});
+    const neutral=createSettlementModel(neutralInput,{seed:2,farmland:true});
     const waterfrontHomes=(m:SettlementModel)=>m.buildings.filter(b=>b.settlementRole==='urban'
       && b.footprint.reduce((sum,p)=>sum+p.x,0)/b.footprint.length>250).length;
     const cropArea=(m:SettlementModel)=>m.scene.layers.fields.reduce((sum,f)=>sum+polygonArea(f.ring.map(point)),0);
