@@ -22,6 +22,7 @@ import { artworkPaintRadius } from '../assets/artwork-bounds.js';
 import { waterInView } from '../scene/water-view.js';
 import { harbourArtwork } from './harbour-artwork.js';
 import { harbourSolidRings } from '../scene/harbours.js';
+import { distantCrown, DisplayRoofs } from './display-detail.js';
 import { prepareRoofLighting } from './roof-lighting.js';
 
 const NORMAL_STROKE = 0.15;
@@ -35,7 +36,9 @@ export interface AssembleOptions {
   assetSet?: AssetSet;
   clipId?: string;
   symbols?: boolean;
-  /** Display pixels per scene unit, used only for optional road emphasis. */
+  /** Simplify small native features in interactive views only. */
+  displayDetail?: 'overview' | 'adaptive';
+  /** CSS pixels per scene unit for display detail and road emphasis. */
   pixelsPerUnit?: number;
   /** Display-only minimum for trunk/approach routes; omitted for full-quality physical exports. */
   overviewRoadMinPixels?: number;
@@ -155,20 +158,31 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const L = { ...scene.layers, water: waterInView(scene.layers.water, b) };
   const pixels = options.pixelsPerUnit;
   const harbours = (L.harbours ?? []).map(h => harbourArtwork(h, theme));
-  // Zoom changes the viewport, never the artwork. Replacing small features
-  // with different materials or silhouettes produces visible pops between
-  // the full-SVG preview and independently rendered tiles. Shared definitions
-  // and paint-aware viewport culling keep the original artwork affordable.
+  // The retained scene and normal renderer always keep their original art.
+  // Only native, measured features can be simplified in a display request.
+  // Limit ornament on the temporary overview even on large screens. Road
+  // emphasis and spatial queries still use the real viewport scale.
+  const adaptive = options.displayDetail && pixels && !skin && !options.assetSet
+    ? (options.displayDetail === 'overview' ? Math.min(pixels, .5) : pixels) : undefined;
+  const distant = adaptive !== undefined && adaptive < 1;
+  const roofs = adaptive ? new DisplayRoofs(adaptive, theme, scene.biome,
+    !!options.palette || options.theme?.buildingFill !== undefined, ringPath) : undefined;
+  const renderedBuildings = new Set<string>();
   const visibleSymbols = (showSymbols ? L.symbols : []).filter(s => {
     const meta = (assets.manifest ?? REFINED_MANIFEST)[s.id];
     if (!meta) return false;
     if (!assets.glyphs?.[s.id]) return false;            // no glyph asset for this id
-    if (meta.footprint === null) return true;           // marks: no footprint floor
-    const meters = scene.metersPerUnit ?? 1;
-    return Math.min(s.scale / meta.footprint[0], (s.scaleY ?? s.scale) / meta.footprint[1]) * meters >= meta.minScale;
+    if (meta.footprint !== null) {
+      const meters = scene.metersPerUnit ?? 1;
+      if (Math.min(s.scale / meta.footprint[0], (s.scaleY ?? s.scale) / meta.footprint[1]) * meters < meta.minScale) return false;
+    }
+    if (s.zBand === 'structure') {
+      for (const id of linkedBuildingIds(s)) renderedBuildings.add(id);
+      if (roofs?.add(s)) return false;
+    }
+    return true;
   });
   const structureSymbols = visibleSymbols.filter(s => s.zBand === 'structure');
-  const renderedBuildings = new Set(structureSymbols.flatMap(s => [...linkedBuildingIds(s)]));
   const markSymbols = visibleSymbols.filter(s => s.zBand === 'overlay');
 
   const usedKinds = [...new Set(L.vegetation.map(v => v.kind))];
@@ -178,9 +192,16 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     .join('');
 
   const glyphIds = new Set<string>();
-  for (const v of L.vegetation) if (assets.glyphs?.[v.kind]) glyphIds.add(v.kind);
+  const crowns = new Map<Scene['layers']['vegetation'][number], string>();
+  for (const v of L.vegetation) if (assets.glyphs?.[v.kind]) {
+    const crown = adaptive ? distantCrown(v.kind, v.scale, adaptive) : undefined;
+    if (crown) crowns.set(v, crown);
+    else glyphIds.add(v.kind);
+  }
   for (const s of visibleSymbols) if (assets.glyphs?.[s.id]) glyphIds.add(s.id);
-  for (const f of L.fields) if (f.glyph && assets.glyphs?.[f.glyph]) glyphIds.add(f.glyph);
+  if (!distant) {
+    for (const f of L.fields) if (f.glyph && assets.glyphs?.[f.glyph]) glyphIds.add(f.glyph);
+  }
   const towerId = cityGlyph('castle-tower-round', scene.biome);
   const visibleTowers = (wall: Scene['layers']['walls'][number]) => wall.towers.filter(t => {
     if(wall.gates.some(g=>Math.hypot(t.x-(g.p1.x+g.p2.x)/2,t.y-(g.p1.y+g.p2.y)/2)<WALL_GATE_CLEARANCE))return false;
@@ -244,7 +265,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     : '';
 
   const nativePatternId = (f: Scene['layers']['fields'][number]) => `${clipId}-${f.glyph}-a${bucketOf(f.angleDeg)}`;
-  const nativeFields = L.fields.filter(f=>f.glyph && assets.glyphs?.[f.glyph]);
+  const nativeFields = distant ? [] : L.fields.filter(f=>f.glyph && assets.glyphs?.[f.glyph]);
   const nativePatterns = [...new Map(nativeFields.map(f=>[nativePatternId(f),f])).values()].map(f=>{
     const g=assets.glyphs![f.glyph!], pitch=16/(scene.metersPerUnit??1), k=pitch/g.viewBox[2];
     return `<pattern id="${nativePatternId(f)}" patternUnits="userSpaceOnUse" width="${fmt4(pitch)}" height="${fmt4(pitch)}" patternTransform="rotate(${bucketOf(f.angleDeg)})"><use href="#glyph-${f.glyph}" transform="scale(${fmt4(k)})"/></pattern>`;
@@ -268,7 +289,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     for (const f of L.fields) {
       parts.push(`<path class="plot" d="${ringPath(f.ring)}"/>`);
     }
-    if (fieldPattern || nativeFields.length) {
+    if (!distant && (fieldPattern || nativeFields.length)) {
       for (const [fieldIndex, f] of L.fields.entries()) {
         if (f.hatch === false) continue;
         const bucket = bucketOf(f.angleDeg);
@@ -287,7 +308,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     parts.push('<g id="urban-ground">');
     for(const g of [...L.ground??[],...L.greens.filter(g=>g.surface==='paved'&&g.purpose==='private')]) {
       parts.push(`<path data-surface="paved" d="${ringPath(g.ring)}" fill="${yardFill}" stroke="none"/>`);
-      parts.push(`<path d="${ringPath(g.ring)}" fill="url(#${pavingId})" stroke="none"/>`);
+      if (!distant) parts.push(`<path d="${ringPath(g.ring)}" fill="url(#${pavingId})" stroke="none"/>`);
     }
     parts.push('</g>');
   }
@@ -375,9 +396,10 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     || (b.glyphBacked === true && b.id !== undefined && renderedBuildings.has(b.id));
 
   const shadowable = L.buildings.filter(b => !hideBacked(b));
-  if (shadowable.length > 0 || structureSymbols.length > 0) {
+  if (shadowable.length > 0 || structureSymbols.length > 0 || roofs?.size) {
     const { dx, dy } = theme.shadowOffset;
     parts.push(`<g id="shadows" transform="translate(${fmt(dx)},${fmt(dy)})">`);
+    if (roofs?.size) parts.push(roofs.shadows());
     for (const bld of shadowable) parts.push(`<path${buildingAttribute(bld.id)} d="${ringPath(bld.ring)}"/>`);
     for (const s of structureSymbols) {
       if (!assets.glyphs![s.id].sil) continue;
@@ -391,7 +413,8 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     const p=bld.ring[0],roll=landscapeHash(Math.round(p.x*10),Math.round(p.y*10),0x524f4f46);
     return roll<.45?'':` style="fill:${roofColour(scene.biome,1+Math.floor((roll-.45)/.55*4))}"`;
   };
-  const ordinary = L.buildings.filter(x => !x.landmark && !hideBacked(x));
+  if (roofs?.size) parts.push(roofs.paint());
+  const ordinary = shadowable.filter(x => !x.landmark);
   if (ordinary.length > 0 || L.piers.length > 0) {
     parts.push('<g id="buildings">');
     for (const bld of ordinary) parts.push(`<path class="${bld.kind}"${buildingAttribute(bld.id)}${bld.landmark?'':roofStyle(bld)} d="${ringPath(bld.ring)}"/>`);
@@ -399,7 +422,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     parts.push('</g>');
   }
 
-  const landmarks = L.buildings.filter(x => x.landmark && !hideBacked(x));
+  const landmarks = shadowable.filter(x => x.landmark);
   if (landmarks.length > 0) {
     parts.push('<g id="landmarks">');
     for (const bld of landmarks) parts.push(`<path class="${bld.kind}"${buildingAttribute(bld.id)}${bld.landmark?'':roofStyle(bld)} d="${ringPath(bld.ring)}"/>`);
@@ -446,8 +469,16 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const canopy = L.vegetation.filter(v => assets.glyphs?.[v.kind] !== undefined);
   if (canopy.length > 0) {
     parts.push('<g id="canopy">');
+    const plant = `--sm-landscape-${artworkBiome(scene.biome)}`;
+    const leaf = tokens[plant + '-leaf'] ?? theme.treeFill;
+    const shade = tokens[plant + '-dark'] ?? theme.smInk;
+    const light = tokens[plant + '-light'] ?? theme.smCanopy2;
     for (const v of [...canopy].sort((a, b) => a.at.y - b.at.y)) {
-      parts.push(`<use href="#glyph-${v.kind}" transform="${glyphTransform(v.at, v.scale, v.rotationDeg, assets.glyphs![v.kind].viewBox, assets.glyphs![v.kind].anchor)}"/>`);
+      const glyph = assets.glyphs![v.kind];
+      const transform = glyphTransform(v.at, v.scale, v.rotationDeg, glyph.viewBox, glyph.anchor);
+      const crown = crowns.get(v);
+      parts.push(crown ? `<g transform="${transform}" fill="${leaf}" stroke="${shade}" color="${light}" stroke-width="3">${crown}</g>`
+        : `<use href="#glyph-${v.kind}" transform="${transform}"/>`);
     }
     parts.push('</g>');
   }
