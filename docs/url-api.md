@@ -22,7 +22,7 @@ message protocol in this contract.
 | `/symbols` | Artwork browsing, outside the input protocol. |
 
 The host supplies the URL and owns its surrounding UI. The renderer parses it,
-generates SVG and displays success, warnings or a visible error. Hosts cannot
+generates SVG and displays the map or a visible error. Hosts cannot
 read a cross-origin iframe's model, GeoJSON or JavaScript result. Direct library
 consumers can read those results without an iframe.
 
@@ -153,7 +153,7 @@ representations. `followsRiver` alone creates no water.
 `widthsM`, when present, must contain one positive metre width per centreline
 vertex. `meander: false` preserves supplied bends. FMG flow-model estimates carry
 `widthSource: 'fmg-local-width-model'`; these produce an `approximate` water result
-and a visible `water-river-width-modelled` diagnostic. They do not claim measured
+and a `water-river-width-modelled` diagnostic in the metadata. They do not claim measured
 river-bank accuracy. An optional river `id` retains source identity.
 `courseSource: 'fmg-catmull-rom-0.1'` identifies an adaptively flattened smooth
 FMG course. It is preserved without additional procedural meandering.
@@ -214,6 +214,16 @@ includes a URL containing only presentation fields. A URL with explicit input an
 a resolved seed is reproducible within the same deployed generator version; the
 bare demo URL intentionally is not.
 
+## Countryside
+
+The `farmland` query option applies to both flat and compressed inputs. Omit it
+to include fields and outer woodland up to 1,000 residents and skip them above
+1,000, regardless of layout. Use `farmland=1` for the full landscape or
+`farmland=0` for the closer settlement frame. This preserves rural homes,
+population and water data. Pass the parsed override to the generation options.
+For a fragment payload put the option before the hash, as in
+`/fmg?farmland=1#i=…`.
+
 ## Presentation
 
 | Parameter | Used by | Meaning |
@@ -252,26 +262,24 @@ import { parseSettlementUrl, generateSettlement } from 'settlemaker';
 const parsed = await parseSettlementUrl(new URLSearchParams(location.search));
 const result = generateSettlement(parsed.burg, {
   seed: parsed.seedOverride,
+  farmland: parsed.farmland,
   theme: parsed.paletteName,
   style: parsed.themeOverrides,
 });
-// Display result.svg and result.model.waterContextResult diagnostics.
+// Display result.svg. Inspect result.model.waterContextResult for diagnostics.
 ```
 
 Wrap parsing/generation in your page's error handler. `UrlCodecError.reason` can
-be `base64`, `inflate`, `json`, `version`, `shape`, `villageTheme`, `roads` or `engine`.
-Fatal water errors use `WaterContextError.waterContextResult`; successful measured
-results can still contain warnings. Keep errors and warnings visible without
-hover or interaction, including inside pointer-disabled previews.
-
-The library does not render diagnostic cards for you. An iframe host must provide
-those in its page, and must not assume a source-map popup or console error is a
-usable explanation for an embedded user. See [embedding and zoom](fmg-embed-zoom.md).
+be `base64`, `inflate`, `json`, `version`, `shape`, `villageTheme`, `roads`, `engine` or `farmland`.
+Fatal water errors use `WaterContextError.waterContextResult`. Keep errors visible
+without interaction in previews. Successful maps retain nonfatal issues in
+model and session metadata without a diagnostic banner. See
+[embedding and zoom](fmg-embed-zoom.md).
 
 ## Deployment and compatibility
 
-Pin the renderer to a tested library release, deploy its diagnostics alongside it,
-then enable corresponding measured-water inputs in the sending application.
+Pin the renderer to a tested library release before enabling the corresponding
+measured-water inputs in the sending application.
 Validate preview and external-open links together. Do not infer website support
 from the npm `latest` tag.
 

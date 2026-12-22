@@ -71,7 +71,7 @@ describe('FMG waterfront relationships', () => {
         bodies: [{ kind: 'ocean', distanceM: 400, bearingDeg: 90, polygonIndices: [0] }] } };
     const inferred = inferWaterfront(input, resolveDevelopment(input.population, false, { preset: 'city' }));
     const required = (value: AzgaarBurgInput) => {
-      try { createSettlementModel(value, { seed: 2 }); }
+      try { createSettlementModel(value, { seed: 2, farmland: true }); }
       catch (error) {
         expect(error).toBeInstanceOf(WaterContextError);
         const issue = (error as WaterContextError).waterContextResult.issues[0];

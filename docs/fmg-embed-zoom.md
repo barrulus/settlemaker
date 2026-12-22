@@ -46,17 +46,12 @@ viewport corners inside that disc, centred on the burg origin, when fitting,
 zooming, panning or resizing. Do not extrapolate measured water or present
 unsurveyed space as dry land. Finite lakes remain finite.
 
-## Diagnostics remain visible
+## Errors and diagnostics
 
-A renderer must show parse/generation errors and measured-water warnings within
-the page. Some embedded previews disable pointer events, so explanations must be
-readable without hovering or clicking. Do not replace a failed measured-water map
-with a plain dry map. Include required survey coverage when an error supplies it.
-
-Map navigation and diagnostics need deliberate layout: a warning should remain
-readable at the initial fit rather than being reduced to an unreadable part of a
-zoomed map. The older expectation of an SVG-only page does not override the
-measured-water diagnostic requirements.
+Keep parse and generation errors readable without interaction in both previews
+and standalone views. Include the required survey radius for coverage errors.
+Never substitute a dry map after a measured-water failure. Successful renders
+keep nonfatal survey issues in `waterContextResult` without overlaying the map.
 
 ## Multiple maps and tiles
 

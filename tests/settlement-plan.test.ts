@@ -138,7 +138,7 @@ describe('physical settlement planning', () => {
       return raw;
     });
     const r = (() => {
-      try { return planSettlement({...base,population:200000}, {seed:2,development:{preset:'city',corePopulation:10000}}); }
+      try { return planSettlement({...base,population:200000}, {seed:2,farmland:true,development:{preset:'city',corePopulation:10000}}); }
       finally { capture.mockRestore(); }
     })();
     const occupied = new Set(raw!.patches.filter(p=>['core','suburb','satellite'].includes(p.zone)));

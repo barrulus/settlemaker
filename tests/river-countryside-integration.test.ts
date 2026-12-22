@@ -10,7 +10,7 @@ const domain=[new Point(-3990,-3990),new Point(3990,-3990),new Point(3990,3990),
 
 describe('cultivation on the banks of the smooth imported river',()=>{
   it('populates and cultivates the far bank when the town has a connected bridge',()=>{
-    const model=createSettlementModel(input,{seed:smooth.seed}),L=model.scene.layers;
+    const model=createSettlementModel(input,{seed:smooth.seed,farmland:true}),L=model.scene.layers;
     expect(L.bridges?.length).toBeGreaterThan(0);
     const offset=model.placement!.offsetM,origin=new Point(offset.x,offset.y);
     const water=riverPolygons(input,smooth.seed);
@@ -37,7 +37,7 @@ describe('cultivation on the banks of the smooth imported river',()=>{
   },30000);
 
   it('leaves inaccessible far-bank land uncultivated when there is no crossing',()=>{
-    const model=createSettlementModel({...input,port:false,harbourSize:undefined},{seed:smooth.seed}),L=model.scene.layers;
+    const model=createSettlementModel({...input,port:false,harbourSize:undefined},{seed:smooth.seed,farmland:true}),L=model.scene.layers;
     expect(L.bridges??[]).toHaveLength(0);
     const accessible=reachableDryGround(domain,riverPolygons(input,smooth.seed),new Point(0,0),[],[]);
     expect(L.fields.length).toBeGreaterThan(20);
