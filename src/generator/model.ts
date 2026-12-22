@@ -231,6 +231,12 @@ export class Model {
    */
   private cellSize = 0;
 
+  // Preserve the established seeded mesh on the first pass. If the boundary
+  // walk fails for a city, use complete contractions on subsequent meshes.
+  // Legacy village callers retain their historical retry sequence.
+  // This is retry state, deliberately retained across reset().
+  private repairJunctions = false;
+
   /**
    * Ordinary-building count immediately before `applyBuildingBudget`'s trim
    * (after `refineDensity` and the drowning filter, so it reflects the
@@ -764,7 +770,7 @@ export class Model {
       ? this.inner
       : this.inner.concat([this.citadel]);
 
-    const wards2clean: Patch[] = [];
+    const changed = new Set<Patch>();
     for (const w of patchesToOptimize) {
       let index = 0;
       while (index < w.shape.length) {
@@ -772,26 +778,33 @@ export class Model {
         const v1 = w.shape.vertices[(index + 1) % w.shape.length];
 
         if (v0 !== v1 && Point.distance(v0, v1) < mergeDist) {
-          for (const w1 of this.patchByVertex(v1)) {
-            if (w1 !== w) {
-              const vIdx = w1.shape.indexOf(v1);
-              if (vIdx !== -1) w1.shape.vertices[vIdx] = v0;
-              wards2clean.push(w1);
+          // Remove this edge before redirecting its shared endpoint. A prior
+          // merge can leave v1 repeated on either side of a junction until
+          // cleanup. A missed copy leaves a triangular gap that the boundary
+          // walk can mistake for the perimeter of the entire city.
+          const removed = this.repairJunctions ? (index + 1) % w.shape.length : w.shape.indexOf(v1);
+          w.shape.vertices.splice(removed, 1);
+          for (const adjacent of this.patchByVertex(v1)) {
+            if (adjacent === w && !this.repairJunctions) continue;
+            const vertices = adjacent.shape.vertices;
+            let i = vertices.indexOf(v1);
+            while (i !== -1) {
+              vertices[i] = v0;
+              if (!this.repairJunctions) break;
+              i = vertices.indexOf(v1, i + 1);
             }
+            changed.add(adjacent);
           }
 
           v0.addEq(v1);
           v0.scaleEq(0.5);
-
-          const rmIdx = w.shape.indexOf(v1);
-          if (rmIdx !== -1) w.shape.vertices.splice(rmIdx, 1);
         }
         index++;
       }
     }
 
     // Remove duplicate vertices
-    for (const w of wards2clean) {
+    for (const w of changed) {
       for (let i = 0; i < w.shape.length; i++) {
         const v = w.shape.vertices[i];
         let dupIdx: number;
@@ -829,6 +842,7 @@ export class Model {
       p => pointInPolygon(p.shape.center, this.border!.shape.vertices),
     ).length;
     if (this.inner.length > 0 && enclosed < this.inner.length * 0.9) {
+      this.repairJunctions = this.usesCityLayout;
       throw new Error('Bad walled area shape: circumference does not enclose the inner patches!');
     }
 
@@ -2255,6 +2269,7 @@ export class Model {
       // retry/degrade ladder in `generate()`/`probeWallRadius()`, exactly
       // like the enclosure check below.
       if (index === -1 || result.vertices.length > A.length) {
+        this.repairJunctions = this.usesCityLayout;
         throw new Error('Bad circumference walk!');
       }
     } while (index !== 0);
