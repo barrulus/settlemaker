@@ -28,12 +28,26 @@ const geojson = session.exportGeoJson();
 console.log(session.metadata, BUILD_INFO);
 ```
 
-`renderView` accepts metre-based `bounds: {min_x,min_y,max_x,max_y}`, display
-`width`, and `detail: 'auto' | 'full'`. Appearance changes apply to that call;
-`theme: null` restores natural biome colours. `overviewRoadMinPixels: 0` disables
-the default 1.5-display-pixel road minimum. Full exports retain physical widths.
-Both detail modes preserve the same artwork, materials and outlines at every
-zoom; offscreen artwork is culled using its painted bounds.
+`renderView` accepts metre-based `bounds: {min_x,min_y,max_x,max_y}` and a
+display `width` in CSS pixels. Appearance changes apply to that call.
+`theme: null` restores natural biome colours. Set `overviewRoadMinPixels: 0`
+to disable the default 1.5-display-pixel minimum for important roads.
+
+| Session view detail | Intended use |
+| --- | --- |
+| `auto` (default) | Original artwork with road emphasis |
+| `full` | Original artwork with physical road widths |
+| `overview` | Lightweight first frame with limited ornament, even on a large screen |
+| `adaptive` | Settled views and tiles, with native artwork as features become large enough to see |
+
+The two interactive modes use the fitted bounds of native homes and plants.
+Tiny roofs share paths by material and larger roofs gain lit slopes. Field
+patterns and paving return on zoom. The overview caps decorative detail at
+0.5 CSS pixels per metre while keeping road widths tied to the actual view.
+Custom skins retain their own artwork. For tiled views, pass the CSS width of
+each tile including gutters. Use the same pixels per metre across neighbours.
+Interactive paths can represent several homes. Use the full SVG or GeoJSON
+for individual building identifiers.
 
 `renderFull(appearance?)` exports all artwork at the original bounds. GeoJSON
 always covers the complete model, independent of the camera. Treat `session.scene`

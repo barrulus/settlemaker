@@ -27,7 +27,8 @@ export interface SessionAppearance {
 export interface SessionViewOptions {
   bounds?: LocalBounds;
   width?: number;
-  detail?: 'auto' | 'full';
+  /** Use overview for first paint and adaptive for settled viewport tiles. */
+  detail?: 'auto' | 'full' | 'overview' | 'adaptive';
   appearance?: SessionAppearance;
   /** Default 1.5 display pixels. Set zero to retain exact physical road depiction. */
   overviewRoadMinPixels?: number;
@@ -75,7 +76,7 @@ function inputFingerprint(input: unknown): string {
 const checkView=(bounds:LocalBounds,width:number,detail:string)=>{
   if(!Number.isFinite(width)||width<=0)throw new RangeError('render width must be positive and finite');
   if(!Object.values(bounds).every(Number.isFinite)||bounds.max_x<=bounds.min_x||bounds.max_y<=bounds.min_y)throw new RangeError('render bounds must have positive finite dimensions');
-  if(!['auto','full'].includes(detail))throw new RangeError('render detail must be auto or full');
+  if(!['auto','full','overview','adaptive'].includes(detail))throw new RangeError('render detail must be auto, overview, adaptive or full');
 };
 
 /** Retain generation once; viewport, appearance and export requests never regenerate.
@@ -119,7 +120,12 @@ export function createSettlementSession(input: AzgaarBurgInput, options: Settlem
       checkView(bounds,width,detail);
       const minimum=view.overviewRoadMinPixels??1.5;
       if(!Number.isFinite(minimum)||minimum<0)throw new RangeError('overviewRoadMinPixels must be nonnegative and finite');
-      const a={...appearance(view.appearance),preciseBounds:true,cullOffscreenArtwork:true,pixelsPerUnit:detail==='full'?undefined:width/(bounds.max_x-bounds.min_x),overviewRoadMinPixels:detail==='full'?undefined:minimum};
+      const a: AssembleOptions = {
+        ...appearance(view.appearance), preciseBounds: true, cullOffscreenArtwork: true,
+        displayDetail: detail === 'overview' || detail === 'adaptive' ? detail : undefined,
+        pixelsPerUnit: detail === 'full' ? undefined : width / (bounds.max_x - bounds.min_x),
+        overviewRoadMinPixels: detail === 'full' ? undefined : minimum,
+      };
       return renderPhysicalScene(index.query(bounds,a),a);
     },
     exportGeoJson() { return exportSettlement(model); }};
