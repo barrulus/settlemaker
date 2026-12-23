@@ -7,7 +7,27 @@ import { roadCorridor } from '../geom/road-corridor.js';
 import { Harbour } from '../wards/harbour.js';
 
 interface WetRun { length: number; before: number; after: number; start: Point; end: Point; straightened: Point[]; }
-function crossing(path: Point[], water: Point[][]): WetRun | null {
+type DryIntervals = (a: Point, b: Point) => Array<[Point, Point]>;
+
+/** Routes to neighbouring patches share long stretches of street. Keep
+ * intersections for one planning pass only, in their original direction. */
+function streetIntervals(water: Point[][]): DryIntervals {
+  const streets = new WeakMap<Point, WeakMap<Point, Array<[Point, Point]>>>();
+  return (a, b) => {
+    let outgoing = streets.get(a);
+    if (!outgoing) {
+      outgoing = new WeakMap();
+      streets.set(a, outgoing);
+    }
+    const cached = outgoing.get(b);
+    if (cached) return cached;
+    const intervals = drySegments(a, b, water);
+    outgoing.set(b, intervals);
+    return intervals;
+  };
+}
+
+function crossing(path: Point[], dry: DryIntervals): WetRun | null {
   const runs: Array<{ wet: boolean; length: number; points: Point[] }> = [];
   const append = (wet: boolean, a: Point, b: Point) => {
     const length = Point.distance(a, b);
@@ -18,25 +38,26 @@ function crossing(path: Point[], water: Point[][]): WetRun | null {
   for (let i = 1; i < path.length; i++) {
     const a = path[i - 1], b = path[i];
     let previous = a;
-    for (const [start, end] of drySegments(a, b, water)) {
+    for (const [start, end] of dry(a, b)) {
       append(true, previous, start); append(false, start, end); previous = end;
     }
     append(true, previous, b);
+    if (runs.length > 3 || runs[0]?.wet) return null;
   }
-  const index = runs.findIndex(r => r.wet);
-  if (index < 1 || index !== runs.length - 2 || runs.filter(r => r.wet).length !== 1) return null;
-  const wet = runs[index], straightened: Point[] = [];
+  // Runs alternate. Exactly one dry approach, span and dry departure.
+  if (runs.length !== 3) return null;
+  const wet = runs[1], straightened: Point[] = [];
   for (const run of runs) for (const p of run.wet ? [run.points[0], run.points.at(-1)!] : run.points)
     if (!straightened.length || Point.distance(straightened.at(-1)!, p) > 1e-6) straightened.push(p);
-  return { length: wet.length, before: runs[index - 1].length, after: runs[index + 1].length,
+  return { length: wet.length, before: runs[0].length, after: runs[2].length,
     start: wet.points[0], end: wet.points.at(-1)!, straightened };
 }
 
 /** Minimise the structural span locally; the mesh only supplies the dry road
  * approaches. A perpendicular bank projection avoids long diagonal bridges. */
-function shortestBridge(path: Point[], run: WetRun, banks: Point[][], water: Point[][], k: number, maxSpan: number, forbidden: Polygon[], border: Polygon): Point[] | null {
+function shortestBridge(path: Point[], run: WetRun, segments: Array<{ a: Point; b: Point }>, dry: DryIntervals,
+  k: number, maxSpan: number, forbidden: Polygon[], border: Polygon): { path: Point[]; run: WetRun } | null {
   const direction = run.end.subtract(run.start).norm();
-  const segments = banks.flatMap(bank => bank.slice(1).map((b, i) => ({ a: bank[i], b })));
   const near = segments.filter(s => Point.distance(run.start, nearestOnSegment(run.start, s.a, s.b)) < 50 / k);
   const far = segments.filter(s => Point.distance(run.end, nearestOnSegment(run.end, s.a, s.b)) < 50 / k);
   const stations: Array<{ at: Point; tangent: Point }> = [];
@@ -64,14 +85,16 @@ function shortestBridge(path: Point[], run: WetRun, banks: Point[][], water: Poi
     const trial = [...path.slice(0, startIndex), a, b, ...path.slice(endIndex + 1)];
     const joins = [[path[startIndex - 1], a], [b, path[endIndex + 1]]] as const;
     if (joins.some(([p, q]) => blocksAccess(p, q, border))) continue;
-    if (trial.slice(1).some((q, i) => forbidden.some(p => p.length > 2
-      && polygonsOverlap(roadCorridor(trial[i], q, 6 / k), p)))) continue;
-    const span = crossing(trial, water);
+    if (forbidden.length && trial.slice(1).some((q, i) => {
+      const corridor = roadCorridor(trial[i], q, 6 / k);
+      return forbidden.some(p => p.length > 2 && polygonsOverlap(corridor, p));
+    })) continue;
+    const span = crossing(trial, dry);
     if (!span || Math.abs(span.length - pair.length) > 1e-4) continue;
     // The joining land approaches must stay dry and lead into this span;
     // reject a shortcut that enters another river bend before the bridge.
     if (Point.distance(span.start, pair.a) > 1e-4 || Point.distance(span.end, pair.b) > 1e-4) continue;
-    return trial;
+    return { path: trial, run: span };
   }
   return null;
 }
@@ -99,12 +122,18 @@ export function planRiverSuburb(model: Model, budget: number): { roads: Polygon[
   const k = model.params.development.metresPerUnit, water = model.getWaterRings();
   const radius = model.border!.getRadius(), origin = new Point(0, 0);
   const wetLimit = riverCrossingLimitM(model.params.population) / k, landing = 10 / k;
+  const radialIntervals: DryIntervals = (a, b) => drySegments(a, b, water);
   const viable = model.patches.filter(p => !p.withinCity && !p.ward && !model.waterbody.includes(p)
     && p.shape.center.length < radius * 3 && !overlapsWater(p.shape, water));
   const across = viable.filter(p => {
-    const run = crossing([origin, p.shape.center], water);
+    const run = crossing([origin, p.shape.center], radialIntervals);
     return run && run.length <= wetLimit && run.after >= landing;
   }).sort((a, b) => a.shape.center.length - b.shape.center.length);
+  if (across.length < 2) return null;
+  const eligible = new Set(across);
+  const segments = banks.flatMap(bank => bank.slice(1).map((b, i) => ({ a: bank[i], b })));
+  const dry = streetIntervals(water);
+  const pathsByEnd = new Map<Point, Map<Point, Point[]>>();
   const forbidden = model.harbour?.ward instanceof Harbour && model.harbour.ward.plan
     ? [...model.harbour.ward.plan.quays.map(q => new Polygon(q.ring)), ...model.harbour.ward.plan.warehouses,
       ...model.harbour.ward.plan.breakwaters.map(b => new Polygon(b.ring)),
@@ -118,32 +147,42 @@ export function planRiverSuburb(model: Model, budget: number): { roads: Polygon[
   for (const patch of across.slice(0, 48)) {
     // Every extra crossing serves the same connected, budgeted neighbourhood.
     if (selected.length && !selected.includes(patch)) continue;
-    const gates = model.gates.slice().sort((a, b) => Point.distance(a, patch.shape.center) - Point.distance(b, patch.shape.center));
+    // A lone patch can never anchor a suburb. Check this before consuming
+    // routes at a vertex that a connected patch may also use.
+    if (!selected.length && !model.getNeighbours(patch).some(p => eligible.has(p))) continue;
+    const centre = patch.shape.center;
+    const gates = model.gates.slice().sort((a, b) => Point.distance(a, centre) - Point.distance(b, centre));
     for (const gate of gates) {
       const ends = patch.shape.vertices.slice().sort((a, b) => Point.distance(a, gate) - Point.distance(b, gate));
       for (const end of ends) {
-        let path = model.topology.buildPath(end, gate, model.topology.inner);
-        if (!path || path.length < 2) continue;
-        let run = crossing(path, water);
-        if (!run || run.length > wetLimit || run.before < landing || run.after < landing) continue;
-        path = shortestBridge(run.straightened, crossing(run.straightened, water) ?? run, banks, water, k, wetLimit, forbidden, model.border.shape);
-        if (!path) continue;
-        run = crossing(path, water);
-        if (!run || run.length > wetLimit) continue;
-        if (spans.some(s => Math.min(Point.distance(s.start, run!.start), Point.distance(s.start, run!.end),
-          Point.distance(s.end, run!.start), Point.distance(s.end, run!.end)) < spacing)) continue;
+        // Adjacent patches share vertices. Preserve gate and endpoint
+        // preference order, but only test a given route once.
+        let paths = pathsByEnd.get(end);
+        if (!paths) {
+          paths = model.topology.buildPaths(end, model.gates, model.topology.inner);
+          pathsByEnd.set(end, paths);
+        }
+        const route = paths.get(gate);
+        if (!route || route.length < 2) continue;
+        paths.delete(gate);
+        const initial = crossing(route, dry);
+        if (!initial || initial.length > wetLimit || initial.before < landing || initial.after < landing) continue;
+        const bridge = shortestBridge(initial.straightened, crossing(initial.straightened, dry) ?? initial,
+          segments, dry, k, wetLimit, forbidden, model.border.shape);
+        if (!bridge || bridge.run.length > wetLimit) continue;
+        const { path, run } = bridge;
+        if (spans.some(s => Math.min(Point.distance(s.start, run.start), Point.distance(s.start, run.end),
+          Point.distance(s.end, run.start), Point.distance(s.end, run.end)) < spacing)) continue;
         if (selected.length) {
           candidates.push({ road: new Polygon(path), run });
           continue;
         }
         selected = [patch];
-        const eligible = new Set(across);
         for (let i = 0; i < selected.length && selected.length < count; i++) {
           const neighbours = model.getNeighbours(selected[i]).filter(p => eligible.has(p) && !selected.includes(p))
-            .sort((a, b) => Point.distance(a.shape.center, patch.shape.center) - Point.distance(b.shape.center, patch.shape.center));
+            .sort((a, b) => Point.distance(a.shape.center, centre) - Point.distance(b.shape.center, centre));
           selected.push(...neighbours.slice(0, count - selected.length));
         }
-        if (selected.length < 2) { selected = []; continue; }
         const areaM2 = [...model.inner, ...selected].reduce((sum, p) => sum + Math.abs(p.shape.square) * k * k, 0);
         target = riverCrossingTarget(model.params.population, areaM2);
         roads.push(new Polygon(path)); spans.push(run);

@@ -35,6 +35,7 @@ import { Farm } from '../wards/farm.js';
 import { Slum } from '../wards/slum.js';
 import { Harbour } from '../wards/harbour.js';
 import { harbourPlanScore } from '../wards/harbour-plan.js';
+import { inWater, snapshotWaterRings } from './water-index.js';
 import { planRiverSuburb } from './river-suburb.js';
 import { CommonWard } from '../wards/common-ward.js';
 import { CraftsmenWard } from '../wards/craftsmen-ward.js';
@@ -270,7 +271,11 @@ export class Model {
    */
   private plazaRingSegments: Set<Street> = new Set();
 
+  /** The same measured coast is shared across mesh retries and every ward. */
+  private readonly survey: Point[][];
+
   constructor(params: GenerationParams) {
+    this.survey = snapshotWaterRings(params.coastlineGeometry ?? []);
     this.params = params;
     this.rng = new SeededRandom(params.seed);
     this.nPatches = params.nPatches;
@@ -290,28 +295,38 @@ export class Model {
   /**
    * Run the 6-phase generation pipeline. Retries up to MAX_ATTEMPTS per pass;
    * if that exhausts, drops `walls` and retries, then drops `citadel` and
-   * retries. Only throws when every fallback has been exhausted. Every drop
+   * retries. Water coverage errors propagate immediately. Every drop
    * is recorded on `degradedFlags` so consumers can tell "FMG didn't ask for
    * this" from "settlemaker couldn't build it".
+   *
+   * Optional excavations can inspect the connected streets and planned
+   * harbour before subdivision. A false verdict returns null and the caller
+   * discards this trial model. A true verdict continues on the same mesh.
    */
-  generate(): Model {
-    if (this.tryGenerate()) return this;
-
-    if (this.wallsNeeded) {
-      this.wallsNeeded = false;
-      this.degradedFlags.add('walls');
-      if (this.tryGenerate()) return this;
+  generate(acceptStreetLayout: () => boolean): Model | null;
+  generate(): Model;
+  generate(acceptStreetLayout?: () => boolean): Model | null {
+    for (;;) {
+      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+        try {
+          // A valid street layout with an unusable harbour rejects the entire
+          // excavation. Retrying here would search different seeded cities.
+          return this.build(acceptStreetLayout) ? this : null;
+        } catch (e) {
+          if (e instanceof WaterContextError) throw e;
+          this.reset();
+        }
+      }
+      if (this.wallsNeeded) {
+        this.wallsNeeded = false;
+        this.degradedFlags.add('walls');
+      } else if (this.citadelNeeded) {
+        this.citadelNeeded = false;
+        this.degradedFlags.add('citadel');
+      } else {
+        throw new Error(`Failed to generate after ${MAX_ATTEMPTS} attempts with walls/citadel fallbacks`);
+      }
     }
-
-    if (this.citadelNeeded) {
-      this.citadelNeeded = false;
-      this.degradedFlags.add('citadel');
-      if (this.tryGenerate()) return this;
-    }
-
-    throw new Error(
-      `Failed to generate after ${MAX_ATTEMPTS} attempts with walls/citadel fallbacks`,
-    );
   }
 
   /** Select working waterfront on a disposable mesh, before committing terrain.
@@ -384,19 +399,6 @@ export class Model {
     return false;
   }
 
-  private tryGenerate(): boolean {
-    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-      try {
-        this.build();
-        return true;
-      } catch (e) {
-        if (e instanceof WaterContextError) throw e;
-        this.reset();
-      }
-    }
-    return false;
-  }
-
   private reset(): void {
     this.patches = [];
     this.inner = [];
@@ -427,7 +429,7 @@ export class Model {
     this.pretrimCoreOrdinaryCount = 0;
   }
 
-  private build(): void {
+  private build(acceptStreetLayout?: () => boolean): boolean {
     this.streets = [];
     this.roads = [];
     this.plazaRingSegments = new Set();
@@ -439,12 +441,15 @@ export class Model {
     // a demoted gate gets its tower back and the harbour gate doesn't get one.
     // Deterministic and gate-driven — a no-op when nothing moved the gates.
     if (this.wall !== null && this.waterbody.length > 0) this.wall.buildTowers();
-    timeGenerationStage('roads', this.onStageTiming, () => {
+    const accepted = timeGenerationStage('roads', this.onStageTiming, () => {
       this.buildStreets();
       if (this.harbourRoad) {
         this.roads.push(this.harbourRoad);
         this.tidyUpRoads();
       }
+      // Street failures can still trigger a new mesh and a different harbour.
+      // Once connected, we know the basin before planning suburbs or plots.
+      if (acceptStreetLayout && !acceptStreetLayout()) return false;
       const crossing = planRiverSuburb(this, Math.max(0, this.nPatches - this.inner.length - (this.citadel ? 1 : 0)));
       if (crossing) {
         this.riverSuburbPatches = crossing.patches;
@@ -452,9 +457,12 @@ export class Model {
         this.roads.push(...crossing.roads);
         this.tidyUpRoads();
       }
+      return true;
     });
+    if (!accepted) return false;
     timeGenerationStage('neighbourhoods', this.onStageTiming, () => this.createWards());
     timeGenerationStage('plots', this.onStageTiming, () => this.buildGeometry());
+    return true;
   }
 
   private buildTopology(): void {
@@ -890,9 +898,7 @@ export class Model {
    * moving the synthesis earlier does not change layouts per seed.
    */
   private ensureWaterRings(radius: number): Point[][] {
-    const coast = this.params.coastlineGeometry;
-    const hasCoast = coast != null && coast.length > 0 && coast.some(p => p.length >= 3);
-    if (hasCoast) return this.getWaterRings();
+    if (this.survey.length) return this.survey;
 
     if (this.params.oceanBearing == null) return [];
     if (this.syntheticCoast !== null) return this.syntheticCoast;
@@ -921,16 +927,13 @@ export class Model {
     }
     ring.push(new Point(tx * R + oceanDirX * R, ty * R + oceanDirY * R));
     ring.push(new Point(-tx * R + oceanDirX * R, -ty * R + oceanDirY * R));
-    this.syntheticCoast = [ring];
+    this.syntheticCoast = snapshotWaterRings([ring]);
     return this.syntheticCoast;
   }
 
   // Phase 3.5: Classify water patches for port cities
   private classifyWater(): void {
-    const coast = this.params.coastlineGeometry;
-    const hasCoast = coast != null && coast.length > 0 && coast.some(p => p.length >= 3);
-    const hasBearing = this.params.oceanBearing != null;
-    if (!hasCoast && !hasBearing) return;
+    if (!this.getWaterRings().length) return;
 
     // Rings were already synthesized/cached from buildPatches (or supplied
     // by the caller); classifyWater just reads them back via isWaterAt.
@@ -941,24 +944,10 @@ export class Model {
     // Hole-less inputs degrade to the old "inside any ring" behavior, since
     // disjoint water bodies can't nest. Rings must not partially overlap
     // (PostGIS ST_Union output satisfies this).
-    let isWater: (patch: Patch) => boolean;
-    if (hasCoast) {
-      isWater = (patch) => {
-        const c = patch.shape.center;
-        let containing = 0;
-        for (const poly of coast!) {
-          if (poly.length >= 3 && pointInPolygon(c, poly)) containing++;
-        }
-        return containing % 2 === 1;
-      };
-    } else {
-      isWater = (patch) => this.isWaterAt(patch.shape.center);
-    }
-
     for (const patch of this.patches) {
       if (patch.withinCity) continue;
       if (patch.ward !== null) continue;
-      if (isWater(patch)) this.waterbody.push(patch);
+      if (this.isWaterAt(patch.shape.center)) this.waterbody.push(patch);
     }
 
     // The wall is NOT opened where it faces water. A walled ocean settlement
@@ -1007,12 +996,13 @@ export class Model {
     // a port.
     const straddling: Array<{ patch: Patch; waterfrontLength: number }> = [];
     const adjacent: Array<{ patch: Patch; waterfrontLength: number }> = [];
+    const city = this.patches.filter(p => p.withinCity);
 
     for (const patch of this.patches) {
       if (patch.withinCity) continue;
       if (patch.ward !== null) continue;
       if (this.waterbody.includes(patch)) continue;
-      if (!this.getNeighbours(patch).some(n => n.withinCity)) continue;
+      if (!city.some(p => p.shape.borders(patch.shape))) continue;
 
       let shoreLength = 0;
       let sharedLength = 0;
@@ -1070,9 +1060,16 @@ export class Model {
       // A long mesh edge is not necessarily a usable harbour: reserve dry
       // working ground, a town connection and navigation before choosing it.
       if (this.params.harbourShorelines) {
-        const bankDistance = (patch: Patch) => Math.min(...this.params.harbourShorelines!.flatMap(path =>
-          path.slice(1).map((b, i) => Point.distance(patch.shape.center, nearestOnSegment(patch.shape.center, path[i], b)))));
-        candidates.sort((a, b) => bankDistance(a.patch) - bankDistance(b.patch));
+        const distances = new Map<Patch, number>();
+        for (const { patch } of candidates) {
+          const centre = patch.shape.center;
+          let distance = Infinity;
+          for (const path of this.params.harbourShorelines) for (let i = 1; i < path.length; i++) {
+            distance = Math.min(distance, Point.distance(centre, nearestOnSegment(centre, path[i - 1], path[i])));
+          }
+          distances.set(patch, distance);
+        }
+        candidates.sort((a, b) => distances.get(a.patch)! - distances.get(b.patch)!);
       }
       const planned = candidates.slice(0, 6).map(({ patch }) => ({ patch, ward: patch === best ? ward : new Harbour(this, patch, large) }))
         .filter(p => p.ward.plan !== null);
@@ -1157,22 +1154,28 @@ export class Model {
     const k = this.params.development.metresPerUnit;
     const water = this.getWaterRings(), banks = this.params.harbourShorelines ?? this.getWaterShorelines();
     const reach = Math.max(this.border.getRadius() * 3, Math.sqrt(this.params.population) * 8 / k);
-    const distance = (patch: Patch) => Math.min(Infinity, ...banks.flatMap(path => path.slice(1)
-      .map((b,i) => Point.distance(patch.shape.center,nearestOnSegment(patch.shape.center,path[i],b)))));
-    const candidates = this.patches.filter(p => !p.withinCity && !p.ward && !this.waterbody.includes(p)
-      && p.shape.center.length <= reach && distance(p) <= Math.max(...p.shape.vertices.map(v => Point.distance(v,p.shape.center))))
+    const candidates = this.patches.filter(p => {
+      if (p.withinCity || p.ward || this.waterbody.includes(p)) return false;
+      const centre = p.shape.center;
+      if (centre.length > reach) return false;
+      const radius = Math.max(...p.shape.vertices.map(v => Point.distance(v, centre)));
+      return banks.some(path => path.some((b, i) => i > 0 &&
+        Point.distance(centre, nearestOnSegment(centre, path[i - 1], b)) <= radius));
+    })
       .sort((a,b) => a.shape.center.length-b.shape.center.length);
-    const topology = new Topology(this);
     const planned = candidates.slice(0,16).map(patch => ({patch,ward:new Harbour(this,patch,this.params.harbourSize === 'large')}))
       .filter(candidate => candidate.ward.plan !== null && (!requireBasin || candidate.ward.plan.kind !== 'landing'))
       .sort((a,b) => harbourPlanScore(b.ward.plan!)-harbourPlanScore(a.ward.plan!) || a.patch.shape.center.length-b.patch.shape.center.length);
+    if (!planned.length) return;
+    const topology = new Topology(this);
     for (const {patch,ward} of planned) {
       // The second access path connects the local patch entrance to its quay.
       const entry = ward.plan!.access[1]?.[0];
       if (!entry) continue;
       const gates = this.gates.slice().sort((a,b) => Point.distance(a,entry)-Point.distance(b,entry));
+      const paths = topology.buildPaths(entry, gates, topology.inner);
       for (const gate of gates) {
-        const path = topology.buildPath(entry,gate,topology.inner);
+        const path = paths.get(gate);
         if (!path || path.length<2 || path.slice(1).some((b,i) => overlapsWater(roadCorridor(path[i],b,3.5/k),water))) continue;
         patch.withinCity = true;
         patch.ward = ward;
@@ -1957,9 +1960,7 @@ export class Model {
    * else empty (landlocked).
    */
   getWaterRings(): Point[][] {
-    const rings = this.params.coastlineGeometry?.filter(r => r.length >= 3) ?? [];
-    if (rings.length > 0) return rings;
-    return this.syntheticCoast ?? [];
+    return this.syntheticCoast ?? this.survey;
   }
 
   /** Open real-bank paths supplied by the physical site reader. */
@@ -1969,11 +1970,7 @@ export class Model {
 
   /** Even-odd test against getWaterRings() — same rule as classifyWater. */
   isWaterAt(p: Point): boolean {
-    let containing = 0;
-    for (const ring of this.getWaterRings()) {
-      if (pointInPolygon(p, ring)) containing++;
-    }
-    return containing % 2 === 1;
+    return inWater(p, this.getWaterRings());
   }
 
   /**

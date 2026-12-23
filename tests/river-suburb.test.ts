@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createSettlementModel, type AzgaarBurgInput, type SettlementModel } from '../src/index.js';
 import { Point } from '../src/types/point.js';
 import { Polygon } from '../src/geom/polygon.js';
@@ -8,6 +8,8 @@ import { buildSite } from '../src/village/site.js';
 import { waterFillRings, waterBoundarySegments } from '../src/village/water-boundary.js';
 import { inAnyWater } from '../src/village/geometry.js';
 import { planRiverSuburb, riverCrossingTarget } from '../src/generator/river-suburb.js';
+import { Patch } from '../src/generator/patch.js';
+import { Topology } from '../src/generator/topology.js';
 import { exportSettlement } from '../src/settlement/output.js';
 import type { Model } from '../src/generator/model.js';
 import silahla from './fixtures/silahla-smooth-river.json';
@@ -15,6 +17,32 @@ import silahla from './fixtures/silahla-smooth-river.json';
 const input = silahla.burg as AzgaarBurgInput;
 const point = (p: {x:number;y:number}) => new Point(p.x,p.y);
 const centre = (ring: {x:number;y:number}[]) => new Polygon(ring.map(point)).center;
+
+it('shares gate searches at neighbouring vertices without losing the preferred crossing', () => {
+  const gate = new Point(20, 0), otherGate = new Point(20, -20);
+  const end = new Point(100, 0), side = new Point(100, -20), east = new Point(120, 0);
+  const channel = new Patch([gate, otherGate, side, end]);
+  const north = new Patch([end, side, new Point(120, -20), east]);
+  const south = new Patch([end, east, new Point(120, 20), new Point(100, 20)]);
+  // A closer parcel touches the shared vertex but has no adjoining parcel.
+  const isolated = new Patch([end, new Point(90, 1), new Point(90, 10)]);
+  const patches = [channel, isolated, north, south];
+  const banks = [50, 75].map(x => [new Point(x, -200), new Point(x, 200)]);
+  const model = {
+    params: { population: 10000, development: { metresPerUnit: 1 }, riverShorelines: banks },
+    patches, inner: [], gates: [gate, otherGate], waterbody: [channel],
+    getNeighbours: (p: Patch) => patches.filter(q => p !== q && q.shape.borders(p.shape)),
+    getWaterRings: () => [[...banks[0], banks[1][1], banks[1][0]]],
+    border: { getRadius: () => 50, shape: new Polygon([otherGate, gate, new Point(-20, 20)]) },
+  } as unknown as Model;
+  model.topology = new Topology(model);
+  const searches = vi.spyOn(model.topology, 'buildPaths');
+  const result = planRiverSuburb(model, 2)!;
+  expect(result.patches).toEqual([north, south]);
+  expect(result.roads.map(r => r.vertices)).toEqual([[gate, new Point(45, 0), new Point(80, 0), end]]);
+  expect(searches).toHaveBeenCalledTimes(6);
+  expect(new Set(searches.mock.calls.map(([vertex]) => vertex)).size).toBe(6);
+});
 
 describe('connected opposite-bank river suburbs', () => {
   let model: SettlementModel;

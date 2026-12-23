@@ -93,39 +93,12 @@ export function recessedHarbour(params: GenerationParams, site: Site, metresPerU
     };
     const model = new Model(candidate);
     model.onStageTiming = onStageTiming;
-    try { model.generate(); }
-    catch (error) {
+    try {
+      if (!model.generate(() => reserveBasin(model, k, wet, p => local(p).s + depth))) continue;
+    } catch (error) {
       if (error instanceof WaterContextError) throw error;
       continue;
     }
-    const ward = model.harbour?.ward;
-    // The trial is useful only if the final mesh retains a navigable basin.
-    const accepted = ward instanceof Harbour ? ward.plan : null;
-    if (!accepted?.basin.length || accepted.kind === 'landing') continue;
-    // Accept only a basin actually behind the old coast, with its working
-    // frontage on the reserved back bank, not a nearby unmodified shore.
-    if (accepted.basin.some(p => wet(p.scale(k)))
-      || accepted.quays[0].edge.some(p => Math.abs(local(p.scale(k)).s + depth) > 1)
-      || !accepted.approach.length
-      || (params.wallsNeeded && !model.wall)) continue;
-    // A deeper inlet may extend beyond the usual offshore approach length.
-    // Continue the same navigation corridor until it reaches original water.
-    const start = accepted.approach[0], next = accepted.approach[1];
-    const outward = start.subtract(next).norm();
-    const trialWater = candidate.coastlineGeometry!;
-    const trialWet = (p: Point) => trialWater.filter(r => pointInPolygon(p, r)).length % 2 === 1;
-    let entrance = start, connected = wet(start.scale(k));
-    for (let extra = 5; !connected && extra <= 60; extra += 5) {
-      const end = start.add(outward.scale(extra / k));
-      const corridor = roadCorridor(start, end, accepted.navigationWidth);
-      if (!corridor.vertices.every(trialWet)
-        || corridor.vertices.some((p, i) => drySegments(p, corridor.vertices[(i + 1) % 4], trialWater).length)
-        || candidate.waterShorelines!.some(path => path.some(p => pointInPolygon(p, corridor.vertices)))) break;
-      entrance = end;
-      connected = wet(end.scale(k));
-    }
-    if (!connected) continue;
-    accepted.approach[0] = entrance;
     site.water = candidateWater;
     site.shorelines = coastalBanks;
     if (site.waterContextResult) {
@@ -135,4 +108,39 @@ export function recessedHarbour(params: GenerationParams, site: Site, metresPerU
     return model;
   }
   return null;
+}
+
+/** Validate and extend only the trial model's navigation corridor. The shared
+ * site is committed once the rest of the accepted city also succeeds. */
+function reserveBasin(model: Model, k: number, wet: (p: Point) => boolean, bankOffset: (p: Point) => number): boolean {
+  const candidate = model.params;
+  const ward = model.harbour?.ward;
+  // The trial is useful only if the final mesh retains a navigable basin.
+  const accepted = ward instanceof Harbour ? ward.plan : null;
+  if (!accepted?.basin.length || accepted.kind === 'landing') return false;
+  // Accept only a basin actually behind the old coast, with its working
+  // frontage on the reserved back bank, not a nearby unmodified shore.
+  if (accepted.basin.some(p => wet(p.scale(k)))
+    || accepted.quays[0].edge.some(p => Math.abs(bankOffset(p.scale(k))) > 1)
+    || accepted.approach.length < 2
+    || (candidate.wallsNeeded && !model.wall)) return false;
+  // A deeper inlet may extend beyond the usual offshore approach length.
+  // Continue the same navigation corridor until it reaches original water.
+  const start = accepted.approach[0], next = accepted.approach[1];
+  const outward = start.subtract(next).norm();
+  const trialWater = candidate.coastlineGeometry!;
+  const trialWet = (p: Point) => trialWater.filter(r => pointInPolygon(p, r)).length % 2 === 1;
+  let entrance = start, connected = wet(start.scale(k));
+  for (let extra = 5; !connected && extra <= 60; extra += 5) {
+    const end = start.add(outward.scale(extra / k));
+    const corridor = roadCorridor(start, end, accepted.navigationWidth);
+    if (!corridor.vertices.every(trialWet)
+      || corridor.vertices.some((p, i) => drySegments(p, corridor.vertices[(i + 1) % 4], trialWater).length)
+      || candidate.waterShorelines!.some(path => path.some(p => pointInPolygon(p, corridor.vertices)))) break;
+    entrance = end;
+    connected = wet(end.scale(k));
+  }
+  if (!connected) return false;
+  accepted.approach[0] = entrance;
+  return true;
 }

@@ -9,7 +9,7 @@ import type { SettlementSkin } from '../assets/skins.js';
 import { skinBiomeFor } from '../assets/skins.js';
 import { resolveDevelopment, type DevelopmentOptions } from './development.js';
 import { allocateResidents, type SettlementModel } from './model.js';
-import { blockLayout, frontageLayout } from './layouts.js';
+import { blockLayout, frontageLayout, LAND_GROWTH } from './layouts.js';
 import { dressSettlement } from './landscape.js';
 import { addRuralHousing } from './rural.js';
 import { pruneUnreachableRural } from './countryside.js';
@@ -81,7 +81,7 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
         const capacity = account.capacity - (key === 'outer' && development.ruralPopulation ? residents.rural?.capacity ?? 0 : 0);
         if (requested > capacity) supply[key] *= Math.min(2, Math.max(1.08, requested / Math.max(1, capacity) * 1.04));
       }
-      land *= 1.12;
+      land *= LAND_GROWTH;
       layout = createLayout(attempt+1);
       residents = allocateResidents(layout.buildings, input.population, development.corePopulation, development.ruralPopulation);
     }
@@ -100,7 +100,7 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     if (input.urbanDensity !== undefined) diagnostics.push('urbanDensity is retired and ignored; use development.centreOccupancy and development.edgeOccupancy for physical building capacities.');
     if (input.coreCapacity !== undefined) diagnostics.push('coreCapacity is retired and ignored; use development.corePopulation to request residents inside walls.');
     if (residents.unassigned) diagnostics.push(`${residents.unassigned} residents could not be accommodated within the requested enclosure and available land`);
-    const model: SettlementModel = { version: 1, generatorRevision: 'physical-layout-19', name: input.name, seed, development, coordinateSystem: 'local_metres_y_down',
+    const model: SettlementModel = { version: 1, generatorRevision: 'physical-layout-20', name: input.name, seed, development, coordinateSystem: 'local_metres_y_down',
       scene: layout.scene, buildings: layout.buildings, districts: layout.districts, residents, diagnostics,
       ...(layout.placement ? { placement: layout.placement } : {}),
       ...(layout.site.waterContextResult ? { waterContextResult: layout.site.waterContextResult } : {}),

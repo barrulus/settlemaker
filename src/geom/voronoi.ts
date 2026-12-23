@@ -123,21 +123,21 @@ export class Voronoi {
     this.triangles.push(new Triangle(c2, c3, c4));
 
     this._regions = new Map();
-    for (const p of this.points) {
-      this._regions.set(p, this.buildRegion(p));
-    }
-    this._regionsDirty = false;
+    this._regionsDirty = true;
   }
 
   addPoint(p: Point): void {
     const toSplit: Triangle[] = [];
-    for (const tr of this.triangles) {
-      if (Point.distance(p, tr.c) < tr.r) {
-        toSplit.push(tr);
-      }
+    // Compact survivors in place, retaining the insertion order used to
+    // walk the cavity. Avoid finding and splicing each removed triangle.
+    for (let i = 0; i < this.triangles.length; i++) {
+      const tr = this.triangles[i];
+      if (Point.distance(p, tr.c) < tr.r) toSplit.push(tr);
+      else if (toSplit.length) this.triangles[i - toSplit.length] = tr;
     }
 
     if (toSplit.length > 0) {
+      this.triangles.length -= toSplit.length;
       this.points.push(p);
 
       const a: Point[] = [];
@@ -163,32 +163,28 @@ export class Voronoi {
         index = a.indexOf(b[index]);
       } while (index !== 0);
 
-      for (const tr of toSplit) {
-        const idx = this.triangles.indexOf(tr);
-        if (idx !== -1) this.triangles.splice(idx, 1);
-      }
-
       this._regionsDirty = true;
     }
   }
 
-  private buildRegion(p: Point): Region {
-    const r = new Region(p);
+  /** Index incidences in triangle order so angular ties and shared vertex
+   * identities match a separate full triangle scan for every seed. */
+  private buildRegions(seeds: Point[]): Map<Point, Region> {
+    const regions = new Map<Point, Region>();
+    for (const p of seeds) regions.set(p, new Region(p));
     for (const tr of this.triangles) {
-      if (tr.p1 === p || tr.p2 === p || tr.p3 === p) {
-        r.vertices.push(tr);
-      }
+      regions.get(tr.p1)?.vertices.push(tr);
+      regions.get(tr.p2)?.vertices.push(tr);
+      regions.get(tr.p3)?.vertices.push(tr);
     }
-    return r.sortVertices();
+    for (const r of regions.values()) r.sortVertices();
+    return regions;
   }
 
   get regions(): Map<Point, Region> {
     if (this._regionsDirty) {
-      this._regions = new Map();
+      this._regions = this.buildRegions(this.points);
       this._regionsDirty = false;
-      for (const p of this.points) {
-        this._regions.set(p, this.buildRegion(p));
-      }
     }
     return this._regions;
   }
@@ -205,10 +201,16 @@ export class Voronoi {
   }
 
   /** Voronoi partitioning — only regions whose vertices are all "real" */
-  partitioning(): Region[] {
+  partitioning(selected?: Set<Point>): Region[] {
+    // City meshes relax a handful of central cells. Avoid constructing and
+    // sorting the rest, preserving the original point order for reinsertion.
+    const regions = selected && this._regionsDirty
+      ? this.buildRegions(this.points.filter(p => selected.has(p)))
+      : this.regions;
     const result: Region[] = [];
     for (const p of this.points) {
-      const r = this.regions.get(p)!;
+      if (selected && !selected.has(p)) continue;
+      const r = regions.get(p)!;
       let isReal = true;
       for (const v of r.vertices) {
         if (!this.isReal(v)) {
@@ -230,7 +232,7 @@ export class Voronoi {
   }
 
   static relax(voronoi: Voronoi, toRelax?: Point[]): Voronoi {
-    const regions = voronoi.partitioning();
+    const regions = voronoi.partitioning(toRelax && new Set(toRelax));
     const points = voronoi.points.slice();
 
     // Remove frame points
@@ -239,14 +241,10 @@ export class Voronoi {
       if (idx !== -1) points.splice(idx, 1);
     }
 
-    if (!toRelax) toRelax = voronoi.points;
-
     for (const r of regions) {
-      if (toRelax.includes(r.seed)) {
-        const idx = points.indexOf(r.seed);
-        if (idx !== -1) points.splice(idx, 1);
-        points.push(r.center());
-      }
+      const idx = points.indexOf(r.seed);
+      if (idx !== -1) points.splice(idx, 1);
+      points.push(r.center());
     }
 
     return Voronoi.build(points);

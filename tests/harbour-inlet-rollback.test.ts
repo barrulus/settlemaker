@@ -15,6 +15,18 @@ const layout = () => blockLayout(input, aldford.seed,
 afterEach(() => vi.restoreAllMocks());
 
 describe('recessed harbour trial isolation', () => {
+  it('builds neighbourhoods and plots only for the winning Aldford excavation', () => {
+    const generate = vi.spyOn(Model.prototype, 'generate');
+    const stages: string[] = [];
+    const city = blockLayout(input, aldford.seed,
+      resolveDevelopment(input.population, input.walls, { preset: 'city' }),
+      undefined, undefined, timing => stages.push(timing.stage));
+    expect(generate.mock.calls.length).toBeGreaterThan(1);
+    expect(city.scene.layers.harbours?.[0]?.kind).toBe('protected');
+    expect(stages.filter(stage => stage === 'neighbourhoods')).toHaveLength(1);
+    expect(stages.filter(stage => stage === 'plots')).toHaveLength(1);
+  });
+
   it('retains the original city and water when optional excavation unions fail', () => {
     const shaping = vi.spyOn(inlet, 'recessedHarbour').mockReturnValue(null);
     const original = layout();

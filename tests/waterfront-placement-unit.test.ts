@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AzgaarBurgInput } from '../src/input/azgaar-input.js';
 import { buildSite } from '../src/village/site.js';
-import { portRiverBanks, riverfrontPlacement } from '../src/settlement/waterfront-placement.js';
+import { belongingBanks, portRiverBanks, riverfrontPlacement } from '../src/settlement/waterfront-placement.js';
+import { Point } from '../src/types/point.js';
 import { riverPolygons } from '../src/village/rivers.js';
 
 const river = (id: string | undefined, x: number) => ({ ...(id ? { id } : {}),
@@ -13,6 +14,16 @@ const base: AzgaarBurgInput = { name: 'Bank', population: 4000, port: true, harb
 const placement = (input: AzgaarBurgInput) => riverfrontPlacement(input, buildSite(input, 4), 100, 4);
 
 describe('explicit riverfront town anchoring', () => {
+  it('matches split banks to closed rings in path order, including the final edge and tolerance', () => {
+    const ring = [new Point(0, 0), new Point(100, 0), new Point(100, 100)];
+    const diagonal = [new Point(10, 10), new Point(20, 20), new Point(40, 40)];
+    const near = [new Point(50, -5e-6), new Point(80, -5e-6)];
+    const insideBounds = [new Point(5, 10), new Point(10, 15)];
+    const outside = [new Point(20, -2e-5), new Point(40, -2e-5)];
+    expect(belongingBanks([near, insideBounds, diagonal, outside], [ring]))
+      .toEqual([near, diagonal.slice(0, 2), diagonal.slice(1)]);
+  });
+
   it('moves the town along dry ground while leaving its river survey untouched', () => {
     const site = buildSite(base, 4), before = JSON.stringify(site.water);
     expect(riverfrontPlacement(base, site, 100, 4)).toEqual({ kind: 'riverfront', riverId: 'main',

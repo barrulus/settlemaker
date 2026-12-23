@@ -1,6 +1,5 @@
 import { Point } from '../types/point.js';
 import { Graph, Node } from '../geom/graph.js';
-import { addUnique, difference } from '../utils/array-utils.js';
 import type { Model } from './model.js';
 
 /**
@@ -8,35 +7,28 @@ import type { Model } from './model.js';
  * Builds a graph from patch vertices for A* pathfinding.
  */
 export class Topology {
-  private model: Model;
-  private graph: Graph;
+  private graph = new Graph();
 
   pt2node: Map<Point, Node> = new Map();
   node2pt: Map<Node, Point> = new Map();
 
-  private blocked: Point[];
-
-  inner: Node[] = [];
-  outer: Node[] = [];
+  private blocked: Set<Point>;
+  inner: Node[];
+  outer: Node[];
 
   constructor(model: Model) {
-    this.model = model;
-    this.graph = new Graph();
-
     // Build blocked list: citadel vertices + wall vertices, minus gates
-    let blocked: Point[] = [];
-    if (model.citadel) {
-      blocked = blocked.concat(model.citadel.shape.vertices);
-    }
-    if (model.wall) {
-      blocked = blocked.concat(model.wall.shape.vertices);
-    }
-    this.blocked = difference(blocked, model.gates);
+    this.blocked = new Set(model.citadel?.shape.vertices);
+    for (const v of model.wall?.shape.vertices ?? []) this.blocked.add(v);
+    for (const gate of model.gates) this.blocked.delete(gate);
 
-    const border = model.border!.shape;
+    // Each vertex occurs on several patch edges. Preserve the first visit
+    // order without scanning a growing list for each duplicate.
+    const border = new Set(model.border!.shape.vertices);
+    const inner = new Set<Node>(), outer = new Set<Node>();
 
     for (const p of model.patches) {
-      const withinCity = p.withinCity;
+      const region = p.withinCity ? inner : outer;
       const shape = p.shape;
 
       let v1 = shape.last();
@@ -48,32 +40,26 @@ export class Topology {
         const n0 = n1;
         n1 = this.processPoint(v1);
 
-        if (n0 !== null && !border.contains(v0)) {
-          if (withinCity) addUnique(this.inner, n0);
-          else addUnique(this.outer, n0);
-        }
-        if (n1 !== null && !border.contains(v1)) {
-          if (withinCity) addUnique(this.inner, n1);
-          else addUnique(this.outer, n1);
-        }
+        if (n0 !== null && !border.has(v0)) region.add(n0);
+        if (n1 !== null && !border.has(v1)) region.add(n1);
 
         if (n0 !== null && n1 !== null) {
           n0.link(n1, Point.distance(v0, v1));
         }
       }
     }
+    this.inner = [...inner];
+    this.outer = [...outer];
   }
 
   private processPoint(v: Point): Node | null {
-    let n: Node;
-    if (this.pt2node.has(v)) {
-      n = this.pt2node.get(v)!;
-    } else {
+    let n = this.pt2node.get(v);
+    if (!n) {
       n = this.graph.add();
       this.pt2node.set(v, n);
       this.node2pt.set(n, v);
     }
-    return this.blocked.includes(v) ? null : n;
+    return this.blocked.has(v) ? null : n;
   }
 
   buildPath(from: Point, to: Point, exclude?: Node[]): Point[] | null {
@@ -83,5 +69,17 @@ export class Topology {
 
     const path = this.graph.aStar(fromNode, toNode, exclude);
     return path ? path.map(n => this.node2pt.get(n)!) : null;
+  }
+
+  /** Find routes from one vertex to all reachable gates in a single search. */
+  buildPaths(from: Point, gates: Point[], exclude?: Node[]): Map<Point, Point[]> {
+    const paths = new Map<Point, Point[]>();
+    const start = this.pt2node.get(from);
+    if (!start) return paths;
+    const goals = gates.map(g => this.pt2node.get(g)).filter((n): n is Node => !!n);
+    for (const [goal, path] of this.graph.pathsFrom(start, goals, exclude)) {
+      paths.set(this.node2pt.get(goal)!, path.map(n => this.node2pt.get(n)!));
+    }
+    return paths;
   }
 }

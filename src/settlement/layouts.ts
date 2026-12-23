@@ -75,11 +75,33 @@ function scaleScene(scene: Scene, k: number): void {
   delete scene.buildingCapacity;
 }
 
+export const LAND_GROWTH = 1.12;
+
+/** Estimate the number of homes to request before subdivision. The ordinary
+ * outer neighbourhood mixes dense and detached housing. At a river mouth a
+ * substantial suburb beyond a capped wall is split into strips along the banks.
+ * Once it outgrows the core it forms whole districts with their own interiors.
+ * Most homes there have edge occupancy, with further losses to quays and roads.
+ * Allow 7% spare lots and one land increment, bounded by a normal supply retry.
+ * Actual dwelling capacities still come from the finished neighbourhoods. */
+export function estimateHousing(input: AzgaarBurgInput, profile: DevelopmentProfile) {
+  const corePeople = profile.corePopulation ?? Math.ceil(input.population * .8);
+  const outerPeople = input.population - corePeople;
+  const mixed = outerPeople / ((profile.centreOccupancy + profile.edgeOccupancy) / 2);
+  const core = corePeople / profile.centreOccupancy;
+  const bankSuburb = profile.corePopulation !== null && corePeople < input.population * .8 && outerPeople <= corePeople
+    && input.port && input.harbourSize === 'large' && input.harbourWaterKind === 'ocean'
+    && input.waterfront?.shoreKind === 'ocean' && input.waterfront.riverId;
+  if (!bankSuburb) return { core, outer: mixed, land: 1 };
+  const detached = Math.round(outerPeople / profile.edgeOccupancy * 1.07);
+  return { core, outer: Math.min(2 * mixed, Math.max(mixed, detached)), land: LAND_GROWTH };
+}
+
 export function blockLayout(input: AzgaarBurgInput, seed: number, profile: DevelopmentProfile, supply = { core: 1, outer: 1 }, landScale = 1, onStageTiming?: GenerationTimingObserver): Layout {
   const site = buildSite({ ...input, engine: 'village' }, seed);
-  const corePeople = profile.corePopulation ?? Math.ceil(input.population * .8);
-  const coreBuildings = Math.ceil(corePeople / profile.centreOccupancy * supply.core);
-  const outerBuildings = Math.ceil((input.population - corePeople) / ((profile.centreOccupancy + profile.edgeOccupancy) / 2) * supply.outer);
+  const estimate = estimateHousing(input, profile);
+  const coreBuildings = Math.ceil(estimate.core * supply.core);
+  const outerBuildings = Math.ceil(estimate.outer * supply.outer);
   const target = Math.max(2, coreBuildings + outerBuildings);
   const k = BLOCK_METRES_PER_UNIT;
   const params = mapToGenerationParams({
@@ -110,7 +132,7 @@ export function blockLayout(input: AzgaarBurgInput, seed: number, profile: Devel
   const compactScale = .8 * Math.sqrt(.5 * Math.max(.16, coreBuildings / Math.max(1, params.nCore - 2) / 30));
   const blend = Math.max(0,Math.min(1,(input.population-2000)/8000));
   const demandScale = compactScale + (physicalScale-compactScale)*blend;
-  params.development = { coreBuildings, texturePopulation: 10000, metresPerUnit: k, landScale: landScale * demandScale,
+  params.development = { coreBuildings, texturePopulation: 10000, metresPerUnit: k, landScale: landScale * estimate.land * demandScale,
     outerLandScale: Math.sqrt(1.7) };
   // A direction-only ocean is an illustration, not surveyed geography. The
   // shared site's village standoff scales with sqrt(population), whereas city

@@ -1,5 +1,7 @@
 import type { AzgaarBurgInput } from './azgaar-input.js';
 import { Point } from '../types/point.js';
+import { boundsOfPoints } from '../geom/bounds.js';
+import { createWaterIndex } from '../generator/water-index.js';
 import { nearestOnSegment } from '../generator/city-frontage.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
 import { segmentIntersection } from '../village/geometry.js';
@@ -8,6 +10,7 @@ import { offsetPolyline } from '../village/parcels/strip.js';
 import { prepareWaterBoundary, waterFillRings } from '../village/water-boundary.js';
 
 type River = NonNullable<AzgaarBurgInput['rivers']>[number];
+type ShoreRings = NonNullable<AzgaarBurgInput['coastlineGeometry']>;
 const point = (p: { x: number; y: number }) => new Point(p.x, p.y);
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const smooth = (t: number) => t * t * t * (10 + t * (-15 + t * 6));
@@ -77,22 +80,41 @@ export function refineRiverCourse(river: River, population: number, seed: number
   return { ...river, centreline, widthsM, meander: false };
 }
 
+/** All clearance trials move the river against the same shore. Keep its
+ * index local to this inference and preserve original edge order for ties. */
+export function prepareShore(shores: ShoreRings) {
+  const rings = shores.map(r => r.map(point));
+  const edges = createWaterIndex(rings);
+  return {
+    rings,
+    wet: (p: Point) => rings.some(r => pointInPolygon(p, r)),
+    near: (p: Point) => edges.query(boundsOfPoints([p], 1e-5))
+      .some(({ a, b }) => Point.distance(p, nearestOnSegment(p, a, b)) < 1e-5),
+    along: (a: Point, b: Point) => edges.query(boundsOfPoints([a, b], 1e-8)),
+  };
+}
+
+type Shore = ReturnType<typeof prepareShore>;
+
 /** A sampled quarter-ellipse flares each bank into the sea. Its throat has zero
  * widening slope; the final bank tangent follows the real shoreline. */
-export function flareRiverMouth(river: River, shores: Array<Array<{ x: number; y: number }>>, transitionScale = 8): { river: River; flared: boolean } {
-  if (!shores.length) return { river, flared: false };
-  const path = course(river), rings = shores.map(r => r.map(point));
-  const wet = (p: Point) => rings.some(r => pointInPolygon(p, r));
+export function flareRiverMouth(river: River, shores: ShoreRings | Shore, transitionScale = 8): { river: River; flared: boolean } {
+  const shore = Array.isArray(shores) ? prepareShore(shores) : shores;
+  const { rings, wet, along } = shore;
+  if (!rings.length) return { river, flared: false };
+  const path = course(river);
   let mouth: { s: number; p: Point; normal: Point } | undefined;
-  for (let i = 1; i < path.points.length; i++) for (const ring of rings) for (let j = 0; j < ring.length; j++) {
-    const a = path.points[i - 1], b = path.points[i], shoreA = ring[j], shoreB = ring[(j + 1) % ring.length];
-    const hit = segmentIntersection(a, b, shoreA, shoreB);
-    if (!hit) continue;
-    const s = path.lengths[i - 1] + Point.distance(a, hit);
-    if (wet(path.sample(s - 1).p) || !wet(path.sample(s + 1).p)) continue;
-    let normal = new Point(shoreA.y - shoreB.y, shoreB.x - shoreA.x).norm();
-    if (!wet(hit.add(normal))) normal = normal.scale(-1);
-    if (!mouth || hit.length < mouth.p.length) mouth = { s, p: hit, normal };
+  for (let i = 1; i < path.points.length; i++) {
+    const a = path.points[i - 1], b = path.points[i];
+    for (const { a: shoreA, b: shoreB } of along(a, b)) {
+      const hit = segmentIntersection(a, b, shoreA, shoreB);
+      if (!hit) continue;
+      const s = path.lengths[i - 1] + Point.distance(a, hit);
+      if (wet(path.sample(s - 1).p) || !wet(path.sample(s + 1).p)) continue;
+      let normal = new Point(shoreA.y - shoreB.y, shoreB.x - shoreA.x).norm();
+      if (!wet(hit.add(normal))) normal = normal.scale(-1);
+      if (!mouth || hit.length < mouth.p.length) mouth = { s, p: hit, normal };
+    }
   }
   if (!mouth || mouth.p.length > 6000) return { river, flared: false };
   const width = path.sample(mouth.s).width;
@@ -146,7 +168,7 @@ export function flareRiverMouth(river: River, shores: Array<Array<{ x: number; y
       // A bend tighter than its own channel folds the inner bank. Give the
       // upstream turn more room, or retain the source when no room remains.
       return transitionScale < 24 && transitionStart > 0
-        ? flareRiverMouth(river, shores, transitionScale * 1.5) : { river, flared: false };
+        ? flareRiverMouth(river, shore, transitionScale * 1.5) : { river, flared: false };
     }
   }
   const downstream = mouthEnd.add(mouth.normal.scale(width * 2));
@@ -154,8 +176,8 @@ export function flareRiverMouth(river: River, shores: Array<Array<{ x: number; y
     const length = Point.distance(a, b);
     if (length < 1e-7) return wet(a);
     const cuts = [0, 1];
-    for (const ring of rings) for (let i = 0; i < ring.length; i++) {
-      const hit = segmentIntersection(a, b, ring[i], ring[(i + 1) % ring.length]);
+    for (const edge of along(a, b)) {
+      const hit = segmentIntersection(a, b, edge.a, edge.b);
       if (hit) cuts.push(Point.distance(a, hit) / length);
     }
     cuts.sort((a, b) => a - b);
@@ -183,21 +205,19 @@ export function flareRiverMouth(river: River, shores: Array<Array<{ x: number; y
   const connectorWidths = widthsM.slice(mouthIndex, connectorEnd).map(w => w / 2);
   const connector = [...offsetPolyline(connectorPoints, connectorWidths, 1),
     ...offsetPolyline(connectorPoints, connectorWidths, -1).reverse()];
-  const onShore = (p: Point) => rings.some(ring => ring.some((a, i) =>
-    Point.distance(p, nearestOnSegment(p, a, ring[(i + 1) % ring.length])) < 1e-5));
   // Split each bank edge at real shore crossings before testing its interior.
   const wetEdge = (a: Point, b: Point) => {
     const size = Point.distance(a, b), cuts = [0, 1];
     if (size < 1e-7) return true;
-    for (const ring of rings) for (let i = 0; i < ring.length; i++) {
-      const hit = segmentIntersection(a, b, ring[i], ring[(i + 1) % ring.length]);
+    for (const edge of along(a, b)) {
+      const hit = segmentIntersection(a, b, edge.a, edge.b);
       if (hit) cuts.push(Point.distance(a, hit) / size);
     }
     cuts.sort((a, b) => a - b);
     return cuts.slice(1).every((t, i) => {
       if (t - cuts[i] < 1e-8) return true;
       const p = a.add(b.subtract(a).scale((t + cuts[i]) / 2));
-      return wet(p) || onShore(p);
+      return wet(p) || shore.near(p);
     });
   };
   if (!connector.every((a, i) => wetEdge(a, connector[(i + 1) % connector.length]))) return { river, flared: false };
@@ -207,7 +227,8 @@ export function flareRiverMouth(river: River, shores: Array<Array<{ x: number; y
     const normal = new Point(-delta.y, delta.x).norm().scale(.001);
     for (const p of [a, a.add(b).scale(.5)]) for (const sign of [-1, 1]) {
       const side = p.add(normal.scale(sign));
-      if (!wet(side) && pointInPolygon(side, connector)) return { river, flared: false };
+      // Only a tip inside this short connector needs a full coast containment test.
+      if (pointInPolygon(side, connector) && !wet(side)) return { river, flared: false };
     }
   }
   const shaped = { ...river, centreline, widthsM, meander: false };
@@ -222,18 +243,22 @@ function roundMouthJoins(river: River, shores: Point[][], mouth: Point, length: 
   const banks = riverPolygons({ rivers: [river] } as AzgaarBurgInput, 0);
   const water = [...shores, ...banks];
   prepareWaterBoundary(water, Infinity);
-  const distance = (p: Point, rings: Point[][]) => {
-    let d = Infinity;
-    for (const ring of rings) for (let i = 0; i < ring.length; i++)
-      d = Math.min(d, Point.distance(p, nearestOnSegment(p, ring[i], ring[(i + 1) % ring.length])));
-    return d;
+  const touches = (p: Point, rings: Point[][]) => {
+    const epsilon = 1e-5;
+    for (const ring of rings) for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length];
+      if (p.x < Math.min(a.x, b.x) - epsilon || p.x > Math.max(a.x, b.x) + epsilon
+        || p.y < Math.min(a.y, b.y) - epsilon || p.y > Math.max(a.y, b.y) + epsilon) continue;
+      if (Point.distance(p, nearestOnSegment(p, a, b)) <= epsilon) return true;
+    }
+    return false;
   };
   const patches: Point[][] = [];
   for (const closed of waterFillRings(water)!) {
     const ring = closed.slice(0, -1), n = ring.length;
     for (let i = 0; i < n; i++) {
       const tip = ring[i];
-      if (Point.distance(tip, mouth) > length * 1.5 || distance(tip, shores) > 1e-5 || distance(tip, banks) > 1e-5) continue;
+      if (Point.distance(tip, mouth) > length * 1.5 || !touches(tip, shores) || !touches(tip, banks)) continue;
       const before = tip.subtract(ring[(i + n - 1) % n]).norm();
       const after = ring[(i + 1) % n].subtract(tip).norm();
       const turn = Math.acos(Math.max(-1, Math.min(1, before.x * after.x + before.y * after.y)));

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as frontage from '../src/input/river-frontage.js';
 import { inferWaterfront } from '../src/input/waterfront.js';
 import type { AzgaarBurgInput } from '../src/input/azgaar-input.js';
 import { resolveDevelopment } from '../src/settlement/development.js';
@@ -50,6 +51,24 @@ describe('FMG waterfront relationships', () => {
   it('does not substitute an unrelated river or silently ignore missing waterfront geometry', () => {
     expect(() => inferWaterfront({ ...base, waterfront: { riverId: 'missing' } }, profile)).toThrow('associated river');
     expect(() => inferWaterfront({ ...base, waterfront: { shoreKind: 'ocean' } }, profile)).toThrow('associated shoreline');
+  });
+
+  it('rejects a folded trial mouth but still propagates survey errors', () => {
+    const input: AzgaarBurgInput = { ...base, waterfront: { riverId: 'local', shoreKind: 'ocean' },
+      waterContext: { version: 1, status: 'measured', coordinateSpace: 'burg-local-metres', surveyRadiusM: 8000,
+        geometryErrorM: .5, bodies: [{ kind: 'ocean', distanceM: 1400, bearingDeg: 180, polygonIndices: [0] }] },
+      coastlineGeometry: [[{ x: -8000, y: 1400 }, { x: 8000, y: 1400 }, { x: 8000, y: 8000 }, { x: -8000, y: 8000 }]] };
+    const flare = vi.spyOn(frontage, 'flareRiverMouth');
+    try {
+      flare.mockImplementationOnce(() => { throw new WaterContextError('water-context-invalid', 'Folded trial'); });
+      const result = inferWaterfront(input, profile);
+      expect(flare.mock.calls.length).toBeGreaterThan(1);
+      expect(result.input.rivers?.[0].id).toBe('local');
+      flare.mockImplementationOnce(() => { throw new WaterContextError('water-coverage-exceeded', 'Larger survey required'); });
+      expect(() => inferWaterfront(input, profile)).toThrow('Larger survey required');
+    } finally {
+      flare.mockRestore();
+    }
   });
 
   it('still validates unrelated water bodies after inferring a river frontage', () => {

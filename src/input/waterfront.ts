@@ -6,7 +6,7 @@ import { nearestOnSegment } from '../generator/city-frontage.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
 import { segmentIntersection } from '../village/geometry.js';
 import { riverPolygons } from '../village/rivers.js';
-import { refineRiverCourse, flareRiverMouth } from './river-frontage.js';
+import { refineRiverCourse, flareRiverMouth, prepareShore } from './river-frontage.js';
 import { prepareWaterBoundary, waterBoundarySegments, waterFillPolygons } from '../village/water-boundary.js';
 
 type Coordinate = { x: number; y: number };
@@ -47,8 +47,10 @@ function dryFrontage(water: ReturnType<typeof boundary>, station: Point, stand: 
     const projected = nearestOnSegment(station, a, b), along = Point.distance(a, projected);
     const samples = [along, along - stand, along + stand, along - stand * 2, along + stand * 2,
       along - stand * 4, along + stand * 4, length / 2];
-    for (const t of samples) {
-      const bank = a.add(tangent.scale(Math.max(0, Math.min(length, t))));
+    // Short survey edges collapse several samples to the same endpoint.
+    // Keep their original order but only refine each position once per edge.
+    for (const t of new Set(samples.map(s => Math.max(0, Math.min(length, s))))) {
+      const bank = a.add(tangent.scale(t));
       for (const side of [-1, 1]) {
         let candidate = bank.add(normal.scale(side * stand));
         const localDistance = Point.distance(candidate, station);
@@ -127,6 +129,7 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
       seaDirection = new Point(Math.sin(input.oceanBearing * Math.PI / 180), -Math.cos(input.oceanBearing * Math.PI / 180));
     } else throw new WaterContextError('water-geometry-required', 'The associated shoreline is missing from the source survey.');
   }
+  const shore = prepareShore(shoreRings);
   if (relation.riverId) {
     const rivers = (input.rivers ?? []).map(r => r.id === relation.riverId ? refineRiverCourse(r, input.population, seed) : r);
     const courseRefined = rivers.some((r, i) => r !== input.rivers![i]);
@@ -157,18 +160,18 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
         const widthsM = r.widthsM?.slice();
         const end = centreline.at(-1)!;
         if (r === associated.at(-1)
-          && seaDirection && shoreRings.length && !shoreRings.some(r => pointInPolygon(end, r.map(point)))) {
+          && seaDirection && shoreRings.length && !shore.wet(end)) {
           const reach = end.add(seaDirection.scale(20000));
-          const hits = shoreRings.flatMap(r => r.flatMap((a, i) => {
-            const hit = segmentIntersection(end, reach, point(a), point(r[(i + 1) % r.length]));
+          const hits = shore.along(end, reach).flatMap(({ a, b }) => {
+            const hit = segmentIntersection(end, reach, a, b);
             return hit ? [hit] : [];
-          })).sort((a, b) => Point.distance(end, a) - Point.distance(end, b));
+          }).sort((a, b) => Point.distance(end, a) - Point.distance(end, b));
           if (hits[0]) {
             centreline.push(hits[0].add(seaDirection.scale((widthsM?.at(-1) ?? r.widthM) / 2)));
             widthsM?.push(widthsM.at(-1)!);
           }
         }
-        const shaped = flareRiverMouth({ ...r, centreline, ...(widthsM ? { widthsM } : {}), meander: false }, shoreRings);
+        const shaped = flareRiverMouth({ ...r, centreline, ...(widthsM ? { widthsM } : {}), meander: false }, shore);
         mouthFlared ||= shaped.flared;
         return shaped.river;
       });
@@ -178,8 +181,9 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
     const dry = dryFrontage(river, rotate(closest.p), stand, seaDirection, (candidate, outward) => {
       if (!seaDirection || !shoreRings.length) return candidate;
       const clearance = (p: Point) => {
-        const placed = placeRivers(p.scale(-1)).filter(r => r.id === relation.riverId);
         try {
+          // Flaring the trial mouth also dissolves its banks with the shore.
+          const placed = placeRivers(p.scale(-1)).filter(r => r.id === relation.riverId);
           const final = boundary(riverPolygons({ ...input, rivers: placed }, 0));
           return final.wet(origin) ? -1 : final.nearest(origin).length;
         } catch (error) {
@@ -224,11 +228,7 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
   // validation remains active for this body and every unrelated water body.
   if (relation.shoreKind && shoreRings.length && result.waterContext?.status === 'measured') {
     const final = boundary([...(result.coastlineGeometry ?? []), ...riverPolygons(result, seed)], result.waterContext.surveyRadiusM);
-    const banks = final.segments.filter(([a, b]) => {
-      const middle = a.add(b).scale(.5);
-      return shoreRings.some(ring => ring.some((p, i) =>
-        Point.distance(middle, nearestOnSegment(middle, point(p), point(ring[(i + 1) % ring.length]))) < 1e-5));
-    });
+    const banks = final.segments.filter(([a, b]) => shore.near(a.add(b).scale(.5)));
     const nearest = banks.map(([a, b]) => nearestOnSegment(origin, a, b)).sort((a, b) => a.length - b.length)[0];
     if (nearest) {
       const selected = result.waterContext.bodies.find(b => b.kind === relation.shoreKind

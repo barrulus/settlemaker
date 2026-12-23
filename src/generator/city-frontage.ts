@@ -1,3 +1,5 @@
+import { inWater, waterIndex } from './water-index.js';
+import { boundsOfPoints } from '../geom/bounds.js';
 import { Point } from '../types/point.js';
 import { WardType } from '../types/interfaces.js';
 import type { Polygon } from '../geom/polygon.js';
@@ -44,10 +46,15 @@ export function nearestOnSegment(p: Point, a: Point, b: Point): Point {
 export function drySegments(a: Point, b: Point, water: Point[][]): Array<[Point, Point]> {
   if (!water.length) return [[a, b]];
   const cuts = [0, 1];
-  for (const ring of water) for (let i = 0; i < ring.length; i++) {
-    const p = ring[i], q = ring[(i + 1) % ring.length];
+  const intersect = (p: Point, q: Point) => {
     const t = intersectLines(a.x, a.y, b.x - a.x, b.y - a.y, p.x, p.y, q.x - p.x, q.y - p.y);
     if (t && t.x > 1e-8 && t.x < 1 - 1e-8 && t.y >= 0 && t.y <= 1) cuts.push(t.x);
+  };
+  const index = waterIndex(water);
+  if (index) {
+    for (const edge of index.query(boundsOfPoints([a, b], 1e-8))) intersect(edge.a, edge.b);
+  } else {
+    for (const ring of water) for (let i = 0; i < ring.length; i++) intersect(ring[i], ring[(i + 1) % ring.length]);
   }
   cuts.sort((x, y) => x - y);
   const at = (t: number) => t === 0 ? a : t === 1 ? b : new Point(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
@@ -55,7 +62,7 @@ export function drySegments(a: Point, b: Point, water: Point[][]): Array<[Point,
   for (let i = 1; i < cuts.length; i++) {
     if (cuts[i] - cuts[i - 1] < 1e-8) continue;
     const p = at((cuts[i] + cuts[i - 1]) / 2);
-    if (water.filter(ring => pointInPolygon(p, ring)).length % 2) continue;
+    if (inWater(p, water)) continue;
     result.push([at(cuts[i - 1]), at(cuts[i])]);
   }
   return result;
@@ -63,13 +70,18 @@ export function drySegments(a: Point, b: Point, water: Point[][]): Array<[Point,
 
 /** Full footprint check, including narrow water strips and enclosed ponds. */
 export function overlapsWater(polygon: Polygon, water: Point[][]): boolean {
-  if (!water.length) return false;
-  let crosses = false;
-  polygon.forEdge((a, b) => {
+  if (!water.length || !polygon.length) return false;
+  const edges = waterIndex(water)?.query(boundsOfPoints(polygon.vertices, 1e-8));
+  // Without a nearby bank the whole footprint is on one side of the water.
+  if (edges && !edges.length) return inWater(polygon.vertices[0], water);
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon.vertices[i], b = polygon.vertices[(i + 1) % polygon.length];
     const dry = drySegments(a, b, water);
-    if (dry.length !== 1 || dry[0][0] !== a || dry[0][1] !== b) crosses = true;
-  });
-  return crosses || water.some(ring => ring.some(p => pointInPolygon(p, polygon.vertices)));
+    if (dry.length !== 1 || dry[0][0] !== a || dry[0][1] !== b) return true;
+  }
+  // Each vertex starts exactly one edge, including the implicit closing edge.
+  if (edges) return edges.some(({ a }) => pointInPolygon(a, polygon.vertices));
+  return water.some(ring => ring.some(p => pointInPolygon(p, polygon.vertices)));
 }
 
 /** Strict intersection with another building; touching an edge is allowed. */
