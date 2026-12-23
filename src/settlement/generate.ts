@@ -71,7 +71,7 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
   if (options.theme !== undefined) paletteForTheme(options.theme);
   const seed = options.seed ?? seedFromString(input.name);
   if (!Number.isSafeInteger(seed)) throw new RangeError('seed must be a safe integer');
-  const frontage = inferWaterfront(input, development, seed);
+  let frontage = inferWaterfront(input, development, seed);
   try {
     const effective = options.skin ? { ...frontage.input, biome: skinBiomeFor(options.skin, input.biome).base } : frontage.input;
     const urbanInput = development.ruralPopulation ? { ...effective, population: input.population-development.ruralPopulation } : effective;
@@ -81,9 +81,9 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     const supply: HousingSupply = { core: initial?.core ?? 1, outer: initial?.outer ?? 1, boundSuburbs: initial?.boundSuburbs };
     let land = initial?.land ?? 1;
     let attempt = 0;
-    const createLayout = (scale = land) => timeGenerationStage('layout', observe, () => {
+    const createLayout = (scale = land, site = urbanInput) => timeGenerationStage('layout', observe, () => {
       const layout = development.preset === 'village'
-        ? frontageLayout(urbanInput, seed, development) : blockLayout(urbanInput, seed, development, supply, scale,
+        ? frontageLayout(site, seed, development) : blockLayout(site, seed, development, supply, scale,
           observe ? timing => observe({ ...timing, attempt }) : undefined);
       // Access pruning may initialize the shared countryside plan. Its demand
       // includes the rural residents who will be placed after the urban layout.
@@ -97,6 +97,29 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     const effectiveCore = () => automaticCore && layout.degradedFlags?.includes('walls') ? null : development.corePopulation;
     const assign = () => allocateResidents(layout.buildings, input.population, effectiveCore(), development.ruralPopulation);
     let residents = assign();
+    // A connected confluence can leave the village on a narrow spit. Only
+    // try the other bank after ordinary growth exhausts the available land.
+    // Keep the same seed, road contract, water network and household sizes.
+    if (development.preset === 'village' && residents.unassigned && !input.port &&
+        !input.waterfront?.shoreKind && (input.rivers?.length ?? 0) > 1) {
+      const river = frontage.adjustments.find(a => a.kind === 'river');
+      if (river) {
+        try {
+          const alternate = inferWaterfront(input, development, seed, river.offsetM);
+          attempt++;
+          const other = createLayout(land, { ...urbanInput, rivers: alternate.input.rivers });
+          const census = allocateResidents(other.buildings, input.population, effectiveCore(), development.ruralPopulation);
+          if (census.unassigned < residents.unassigned) {
+            frontage = alternate;
+            layout = other;
+            residents = census;
+          }
+        } catch (error) {
+          // An unusable second bank must leave the validated first choice intact.
+          if (!(error instanceof WaterContextError)) throw error;
+        }
+      }
+    }
     // Supply and land are increased before acceptance. Existing capacities are
     // never inflated to hide under-production or a constrained site.
     while (development.preset === 'city' && (residents.urban?.unassigned ?? residents.unassigned) > 0 && attempt < MAX_HOUSING_RETRIES) {
@@ -172,10 +195,11 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     if (input.urbanDensity !== undefined) diagnostics.push('urbanDensity is retired and ignored; use development.centreOccupancy and development.edgeOccupancy for physical building capacities.');
     if (input.coreCapacity !== undefined) diagnostics.push('coreCapacity is retired and ignored; use development.corePopulation to request residents inside walls.');
     if (residents.unassigned) diagnostics.push(`${residents.unassigned} residents could not be accommodated within the requested enclosure and available land`);
-    const model: SettlementModel = { version: 1, generatorRevision: 'physical-layout-22', name: input.name, seed,
+    const model: SettlementModel = { version: 1, generatorRevision: 'physical-layout-23', name: input.name, seed,
       development: { ...development, corePopulation: effectiveCore() }, coordinateSystem: 'local_metres_y_down',
       scene: layout.scene, buildings: layout.buildings, districts: layout.districts, residents, diagnostics,
       ...(layout.placement ? { placement: layout.placement } : {}),
+      ...(layout.site.surveyRadiusM !== undefined ? { surveyRadiusM: layout.site.surveyRadiusM } : {}),
       ...(layout.site.waterContextResult ? { waterContextResult: layout.site.waterContextResult } : {}),
       degradedFlags: layout.degradedFlags ?? [] };
     return model;

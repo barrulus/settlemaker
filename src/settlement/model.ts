@@ -65,6 +65,8 @@ export interface SettlementModel {
   };
   diagnostics: string[];
   placement?: SettlementPlacement;
+  /** Coverage around the burg still guaranteed after waterfront placement. */
+  surveyRadiusM?: number;
   waterContextResult?: WaterContextResult;
   degradedFlags?: DegradedFlag[];
 }

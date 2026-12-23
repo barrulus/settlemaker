@@ -103,7 +103,7 @@ export function createSettlementSession(input: AzgaarBurgInput, options: Settlem
     planner:`physical-${model.development.preset}`,
     seed:model.seed,coordinateSystem:'local_metres_y_down',scaleProvenance:'physical_layout_v1',
     metersPerUnit:1,originalBounds,supportsViewport:true,
-    ...(input.waterContext?.status === 'measured' ? { surveyRadiusM: input.waterContext.surveyRadiusM } : {}),
+    ...(model.surveyRadiusM !== undefined ? { surveyRadiusM: model.surveyRadiusM } : {}),
     diagnostics:[...model.diagnostics],degradedFlags:[...(model.degradedFlags??[])],
     waterContextResult:model.waterContextResult,residents:structuredClone(model.residents),
     ...(model.placement ? { placement: structuredClone(model.placement) } : {}),

@@ -1,8 +1,28 @@
 # Embedding and zoom
 
-This is guidance for an application hosting the [URL renderer](url-api.md), not
-an API for controlling a cross-origin iframe after loading it. The npm package
-generates SVG; the host page supplies layout, zoom, downloads and diagnostics.
+## Hosted FMG previews
+
+Embed the existing [URL renderer](url-api.md) link in an iframe that fills the
+preview. The web viewer supports wheel and double-click zoom, pinch and drag
+in external embeds while keeping the editing wheel and standalone buttons
+hidden. No additional URL parameter is needed.
+
+Allow pointer events on the iframe and disable any outer drag handlers or CSS
+zoom for this provider. The viewer uses the camera scale to fetch finer detail
+from the same generated session. Connect the parent application's reset button
+to the current fitted view without replacing the iframe.
+
+```js
+frame.contentWindow?.postMessage(
+  { type: 'settlemaker:reset-camera' },
+  new URL(frame.src).origin
+);
+```
+
+Only the direct parent of an external preview can send this command. It has
+no result message. Camera support depends on the deployed web viewer. The
+npm package provides the rendering session for applications that host their
+own viewer.
 
 ## Responsive preview
 
@@ -22,16 +42,6 @@ presentation decision; it changes what is visible, not the generated settlement.
 There is no `fit=cover` URL parameter in the current library parser.
 
 ## Host-owned navigation
-
-A parent page can pan a larger iframe inside an overflow-hidden container. If it
-uses layout resizing for zoom, the renderer should remain responsive to viewport
-changes without regenerating the settlement. Regeneration on each resize can
-block interaction and does not belong in zoom handling.
-
-A host using its own SVG DOM can implement local pan/zoom directly. A cross-origin
-iframe does not expose that DOM to its parent. This contract defines no
-`postMessage` zoom, result, or automatic water-resurvey messages. Specific zoom
-limits and input gestures are application choices, not engine guarantees.
 
 The retained renderer's `metadata.originalBounds` defines the initial fit, not
 the limit of viewport rendering. A tiled host must request the whole visible

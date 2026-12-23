@@ -24,9 +24,9 @@ it('keeps Berryboorne Gate’s outer districts dry and connects their streets up
   expect(suburbs.length).toBeGreaterThan(1000);
   expect(suburbs.filter(d => overlapsWater(new Polygon(d.boundary.map(point)), rings)).map(d => d.id)).toEqual([]);
 
-  // The old centre had the only bridge. Additional decks must meet streets
+  // The two central bridges and four upstream decks must meet streets
   // on both banks without adding any external FMG approaches.
-  expect(bridges).toHaveLength(5);
+  expect(bridges).toHaveLength(6);
   const streets = roads.filter(r => r.role === 'street');
   const centres = bridges!.map(b => {
     const [a, z] = b.path.map(point);
