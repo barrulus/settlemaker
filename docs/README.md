@@ -1,6 +1,6 @@
 # SettleMaker documentation
 
-These guides describe SettleMaker 4.1. The declarations shipped in `dist/`
+These guides describe SettleMaker 4.2. The declarations shipped in `dist/`
 and the corresponding [source](../src/index.ts) are the complete type reference.
 
 ## Start here
@@ -29,12 +29,13 @@ and the corresponding [source](../src/index.ts) are the complete type reference.
 - [URL adapter contract](url-api.md): compressed inputs and presentation parameters for `/fmg` hosts.
 - [Water context v1](water-context-v1.md): measured village water, precision, precedence and errors.
 - [Scene and rendering](scene-schema.md): shared physical Scene v2, appearance controls and SVG embedding.
-- [Embedding and zoom](fmg-embed-zoom.md): responsive previews and host-owned navigation.
+- [Embedding and zoom](fmg-embed-zoom.md): native preview navigation and camera reset.
 
 ## Maintain the project
 
 - [Development](development.md): build, checks, documentation images and release workflow.
 - [Example URLs](test-urls.md): reproducible fixtures for integration checks.
+- [4.2.0 release notes](releases/4.2.0.md) cover river junctions and measured survey coverage.
 - [4.1.0 release notes](releases/4.1.0.md) cover surveyed water, district crossings and interactive rendering.
 - [4.0.0 release notes](releases/4.0.0.md): physical-only public APIs and migration.
 - [3.1.0 release notes](releases/3.1.0.md): new planning and rendering APIs, artwork improvements and upgrade considerations.
@@ -44,7 +45,7 @@ and the corresponding [source](../src/index.ts) are the complete type reference.
 
 | Contract | Current value | Meaning |
 | --- | --- | --- |
-| npm package | 4.1.0 | A specific engine and documentation release. |
+| npm package | 4.2.0 | A specific engine and documentation release. |
 | Physical GeoJSON `metadata.schema_version` | 1 | Separate `settlemaker/physical-plan` contract in local metres. |
 | `SettlementModel.version` | 1 | Physical planner model structure; generator revision is recorded separately. |
 | `Scene.version` | 2 | Shared physical scene for both layouts. |

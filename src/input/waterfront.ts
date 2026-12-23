@@ -4,9 +4,10 @@ import type { DevelopmentProfile } from '../settlement/development.js';
 import { Point } from '../types/point.js';
 import { nearestOnSegment } from '../generator/city-frontage.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
-import { segmentIntersection } from '../village/geometry.js';
+import { bearingVector, segmentIntersection } from '../village/geometry.js';
 import { riverPolygons } from '../village/rivers.js';
 import { refineRiverCourse, flareRiverMouth, floodsCentre, prepareShore } from './river-frontage.js';
+import { preserveRiverJunctions, riverNetwork, transformCourse } from './river-junctions.js';
 import { prepareWaterBoundary, waterBoundarySegments, waterFillPolygons } from '../village/water-boundary.js';
 
 type Coordinate = { x: number; y: number };
@@ -75,20 +76,84 @@ function dryFrontage(water: ReturnType<typeof boundary>, station: Point, stand: 
   return chosen;
 }
 
+/** Use the nearest real crossing, ignoring internal seams between pieces of
+ * the same lake. A lake outlet needs its flare on the upstream side. */
+function shoreCrossing(line: Coordinate[], shore: ReturnType<typeof prepareShore>) {
+  let crossing: { distance: number; outlet: boolean } | undefined;
+  for (let i = 1; i < line.length; i++) {
+    const a = point(line[i - 1]), b = point(line[i]), step = b.subtract(a).norm();
+    for (const edge of shore.along(a, b)) {
+      const hit = segmentIntersection(a, b, edge.a, edge.b);
+      if (!hit || crossing && hit.length >= crossing.distance) continue;
+      const before = shore.wet(hit.subtract(step));
+      if (before !== shore.wet(hit.add(step))) crossing = { distance: hit.length, outlet: before };
+    }
+  }
+  return crossing;
+}
+
+/** Translate the local frontage, easing back to the original survey on both
+ * sides. A cubic fade has peak slope 1.5, so three shift lengths give a
+ * maximum displacement gradient of 0.5 and cannot fold the river network. */
+function localShift(station: Point, shift: Point, reach: number) {
+  const taper = Math.max(reach, 3 * shift.length);
+  return (p: Point) => {
+    const t = (Point.distance(p, station) - reach) / taper;
+    return t >= 1 ? p : p.add(t <= 0 ? shift : shift.scale(1 - t * t * (3 - 2 * t)));
+  };
+}
+
+/** A remote outlet that was submerged in the survey must travel with its
+ * receiving body if local alignment would strand it. Correct the shared
+ * transform, not an individual path, so coincident ends stay together. */
+function keepOutletsWet(input: AzgaarBurgInput, placed: AzgaarBurgInput, connected: Set<number>,
+  transform: (p: Point) => Point, clearance: number) {
+  const context = input.waterContext;
+  if (context?.status !== 'measured' || !input.coastlineGeometry?.length) return transform;
+  for (const index of connected) {
+    const river = input.rivers![index];
+    if (!river.courseSource) continue;
+    const tip = point(river.centreline.at(-1)!);
+    if (tip.length >= context.surveyRadiusM) continue;
+    const end = transform(tip);
+    const ring = input.coastlineGeometry.findIndex(r => pointInPolygon(tip, r));
+    if (ring < 0) continue;
+    const body = context.bodies.find(b => b.polygonIndices?.includes(ring));
+    const coast = placed.coastlineGeometry!;
+    if (!body || body.polygonIndices!.some(i => pointInPolygon(end, coast[i]))) continue;
+    const delta = tip.add(point(coast[ring][0]).subtract(point(input.coastlineGeometry[ring][0]))).subtract(end);
+    // A smoothstep over twice the correction keeps the derivative below 1.
+    // Never move the dry bank chosen for the settlement itself.
+    const reach = 2 * delta.length;
+    if (reach < .01 || reach + clearance >= end.length) continue;
+    const previous = transform;
+    transform = p => {
+      const q = previous(p), t = Point.distance(q, end) / reach;
+      return t >= 1 ? q : q.add(delta.scale(1 - t * t * (3 - 2 * t)));
+    };
+  }
+  return transform;
+}
+
 /** Cell adjacency authorizes a local waterfront interpretation. Exact surveys
  * without that relationship never enter this path. Source inputs stay immutable. */
-export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProfile, seed = 0): {
+export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProfile, seed = 0,
+  oppositeOf?: Coordinate): {
   input: AzgaarBurgInput; adjustments: NonNullable<WaterContextResult['adjustments']>;
 } {
   validateWaterContext(input);
   const relation = input.waterfront, context = input.waterContext;
-  if (!relation || context?.status === 'unknown-units') return { input, adjustments: [] };
+  if (context?.status === 'unknown-units') return { input, adjustments: [] };
+  const surveyedRivers = (survey = input) => survey.rivers && survey.rivers.length > 1
+    ? { ...survey, rivers: preserveRiverJunctions(survey, survey.rivers, p => p, seed) } : survey;
+  if (!relation) return { input: surveyedRivers(), adjustments: [] };
   const adjustments: NonNullable<WaterContextResult['adjustments']> = [];
   const people = profile.corePopulation ?? Math.ceil(input.population * .8);
   const stand = profile.preset === 'city'
     ? Math.max(12, Math.min(65, 2 * Math.sqrt(people / profile.centreOccupancy)))
     : Math.max(8, Math.min(30, 2 * Math.sqrt(input.population / profile.edgeOccupancy)));
   let result = { ...input }, seaDirection: Point | undefined;
+  let sourceShore: ReturnType<typeof prepareShore> | undefined;
   let shoreRings: Coordinate[][] = [];
   if (relation.shoreKind) {
     const bodies = context?.status === 'measured' ? context.bodies : [];
@@ -102,6 +167,7 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
       const normalized = new Map(indices.map(i => [i, input.coastlineGeometry![i].map(p =>
         new Point(Math.round(p.x * 10000) / 10000, Math.round(p.y * 10000) / 10000))]));
       shoreRings = indices.map(i => normalized.get(i)!);
+      if (relation.riverId) sourceShore = prepareShore(shoreRings);
       const radius = context?.status === 'measured' ? context.surveyRadiusM : Infinity;
       const coast = boundary(shoreRings, radius), nearest = coast.nearest(origin);
       if (!nearest) throw new WaterContextError('water-geometry-required', 'The waterfront needs a usable shoreline.');
@@ -130,37 +196,57 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
     } else throw new WaterContextError('water-geometry-required', 'The associated shoreline is missing from the source survey.');
   }
   const shore = prepareShore(shoreRings);
-  if (relation.riverId) {
-    const rivers = (input.rivers ?? []).map(r => r.id === relation.riverId ? refineRiverCourse(r, input.population, seed) : r);
-    const courseRefined = rivers.some((r, i) => r !== input.rivers![i]);
-    let closest: { p: Point; tangent: Point } | undefined;
-    for (const r of rivers.filter(r => r.id === relation.riverId)) for (let i = 1; i < r.centreline.length; i++) {
-      const a = point(r.centreline[i - 1]), b = point(r.centreline[i]), v = b.subtract(a);
-      if (v.length < 1e-7) continue;
+  const source = input.rivers ?? [];
+  const selected = source.filter(r => r.id === relation.riverId);
+  const crossings = source.map(r => sourceShore && r.courseSource && r.id === relation.riverId
+    ? shoreCrossing(r.centreline, sourceShore) : undefined);
+  // A port can share a cell with a tributary without being its mouth. Keep
+  // the measured channel in place when there is no surveyed crossing.
+  const separate = sourceShore && selected.length && selected.every(r => r.courseSource) && !crossings.some(Boolean);
+  const network = riverNetwork(input);
+  // A sea or lake port can sit downstream of a surveyed tributary. Only its
+  // documented receiving channel can supply that frontage. Do not redirect
+  // a named river harbour or move a disconnected neighbouring watercourse.
+  const receiving = separate && input.port && input.harbourWaterKind === relation.shoreKind
+    ? network.joins.filter(j => source[j.tributary].id === relation.riverId && source[j.parent].courseSource)
+    : [];
+  const join = receiving.length === 1 ? receiving[0] : undefined;
+  if (join && sourceShore) crossings[join.parent] = shoreCrossing(source[join.parent].centreline, sourceShore);
+  const riverId = separate ? join && crossings[join.parent] && source[join.parent].id : relation.riverId;
+  if (!riverId) {
+    result = surveyedRivers(result);
+  } else {
+    const placement = riverId === relation.riverId ? input : { ...input, waterfront: { ...relation, riverId } };
+    result.waterfront = placement.waterfront;
+    const rivers = source.map(r => r.id === riverId ? refineRiverCourse(r, input.population, seed) : r);
+    const courseRefined = rivers.some((r, i) => r !== source[i]);
+    const associated = rivers.filter(r => r.id === riverId);
+    let closest: Point | undefined;
+    for (const r of associated) for (let i = 1; i < r.centreline.length; i++) {
+      const a = point(r.centreline[i - 1]), b = point(r.centreline[i]);
+      if (Point.distance(a, b) < 1e-7) continue;
       const p = nearestOnSegment(origin, a, b);
-      if (!closest || p.length < closest.p.length) closest = { p, tangent: v.scale(1 / v.length) };
+      if (!closest || p.length < closest.length) closest = p;
     }
     if (!closest) throw new WaterContextError('water-geometry-required', 'The associated river is missing from the source survey.');
-    const { tangent } = closest;
-    let rotation = 0;
-    if (seaDirection && tangent.x * seaDirection.x + tangent.y * seaDirection.y < .5) {
-      rotation = Math.atan2(seaDirection.y, seaDirection.x) - Math.atan2(tangent.y, tangent.x);
-    }
-    const rotate = (p: Coordinate) => new Point(p.x * Math.cos(rotation) - p.y * Math.sin(rotation),
-      p.x * Math.sin(rotation) + p.y * Math.cos(rotation));
-    const associated = rivers.filter(r => r.id === relation.riverId);
-    const rotated = associated.map(r => ({ ...r, centreline: r.centreline.map(rotate), meander: false }));
-    const river = boundary(riverPolygons({ ...input, rivers: rotated }, 0));
+    const station = closest, margin = stand - 1e-5;
+    const river = boundary(riverPolygons({ ...input, rivers: associated.map(r => ({ ...r, meander: false })) }, 0));
+    // Moving the selected bank across a different river would create a new
+    // confluence. An unrelated watercourse cannot be moved out of the way.
+    const obstructed = !seaDirection && !input.port && source.some((r, i) => !network.connected.has(i) && r.courseSource
+      && r.centreline.some((p, j) => j > 0 && segmentIntersection(origin, station, point(r.centreline[j - 1]), point(p))));
+    if (obstructed) return { input: surveyedRivers(), adjustments };
     let mouthFlared = false;
-    const placeRivers = (shift: Point, trialRadius?: number) => {
+    const reach = Math.max(1400, Math.min(3200, Math.sqrt(input.population) * 10));
+    const placeRivers = (shift: Point, trialRadius?: number, rigidReach = reach) => {
       mouthFlared = false;
-      let index = 0;
-      return rivers.map(r => {
-        if (r.id !== relation.riverId) return r;
-        const centreline = rotated[index++].centreline.map(p => p.add(shift));
-        const widthsM = r.widthsM?.slice();
+      const local = localShift(station, shift, rigidReach);
+      const transform = trialRadius !== undefined ? local : keepOutletsWet(input, result, network.connected, local, stand);
+      const placed = rivers.map((r, i) => {
+        if (r.id !== riverId) return r;
+        const { centreline, widthsM } = transformCourse(r, transform);
         const end = centreline.at(-1)!;
-        if (r === associated.at(-1)
+        if (!r.courseSource && r === associated.at(-1) && !network.joins.some(j => j.tributary === i)
           && seaDirection && shoreRings.length && !shore.wet(end)) {
           const reach = end.add(seaDirection.scale(20000));
           const hits = shore.along(end, reach).flatMap(({ a, b }) => {
@@ -172,17 +258,26 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
             widthsM?.push(widthsM.at(-1)!);
           }
         }
+        // Shape an outlet against the same physical banks as a mouth, then
+        // restore the surveyed flow order. Only these private arrays reverse.
+        const reverse = crossings[i]?.outlet;
+        if (reverse) { centreline.reverse(); widthsM?.reverse(); }
         const shaped = flareRiverMouth({ ...r, centreline, ...(widthsM ? { widthsM } : {}), meander: false },
           shore, undefined, trialRadius);
+        if (reverse) { shaped.river.centreline.reverse(); shaped.river.widthsM?.reverse(); }
         mouthFlared ||= shaped.flared;
         return shaped.river;
       });
+      return preserveRiverJunctions({ ...placement, coastlineGeometry: result.coastlineGeometry }, placed, transform, seed, network, trialRadius !== undefined);
     };
     // Extending a mouth changes the buffered corner at its last source point.
     // Verify the final channel too, so that corner cannot cover the town.
-    const station = rotate(closest.p), margin = stand - 1e-5;
+    // The original candidate in survey coordinates was the negative of
+    // its translation. On a housing retry search only the opposite bank.
+    const previousSide = oppositeOf && point(oppositeOf).scale(-1).subtract(station);
     const dry = dryFrontage(river, station, stand, seaDirection, (candidate, outward, best) => {
-      if (!seaDirection || !shoreRings.length) return candidate;
+      if (previousSide && candidate.subtract(station).dot(previousSide) >= 0) return undefined;
+      if ((!seaDirection || !shoreRings.length) && network.connected.size === associated.length) return candidate;
       // Lower-bound each term of the frontage score independently over the
       // remaining correction interval. The closest points need not coincide,
       // so this can only discard placements that cannot beat the current one.
@@ -190,13 +285,13 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
         if (!Number.isFinite(best)) return true;
         const a = candidate.add(outward.scale(low)), b = candidate.add(outward.scale(high));
         const distance = Point.distance(station, nearestOnSegment(station, a, b));
-        const penalty = Math.max(0, Math.min(station.subtract(a).dot(seaDirection), station.subtract(b).dot(seaDirection))) * 4;
+        const penalty = seaDirection ? Math.max(0, Math.min(station.subtract(a).dot(seaDirection), station.subtract(b).dot(seaDirection))) * 4 : 0;
         return distance + nearestOnSegment(origin, a, b).length * .001 + penalty <= best + 1e-6;
       };
       const clearance = (p: Point) => {
         try {
-          const placed = placeRivers(p.scale(-1), margin).filter(r => r.id === relation.riverId);
-          const banks = riverPolygons({ ...input, rivers: placed }, 0);
+          const placed = placeRivers(p.scale(-1), margin);
+          const banks = riverPolygons({ ...input, rivers: placed }, seed, network.connected);
           if (floodsCentre(banks, margin)) return -1;
           const final = boundary(banks, Infinity, 'trial');
           return final.wet(origin) ? -1 : final.nearest(origin).length;
@@ -234,10 +329,28 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
     });
     const shift = dry.scale(-1);
     result.rivers = placeRivers(shift);
-    adjustments.push({ kind: 'river', sourceId: relation.riverId, offsetM: shift,
+    // A nearby unassociated lake or coast retains its surveyed nearest point.
+    // If a translated bend newly covers that point, start easing the shift
+    // just beyond the working banks, keeping the same bounded gradient.
+    if (!seaDirection && context?.status === 'measured' && context.bodies.length) {
+      const anchors = context.bodies.filter(b => b.polygonIndices?.length && b.distanceM <= context.surveyRadiusM)
+        .map(b => bearingVector(b.bearingDeg).scale(b.distanceM));
+      const covered = (p: Point, banks: Point[][]) => banks.some(r => pointInPolygon(p, r));
+      const banks = riverPolygons(result, seed, network.connected);
+      if (anchors.some(p => covered(p, banks) && !covered(p, riverPolygons(input, seed, network.connected)))) {
+        const compact = placeRivers(shift, undefined, Math.max(stand * 2, ...associated.map(r => r.widthM)));
+        const trial = riverPolygons({ ...result, rivers: compact }, seed, network.connected);
+        if (!floodsCentre(trial, margin) && !anchors.some(p => covered(p, trial))) result.rivers = compact;
+      }
+    }
+    if (join) {
+      const tip = point(source[join.tributary].centreline.at(-1)!);
+      const placed = point(result.rivers[join.tributary].centreline.at(-1)!);
+      adjustments.push({ kind: 'river', sourceId: relation.riverId, offsetM: placed.subtract(tip) });
+    }
+    adjustments.push({ kind: 'river', sourceId: riverId, offsetM: shift,
       ...(courseRefined ? { courseRefined: true } : {}),
-      ...(mouthFlared ? { mouthFlared: true } : {}),
-      ...(rotation ? { rotationDeg: rotation * 180 / Math.PI } : {}) });
+      ...(mouthFlared ? { mouthFlared: true } : {}) });
   }
   // A river mouth can cover the previously nearest sea bank. Reconcile the
   // inferred body's summary against the final exposed union, so normal survey

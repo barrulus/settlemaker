@@ -266,30 +266,26 @@ feature does not replace that local river association.
 
 ### Riverfront town placement
 
-FMG's coarse cell relationships can be supplied independently of port status:
-`waterfront: { riverId?, shoreKind?: 'ocean' | 'lake', shoreFeatureId? }`.
-A river in the burg cell or an adjacent cell means a waterfront settlement;
-a coastal cell means housing belongs beside that shore. When both are supplied,
-the local plan connects its associated river to its shore. This applies to both
-physical layouts, including non-port villages. `port` still requests working
-harbour infrastructure rather than controlling waterfront geography.
+Use `waterfront: { riverId?, shoreKind?: 'ocean' | 'lake', shoreFeatureId? }`
+to request local placement beside surveyed water. A river in a neighbouring
+cell alone does not establish a riverfront. A distant coast can retain its
+measured distance. The `port` flag requests harbour infrastructure separately.
 
-This is an explicit inference contract. The generator brings the selected
-shore and river close to the local settlement origin, retaining source identity
-and the upstream width profile. Regional river courses may receive local bends
-at settlement scale. A coastal river may be rotated toward its mouth, extended
-to the shore, and widened into a smooth estuary. These inferred banks become
-physical water before roads, harbours and buildings are planned. Where a curved
-coast needs different joins on each bank, local bank polygons round the mouth;
-these derived polygons stay internal and do not change the transport format.
-It does not claim that the cartographic marker's kilometre-scale offset is a
-precise settlement location. Source inputs are not mutated;
-`waterContextResult.status` is `approximate`, with `water-frontage-inferred` and
-`adjustments` recording source IDs, translations and optional rotations.
-River adjustments also report `courseRefined` and `mouthFlared` when local
-shaping goes beyond that translation and rotation.
-Coast translation conservatively reduces available survey coverage, so FMG
-exports extra coverage and an independently centred associated river reach.
+The planner moves the selected frontage near the marker. It identifies
+tributaries by matching surveyed downstream ends to other river courses
+before placement. Connected courses share a local displacement that tapers
+off away from the settlement. Banks blend at the junction. A river mouth can
+widen where the course already crosses the surveyed shore. A request for
+both river and shore does not require a new mouth. Where a tributary has one
+surveyed receiving channel reaching the requested port shore, that channel
+can supply the frontage. A named river harbour retains its own river ID.
+
+The source input stays unchanged. Inferred placement is approximate.
+`waterContextResult.adjustments` records the affected frontage IDs and
+translation vectors. A local translation can differ from the displacement of
+a distant vertex. River adjustments may also report `courseRefined` and
+`mouthFlared`. Use the session's `metadata.surveyRadiusM` for navigation
+because moving a coast can reduce the guaranteed coverage.
 Inputs without `waterfront` retain their exact-water behaviour below.
 
 A physical city explicitly marked `port: true` and `harbourWaterKind: 'river'`

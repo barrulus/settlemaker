@@ -13,7 +13,7 @@ import { Point } from '../types/point.js';
  * (half-open): good enough for classifying patch centroids, which almost
  * never land exactly on a user-supplied boundary.
  */
-export function pointInPolygon(point: Point, polygon: Point[]): boolean {
+export function pointInPolygon(point: Point, polygon: readonly { x: number; y: number }[]): boolean {
   if (polygon.length < 3) return false;
   const { x, y } = point;
   let inside = false;

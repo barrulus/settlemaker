@@ -17,6 +17,17 @@ function fixture():Scene {
 }
 
 describe('retained rendering sessions',()=>{
+  it('limits navigation to the survey disc remaining after a shore moves',()=>{
+    const session = createSettlementSession({ ...input, waterfront: { shoreKind: 'ocean' },
+      coastlineGeometry: [rect(-6000, 900, 12000)],
+      waterContext: { version: 1, status: 'measured', coordinateSpace: 'burg-local-metres',
+        surveyRadiusM: 6000, geometryErrorM: .5,
+        bodies: [{ kind: 'ocean', distanceM: 900, bearingDeg: 180, polygonIndices: [0] }] },
+    }, { seed: 2 });
+    const shift = session.metadata.waterContextResult!.adjustments![0].offsetM;
+    expect(shift.y).toBeLessThan(-800);
+    expect(session.metadata.surveyRadiusM).toBeCloseTo(6000 - Math.hypot(shift.x, shift.y));
+  });
   it('keeps Aldford building glyphs in the automatic-detail path used by the live FMG viewer',async()=>{
     const parsed=await parseSettlementUrl(new URLSearchParams('name=Aldford&pop=13000&seed=560656&walls=1&plaza=1&roads=353%3Aroyal%2C140%3Atrail%2C283%3Atrail'));
     const session=createSettlementSession(parsed.burg,{seed:parsed.seedOverride});
