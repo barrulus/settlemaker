@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { Point } from '../../src/types/point.js';
+import { prepareWaterBoundary } from '../../src/village/water-boundary.js';
 import { apronLaneId, isApron, type Lane } from '../../src/village/types.js';
 import {
   apronReachM, coastEscapeRadiusM, growApronPath, growAprons,
@@ -190,6 +191,17 @@ describe('the coast bend', () => {
     route: { bearingDeg: 180, type: 'main' as const, through: false }, farSide: false,
   }];
   const wet = (p: Point): boolean => inAnyWater(p, sea);
+
+  it('can take the open bank when the blocked direction runs out of survey', () => {
+    const water = [
+      [new Point(-3000, 40), new Point(3000, 40), new Point(3000, 3000), new Point(-3000, 3000)],
+      [new Point(100, 39), new Point(3000, 39), new Point(3000, -100), new Point(100, -100)],
+    ];
+    prepareWaterBoundary(water, 3000);
+    const { lanes } = growAprons([seaward], entries as never, 60, water);
+    expect(lanes[0].points.at(-1)!.x).toBeLessThan(-200);
+    expect(lanes[0].points.some(p => inAnyWater(p, water))).toBe(false);
+  });
 
   it('never puts a point in the water', () => {
     const { lanes } = growAprons([seaward], entries as never, 60, sea);

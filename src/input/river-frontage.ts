@@ -88,6 +88,7 @@ export function prepareShore(shores: ShoreRings) {
   return {
     rings,
     wet: (p: Point) => rings.some(r => pointInPolygon(p, r)),
+    around: (points: Point[], padding: number) => edges.query(boundsOfPoints(points, padding)),
     near: (p: Point) => edges.query(boundsOfPoints([p], 1e-5))
       .some(({ a, b }) => Point.distance(p, nearestOnSegment(p, a, b)) < 1e-5),
     along: (a: Point, b: Point) => edges.query(boundsOfPoints([a, b], 1e-8)),
@@ -98,7 +99,8 @@ type Shore = ReturnType<typeof prepareShore>;
 
 /** A sampled quarter-ellipse flares each bank into the sea. Its throat has zero
  * widening slope; the final bank tangent follows the real shoreline. */
-export function flareRiverMouth(river: River, shores: ShoreRings | Shore, transitionScale = 8): { river: River; flared: boolean } {
+export function flareRiverMouth(river: River, shores: ShoreRings | Shore, transitionScale = 8,
+  trialRadius?: number): { river: River; flared: boolean } {
   const shore = Array.isArray(shores) ? prepareShore(shores) : shores;
   const { rings, wet, along } = shore;
   if (!rings.length) return { river, flared: false };
@@ -168,7 +170,7 @@ export function flareRiverMouth(river: River, shores: ShoreRings | Shore, transi
       // A bend tighter than its own channel folds the inner bank. Give the
       // upstream turn more room, or retain the source when no room remains.
       return transitionScale < 24 && transitionStart > 0
-        ? flareRiverMouth(river, shore, transitionScale * 1.5) : { river, flared: false };
+        ? flareRiverMouth(river, shore, transitionScale * 1.5, trialRadius) : { river, flared: false };
     }
   }
   const downstream = mouthEnd.add(mouth.normal.scale(width * 2));
@@ -221,8 +223,9 @@ export function flareRiverMouth(river: River, shores: ShoreRings | Shore, transi
     });
   };
   if (!connector.every((a, i) => wetEdge(a, connector[(i + 1) % connector.length]))) return { river, flared: false };
-  for (const ring of rings) for (let i = 0; i < ring.length; i++) {
-    const a = ring[i], b = ring[(i + 1) % ring.length], delta = b.subtract(a);
+  // A shore point can enter this connector only within the normal offset.
+  for (const { a, b } of shore.around(connector, .001001)) {
+    const delta = b.subtract(a);
     if (delta.length < 1e-7) continue;
     const normal = new Point(-delta.y, delta.x).norm().scale(.001);
     for (const p of [a, a.add(b).scale(.5)]) for (const sign of [-1, 1]) {
@@ -232,17 +235,45 @@ export function flareRiverMouth(river: River, shores: ShoreRings | Shore, transi
     }
   }
   const shaped = { ...river, centreline, widthsM, meander: false };
-  roundMouthJoins(shaped, rings, mouth.p, length, width);
+  roundMouthJoins(shaped, rings, mouth.p, length, width, trialRadius);
   return { river: shaped, flared: true };
+}
+
+/** A single wet point within the requested dry disk rules out a trial.
+ * Check both sides of a nearby edge so a folded or retraced bank cannot
+ * reject a placement just because its outline passes close to the centre.
+ * Inconclusive cases still go through the full physical polygon union. */
+export function floodsCentre(rings: Point[][], radius: number): boolean {
+  const origin = new Point(), epsilon = 1e-6;
+  for (const ring of rings) {
+    if (pointInPolygon(origin, ring)) return true;
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length];
+      if (a.x > radius && b.x > radius || a.x < -radius && b.x < -radius
+        || a.y > radius && b.y > radius || a.y < -radius && b.y < -radius) continue;
+      const near = nearestOnSegment(origin, a, b);
+      if (near.length + epsilon >= radius) continue;
+      const normal = new Point(a.y - b.y, b.x - a.x).norm(epsilon);
+      if (pointInPolygon(near.add(normal), ring) || pointInPolygon(near.subtract(normal), ring)) return true;
+    }
+  }
+  return false;
 }
 
 /** Each side meets a different tangent on a curved coast. Round only the actual
  * land tips where this inferred mouth intersects that coast. The added water
  * crescents are physical banks, consumed by collision/access planning too. */
-function roundMouthJoins(river: River, shores: Point[][], mouth: Point, length: number, width: number): void {
+function roundMouthJoins(river: River, shores: Point[][], mouth: Point, length: number, width: number,
+  trialRadius?: number): void {
   const banks = riverPolygons({ rivers: [river] } as AzgaarBurgInput, 0);
+  if (trialRadius !== undefined) {
+    // Rounding only adds water. Reuse these banks for the trial's clearance
+    // check and avoid dissolving the coast when the channel already fails.
+    setInferredRiverBanks(river, banks);
+    if (floodsCentre(banks, trialRadius)) return;
+  }
   const water = [...shores, ...banks];
-  prepareWaterBoundary(water, Infinity);
+  prepareWaterBoundary(water, Infinity, trialRadius === undefined ? 'survey' : 'trial');
   const touches = (p: Point, rings: Point[][]) => {
     const epsilon = 1e-5;
     for (const ring of rings) for (let i = 0; i < ring.length; i++) {

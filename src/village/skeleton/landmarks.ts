@@ -14,8 +14,7 @@ import {
 } from '../constants.js';
 import { resolveGlyphFor } from '../deck.js';
 import {
-  arcLengths, bearingVector, closestPointOnSegment, dist, greenDrawnRadius, inAnyWater, sampleAt,
-  segmentIntersection,
+  arcLengths, bearingVector, closestPointOnSegment, dist, greenDrawnRadius, footprintTouchesWater, sampleAt,
 } from '../geometry.js';
 import { hasGlyph, inkExtent, nominalFootprint } from '../glyphs.js';
 import { lotObb, obbOverlap, type Obb } from '../parcels/overlap.js';
@@ -140,18 +139,7 @@ function overlapsWater(obb: Obb, water: Point[][]): boolean {
   // the four corners into ring order ((1,1) -> (1,-1) -> (-1,-1) -> (-1,1))
   // for the edge walk below.
   const [center, c1, c2, c4, c3] = obbSamplePoints(obb);
-  if ([center, c1, c2, c3, c4].some((p) => inAnyWater(p, water))) return true;
-  const ring = [c1, c2, c3, c4];
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    for (const w of water) {
-      for (let j = 0; j < w.length; j++) {
-        if (segmentIntersection(a, b, w[j], w[(j + 1) % w.length])) return true;
-      }
-    }
-  }
-  return false;
+  return footprintTouchesWater(center, [c1, c2, c3, c4], water);
 }
 
 /**

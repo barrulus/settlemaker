@@ -58,3 +58,23 @@ it('keeps adaptive rendering opt-in and leaves physical exports and the retained
   expect(session.renderFull()).toBe(original);
   expect(JSON.stringify(session.scene)).toBe(scene);
 });
+
+it('shares distant turf paint without merging adjoining outlines or moving park walks', () => {
+  const scene = fixture(), ring = scene.layers.buildings[0].ring;
+  scene.layers.greens = [{ ring }, { ring, paths: [ring] }, { ring }];
+  const overview = assembleSvg(scene, {displayDetail: 'overview', pixelsPerUnit: .3});
+  const greens = overview.split('<g id="greens">')[1].split('<g id="shadows"')[0];
+  expect(greens.match(/data-green-biome/g)).toHaveLength(2);
+  expect(greens).toMatch(/<path d="[^"]+"\/><path d="[^"]+"\/><\/g>\s*<path class="park-path"/);
+  expect(assembleSvg(scene).match(/data-green-biome/g)).toHaveLength(3);
+});
+
+it('combines distant tile strokes only within a single painted roof section', async () => {
+  const { compactRoofStrokes } = await import('../src/output/display-detail.js');
+  const stroke = (x: number) => `<path d="M${x},1L2,3" fill="none" stroke="#123" stroke-width=".1" opacity=".3"/>`;
+  const roof = `<g data-roof-section="1" data-roof-material="tile">${stroke(1)}${stroke(2)}<path fill="red"/>${stroke(3)}</g>`;
+  const compact = compactRoofStrokes(roof);
+  expect(compact).toContain('d="M1,1L2,3M2,1L2,3"');
+  expect(compact).toContain('<path fill="red"/>' + stroke(3));
+  expect(compactRoofStrokes(stroke(1) + stroke(2))).toBe(stroke(1) + stroke(2));
+});

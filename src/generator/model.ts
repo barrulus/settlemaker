@@ -36,7 +36,7 @@ import { Slum } from '../wards/slum.js';
 import { Harbour } from '../wards/harbour.js';
 import { harbourPlanScore } from '../wards/harbour-plan.js';
 import { inWater, snapshotWaterRings } from './water-index.js';
-import { planRiverSuburb } from './river-suburb.js';
+import { planDistrictCrossings, planRiverSuburb } from './river-suburb.js';
 import { CommonWard } from '../wards/common-ward.js';
 import { CraftsmenWard } from '../wards/craftsmen-ward.js';
 import { MerchantWard } from '../wards/merchant-ward.js';
@@ -312,12 +312,29 @@ export class Model {
   generate(acceptStreetLayout: () => boolean): Model | null;
   generate(): Model;
   generate(acceptStreetLayout?: () => boolean): Model | null {
+    // A declared working bank may fall between mesh cells. Try a few more
+    // street networks before accepting a town without a harbour, while
+    // keeping the same banks, clearance checks and seeded retry sequence.
+    const searchBank = !acceptStreetLayout && this.params.development && this.params.harbourSize
+      && this.params.waterSurveyRadius !== undefined && this.params.harbourShorelines?.length;
+    let missedBanks = 0;
     for (;;) {
-      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      // A citadel and a wall both block routes to the centre. On surveyed
+      // banks give these cheap topology probes extra room before dropping
+      // the enclosure and its resident quota.
+      const constrained = this.params.development && this.params.waterSurveyRadius !== undefined
+        && this.wallsNeeded && this.citadelNeeded && !acceptStreetLayout;
+      const attempts = constrained ? MAX_ATTEMPTS * 2 : MAX_ATTEMPTS;
+      for (let attempt = 0; attempt < attempts; attempt++) {
         try {
           // A valid street layout with an unusable harbour rejects the entire
           // excavation. Retrying here would search different seeded cities.
-          return this.build(acceptStreetLayout) ? this : null;
+          const check = searchBank && missedBanks < 4 && attempt < attempts / 2
+            ? () => this.harbour !== null : acceptStreetLayout;
+          if (this.build(check)) return this;
+          if (acceptStreetLayout) return null;
+          missedBanks++;
+          this.reset();
         } catch (e) {
           if (e instanceof WaterContextError) throw e;
           this.reset();
@@ -980,7 +997,13 @@ export class Model {
 
   // Phase 3.6: Place harbour ward on waterfront
   private placeHarbour(): void {
-    if (this.params.harbourSize == null || this.waterbody.length === 0) return;
+    if (this.params.harbourSize == null) return;
+    // A narrow surveyed river can cross many patches without covering
+    // their centres. The outer planner tests actual banks and dry access.
+    if (this.waterbody.length === 0) {
+      if (this.params.harbourShorelines?.length) this.placeOuterHarbour();
+      return;
+    }
 
     const large = this.params.harbourSize === 'large';
 
@@ -1386,6 +1409,11 @@ export class Model {
     }
   }
 
+  private dryDistrictSamples(patch: Patch): boolean {
+    if (this.waterbody.includes(patch)) return false;
+    return !this.isWaterAt(patch.shape.center) && !patch.shape.vertices.some(v => this.isWaterAt(v));
+  }
+
   // Phase 5: Create wards
   private createWards(): void {
     // Rebuilt here (not reused from buildPatches) because optimizeJunctions
@@ -1414,14 +1442,10 @@ export class Model {
       // field the actual outline.
       coreOutline: this.border!.shape.vertices,
       population: this.params.population,
-      // Centroid-only was insufficient: a patch straddling the shoreline can
-      // have a dry centroid with most of its body underwater (measured:
-      // 11/179 built patches at a port-city fixture had 1-5 of their own
-      // vertices submerged, several with a WET majority). Require every
-      // vertex dry too.
-      isBuildable: (p) =>
-        p.ward === null && !this.waterbody.includes(p) && !this.riverSuburbPatches.includes(p) &&
-        !this.isWaterAt(p.shape.center) && !p.shape.vertices.some(v => this.isWaterAt(v)),
+      // The cheap candidate screen precedes the exact outline check on selection.
+      isBuildable: p => p.ward === null && !this.riverSuburbPatches.includes(p) && this.dryDistrictSamples(p),
+      bridgeheads: this.riverSuburbPatches,
+      crossesWater: p => overlapsWater(p.shape, this.getWaterRings()),
       // The citadel patch (when present) sits outside `this.inner` and is
       // never a sprawl candidate (it already has a Castle ward from
       // buildWalls, so isBuildable already excludes it) — but it still
@@ -1535,12 +1559,7 @@ export class Model {
           for (const patch of this.patchByVertex(gate)) {
             if (patch.ward === null) {
               if (builtCount >= MAX_PATCHES) continue;
-              // This loop bypassed assignSprawl's isBuildable check entirely
-              // (measured: at a port fixture, several seeds produced fully
-              // submerged 'suburb'-zoned outskirts patches). Same predicate:
-              // reject a wet centroid or any wet vertex.
-              if (this.waterbody.includes(patch) || this.isWaterAt(patch.shape.center) ||
-                  patch.shape.vertices.some(v => this.isWaterAt(v))) continue;
+              if (!this.dryDistrictSamples(patch) || (this.params.development && overlapsWater(patch.shape, this.getWaterRings()))) continue;
               patch.withinCity = true;
               patch.ward = new GateWard(this, patch);
               // A GateWard patch outside the walls is built fabric, same as
@@ -1579,6 +1598,11 @@ export class Model {
     // before zoning exists). Folds any new lane geometry back through
     // tidyUpRoads so buildGeometry (phase 6, next) sees it in `this.arteries`.
     this.buildFaubourgLanes();
+    const links = planDistrictCrossings(this);
+    // Both ends are in town. Export once as internal streets so landscape
+    // generation cannot extend these links into new external approaches.
+    this.riverSuburbRoads.push(...links);
+    this.arteries.push(...links);
   }
 
   /**

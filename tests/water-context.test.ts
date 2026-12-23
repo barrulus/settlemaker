@@ -107,6 +107,10 @@ describe('water-context v1', () => {
     try { inAnyWater(new Point(3100,0),s.water); throw Error('not rejected'); }
     catch(e){ expect(e).toBeInstanceOf(WaterContextError); expect((e as WaterContextError).waterContextResult.issues[0].requiredSurveyRadiusM).toBe(4000); }
   });
+  it('recognises a reachable bank when village dressing is skipped', () => {
+    const r = generateSettlement({...coast(30), population:50, port:true}, {seed:2});
+    expect(r.model.waterContextResult?.issues).toEqual([]);
+  });
   it('reports a port without nearby water and places no dock', () => {
     const r=generateSettlement(burg({port:true}),{seed:2});
     expect(r.model.waterContextResult?.issues).toContainEqual({code:'water-context-conflict'});

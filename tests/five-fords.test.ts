@@ -23,7 +23,8 @@ it('bounds Oobly’s suburbs by land demand before subdividing the large fringe 
     .every(d => d.areaM2! < 10000)).toBe(true);
   expect(model.buildings.every(b => b.residents <= b.capacity && b.capacity >= 4 && b.capacity <= 8)).toBe(true);
   expect(model.scene.layers.fields).toHaveLength(0);
-  expect(model.scene.layers.bridges).toHaveLength(2);
+  // Two gate crossings and a link between the outer districts.
+  expect(model.scene.layers.bridges).toHaveLength(3);
   expect(model.scene.layers.harbours?.[0]?.kind).toBe('protected');
   expect(model.degradedFlags).toEqual([]);
   expect(stages.filter(s => s === 'layout')).toHaveLength(1);

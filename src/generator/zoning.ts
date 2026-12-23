@@ -59,6 +59,9 @@ export interface SprawlArgs {
   budget: number;
   /** Physical city districts grow contiguously before following distant roads. */
   compact?: boolean;
+  /** Already budgeted and connected to the core by planned road bridges. */
+  bridgeheads?: Patch[];
+  crossesWater?: (patch: Patch) => boolean;
   /** Remaining suburban land and typical block area in squared mesh units. */
   areaBudget?: number;
   blockArea?: number;
@@ -138,13 +141,16 @@ export function assignSprawl(args: SprawlArgs): UrbanisationField {
     }));
     // Try the existing growth order first. If it would exceed the available
     // land, re-rank just the frontier search, before touching wards or RNG.
+    const wet = new Map<Patch, boolean>();
     const select = (limited: boolean): Patch[] | null => {
       let remaining = args.areaBudget ?? Infinity;
       const built = new Set(inner), frontier = new Set<Patch>(), selected: Patch[] = [];
+      const rejected = new Set<Patch>();
       const addNeighbours = (p: Patch) => {
-        for (const n of adjacency.neighboursOf(p)) if (priority.has(n) && !built.has(n)) frontier.add(n);
+        for (const n of adjacency.neighboursOf(p)) if (priority.has(n) && !built.has(n) && !rejected.has(n)) frontier.add(n);
       };
       inner.forEach(addNeighbours);
+      let expanded = false;
       while (selected.length < budget && frontier.size) {
         let chosen: Patch | undefined, best = Infinity;
         for (const p of frontier) {
@@ -155,6 +161,22 @@ export function assignSprawl(args: SprawlArgs): UrbanisationField {
           if (score < best) { best = score; chosen = p; }
         }
         if (!chosen) break;
+        // A narrow channel can pass between dry corners. Only test whole
+        // outlines for blocks we would actually claim. When the channel
+        // cuts off growth, expand from the connected bridge district too.
+        if (!wet.has(chosen)) wet.set(chosen, args.crossesWater?.(chosen) ?? false);
+        if (wet.get(chosen)) {
+          frontier.delete(chosen);
+          rejected.add(chosen);
+          if (!expanded) {
+            for (const p of args.bridgeheads ?? []) {
+              built.add(p);
+              addNeighbours(p);
+            }
+            expanded = true;
+          }
+          continue;
+        }
         remaining -= priority.get(chosen)!.area;
         if (remaining < 0) return null;
         frontier.delete(chosen);

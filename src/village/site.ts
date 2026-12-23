@@ -1,3 +1,4 @@
+import { indexOwnedWater } from '../generator/water-index.js';
 import { prepareMeasuredInput, checkMeasuredWater } from './water-context.js';
 import { Point } from '../types/point.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
@@ -242,6 +243,7 @@ export function buildSite(input: AzgaarBurgInput, seed = 0): Site {
     .map((ring) => ring.map((p) => new Point(p.x, p.y)))
     .concat(ocean, riverPolygons(input, seed));
 
+  indexOwnedWater(water);
   checkMeasuredWater(original, water, prepared.result);
   const measured = original.waterContext?.status === 'measured' ? original.waterContext : undefined;
   const bodies = measured?.bodies ?? [];
@@ -250,7 +252,7 @@ export function buildSite(input: AzgaarBurgInput, seed = 0): Site {
       : input.harbourWaterKind === 'ocean' || input.harbourWaterKind === 'lake' ? input.harbourWaterKind : undefined;
   let shorelines: Point[][] | undefined;
   if (shoreWaterKind) {
-    prepareWaterBoundary(water, measured?.surveyRadiusM ?? Infinity);
+    if (!measured) prepareWaterBoundary(water, Infinity);
     const owned = bodies.length ? bodies.flatMap(b => b.polygonIndices ?? []).map(i => water[i])
       : water.slice(0, (input.coastlineGeometry?.length ?? 0) + ocean.length);
     shorelines = waterBoundaryPaths(water).flatMap(path => path.slice(1).flatMap((b, i) => {

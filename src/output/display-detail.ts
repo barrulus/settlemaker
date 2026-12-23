@@ -79,3 +79,23 @@ export function distantCrown(kind: string, scale: number, pixels: number): strin
   const highlight = size < 3 ? '' : `<ellipse cx="${cx - rx * .22}" cy="${cy - ry * .22}" rx="${rx * .63}" ry="${ry * .63}" fill="currentColor" stroke="none"/>`;
   return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>${highlight}`;
 }
+
+/** Each SVG use instantiates every individual tile stroke. At overview
+ * scale, keep the subpaths and their paint but share one element per pen.
+ * Stop at every filled shape, section boundary or change of ink colour. */
+export function compactRoofStrokes(body: string): string {
+  if (!body.includes('data-roof-material=')) return body;
+  return body.replace(/<g data-roof-section="\d+" data-roof-material="[^"]+"[^>]*>[\s\S]*?<\/g>/g, section =>
+    section.replace(/(?:<path d="M[^"]+" fill="none" stroke="[^"]+" stroke-width="[^"]+" opacity="[^"]+"\/>){2,}/g, run => {
+      const pens = new Map<string, string[]>();
+      let ink: string | undefined;
+      for (const [, d, paint, colour] of run.matchAll(/<path d="([^"]+)" (fill="none" stroke="([^"]+)" [^>]+)\/>/g)) {
+        if (ink && ink !== colour) return run;
+        ink = colour;
+        const paths = pens.get(paint) ?? [];
+        paths.push(d);
+        pens.set(paint, paths);
+      }
+      return [...pens].map(([paint, paths]) => `<path d="${paths.join('')}" ${paint}/>`).join('');
+    }));
+}

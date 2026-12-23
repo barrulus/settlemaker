@@ -1,3 +1,6 @@
+import { nearbyBanks } from '../bank-index.js';
+import { boundsOfPoints } from '../../geom/bounds.js';
+import { waterIndex } from '../../generator/water-index.js';
 import { waterBoundarySegments, assertWaterQuery } from '../water-boundary.js';
 import { Point } from '../../types/point.js';
 import { arcLengths, closestPointOnSegment, dist, inAnyWater, sampleAt } from '../geometry.js';
@@ -10,19 +13,26 @@ export interface WetRun { points: Point[]; startM: number; endM: number; }
 export function wetRuns(points: Point[], water: Point[][]): WetRun[] {
   for (const p of points) assertWaterQuery(water, p);
   if (!water.length) return [];
+  const index = waterIndex(water);
   const result: WetRun[] = [];
   let run: WetRun | undefined, travelled = 0;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1], b = points[i], length = dist(a, b);
     if (length < 1e-8) continue;
     const ts = [0, 1], dx = b.x - a.x, dy = b.y - a.y;
-    for (const polygon of water) for (let j = 0; j < polygon.length; j++) {
-      const c = polygon[j], d = polygon[(j + 1) % polygon.length];
+    const intersect = (c: Point, d: Point) => {
       const ex = d.x - c.x, ey = d.y - c.y, det = dx * ey - dy * ex;
-      if (Math.abs(det) < 1e-9) continue;
+      if (Math.abs(det) < 1e-9) return;
       const t = ((c.x - a.x) * ey - (c.y - a.y) * ex) / det;
       const u = ((c.x - a.x) * dy - (c.y - a.y) * dx) / det;
       if (t > 0 && t < 1 && u >= 0 && u <= 1) ts.push(t);
+    };
+    if (index) {
+      for (const edge of index.query(boundsOfPoints([a, b], 1e-8))) intersect(edge.a, edge.b);
+    } else {
+      for (const polygon of water) for (let j = 0; j < polygon.length; j++) {
+        intersect(polygon[j], polygon[(j + 1) % polygon.length]);
+      }
     }
     ts.sort((x, y) => x - y);
     const at = (t: number) => t === 0 ? a : t === 1 ? b : new Point(a.x + dx * t, a.y + dy * t);
@@ -91,11 +101,12 @@ export function validWaterRoute(points: Point[], water: Point[][], bankClearance
   const runs = wetRuns(points, water);
   if (runs.some(r => r.endM - r.startM > 10)) return false;
   if (!(bankClearance > 0)) return true;
+  const banks = nearbyBanks(water);
   const acc = arcLengths(points), total = acc.at(-1)!;
   for (let s = 0; s <= total; s += 2) {
     if (runs.some(r => s >= r.startM - bankClearance - 5 && s <= r.endM + bankClearance + 5)) continue;
     const p = sampleAt(points, acc, s).p;
-    for (const [a, b] of waterBoundarySegments(water)) {
+    for (const [a, b] of banks(p, bankClearance)) {
       if (p.x < Math.min(a.x, b.x) - bankClearance || p.x > Math.max(a.x, b.x) + bankClearance
         || p.y < Math.min(a.y, b.y) - bankClearance || p.y > Math.max(a.y, b.y) + bankClearance) continue;
       if (dist(p, closestPointOnSegment(p, a, b)) < bankClearance) return false;

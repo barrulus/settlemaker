@@ -1,3 +1,5 @@
+import { inAnyWater, footprintTouchesWater } from '../src/village/geometry.js';
+import { wetRuns } from '../src/village/skeleton/water-routing.js';
 import { describe, expect, it } from 'vitest';
 import { Point } from '../src/types/point.js';
 import { Polygon } from '../src/geom/polygon.js';
@@ -41,6 +43,21 @@ describe('indexed water queries', () => {
     expect(overlapsWater(new Polygon(box(30, 34, 10, 1)), water)).toBe(true);
     expect(overlapsWater(new Polygon(box(20, 34, 5, 5)), water)).toBe(false);
     expect(overlapsWater(new Polygon(box(20, 65, 5, 5)), water)).toBe(true);
+  });
+
+  it('preserves raw village overlaps, narrow channels and exact road crossings', () => {
+    const raw = [...survey(), box(98, 0, 0.001, 80)];
+    const indexed = snapshotWaterRings(raw);
+    expect(inAnyWater(new Point(20, 35), indexed)).toBe(true);
+    expect(footprintTouchesWater(new Point(99, 10), box(97, 8, 4, 4), indexed)).toBe(true);
+    for (let i = -10; i < 110; i++) {
+      const p = new Point(i, 35);
+      expect(inAnyWater(p, indexed)).toBe(inAnyWater(p, raw));
+      const road = [new Point(-5, i), new Point(110, 80 - i)];
+      expect(wetRuns(road, indexed)).toEqual(wetRuns(road, raw));
+      const corners = box(i - 1, 32, 2, 6);
+      expect(footprintTouchesWater(p, corners, indexed)).toBe(footprintTouchesWater(p, corners, raw));
+    }
   });
 
   it('keeps mutable callers independent from each immutable model snapshot', () => {

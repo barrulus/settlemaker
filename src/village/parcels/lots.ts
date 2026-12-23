@@ -3,7 +3,7 @@ import { frontageOffsetM } from '../cross-section.js';
 import { SeededRandom } from '../../utils/random.js';
 import { offsetPolyline } from './strip.js';
 import {
-  arcLengths, bearingOf, dist, inAnyWater, sampleAt, segmentIntersection, signedTurnDeg,
+  arcLengths, bearingOf, dist, footprintTouchesWater, sampleAt, signedTurnDeg,
 } from '../geometry.js';
 import {
   CLAIM_TOUCH_EPS_M, F0_FLOOR_RATIO, FRONTAGE_JITTER, GAP_LOOSE_M, GAP_POP_HIGH, GAP_POP_LOW, GAP_TIGHT_M,
@@ -300,21 +300,7 @@ function claimTouchesWater(lot: Lot, water: Point[][]): boolean {
     obb.center.y + t.y * sw * obb.halfW + nrm.y * sd * obb.halfD,
   );
   const corners = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
-  if (inAnyWater(obb.center, water)) return true;
-  if (corners.some((p) => inAnyWater(p, water))) return true;
-
-  for (let i = 0; i < corners.length; i++) {
-    const a = corners[i];
-    const b = corners[(i + 1) % corners.length];
-    for (const ring of water) {
-      for (let j = 0; j < ring.length; j++) {
-        const c = ring[j];
-        const d = ring[(j + 1) % ring.length];
-        if (segmentIntersection(a, b, c, d)) return true;
-      }
-    }
-  }
-  return false;
+  return footprintTouchesWater(obb.center, corners, water);
 }
 
 export function clipLots(lots: Lot[], green: Green, water: Point[][]): Lot[] {

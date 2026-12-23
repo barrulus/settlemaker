@@ -51,7 +51,7 @@ export function prepareMeasuredInput(input: AzgaarBurgInput): { input: AzgaarBur
 export function checkMeasuredWater(original: AzgaarBurgInput, water: Point[][], result?: WaterContextResult): void {
   const c = original.waterContext;
   if (!c || c.status !== 'measured' || !result) return;
-  prepareWaterBoundary(water, c.surveyRadiusM);
+  prepareWaterBoundary(water, c.surveyRadiusM, 'survey', original.waterfront?.shoreKind ? original.coastlineGeometry : undefined);
   const conflict = () => { if (!result.issues.some(i => i.code === 'water-context-conflict')) result.issues.push({ code: 'water-context-conflict' }); };
   const origin = new Point(0, 0);
   const exposed = waterBoundarySegments(water);

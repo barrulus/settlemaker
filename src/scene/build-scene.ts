@@ -76,12 +76,13 @@ export function buildScene(model: Model, options: BuildSceneOptions = {}): Scene
     },
   };
 
+  const plannedCrossings = new Set<RoadFeature>();
   for (const artery of model.arteries) {
     scene.layers.roads.push({ path: ring(artery.vertices), kind: 'artery', role: 'trunk',
       ...(model.usesCityLayout ? { width: MAIN_STREET * edgeInsetScale(model.params.development?.texturePopulation ?? model.params.population) } : {}),
     } as RoadFeature);
+    if (model.riverSuburbRoads.includes(artery)) plannedCrossings.add(scene.layers.roads.at(-1)!);
   }
-  const plannedCrossings = new Set<RoadFeature>();
   for (const road of model.roads) {
     scene.layers.roads.push({ path: ring(road.vertices), kind: 'road', role: 'approach',
       ...(model.usesCityLayout ? { width: MAIN_STREET * edgeInsetScale(model.params.development?.texturePopulation ?? model.params.population) } : {}),

@@ -72,16 +72,63 @@ const domains = new WeakMap<Point[][], WaterDomain>();
 const ringDomains = new WeakMap<Point[], number>();
 const same = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y) < 1e-7;
 
+type Sweep = (point: polygonClipping.Pair) => polygonClipping.Pair;
+const reverseX: Sweep = ([x, y]) => [-x, y];
+const north: Sweep = ([x, y]) => [-y, x];
+const south: Sweep = ([x, y]) => [y, -x];
+
+/** Nearly coincident joins can defeat a left-to-right clipping sweep.
+ * Retry from the other three directions by swapping and negating axes.
+ * These transforms are exact in floating point, including at survey cuts.
+ * Reversing a reflected ring restores exterior and hole winding. */
+export function clipWater(operation: 'union' | 'difference', polygons: polygonClipping.MultiPolygon,
+  mode: 'survey' | 'trial' = 'survey'): polygonClipping.MultiPolygon {
+  if (!polygons.length) return [];
+  const clip = (water: polygonClipping.MultiPolygon) => polygonClipping[operation](water[0], ...water.slice(1));
+  try {
+    return clip(polygons);
+  } catch {
+    // Optional excavations and trial river mouths can be rejected cheaply.
+    if (mode === 'survey') {
+      for (const [forward, inverse] of [[north, south], [reverseX, reverseX], [south, north]]) {
+        try {
+          const result = clip(polygons.map(poly => poly.map(ring => ring.map(forward))));
+          return result.map(poly => poly.map(ring => {
+            const restored = ring.map(inverse);
+            return forward === reverseX ? restored.reverse() : restored;
+          }));
+        } catch { /* Try the next sweep. */ }
+      }
+    }
+    throw new WaterContextError('water-context-invalid', operation === 'union'
+      ? 'Water polygon union could not be constructed.' : 'Dry ground could not be separated from water.');
+  }
+}
+
+// Final waterfront inference and the physical planner use distinct Point
+// objects for the same coast and rivers. The inferred coastline belongs to
+// that one request. Verify every vertex, including the generated banks,
+// before reusing a union. The radius-dependent clipping paths are rebuilt.
+type SurveyKey = { x: number; y: number }[][];
+const surveys = new WeakMap<SurveyKey, { source: polygonClipping.MultiPolygon; union: polygonClipping.MultiPolygon }>();
+
+function surveyUnion(water: Point[][], mode: 'survey' | 'trial', key?: SurveyKey): polygonClipping.MultiPolygon {
+  const cached = key && mode === 'survey' && surveys.get(key);
+  if (cached && cached.source.length === water.length && water.every((ring, i) => {
+    const points = cached.source[i][0];
+    return points.length === ring.length && ring.every((p, j) => p.x === points[j][0] && p.y === points[j][1]);
+  })) return cached.union;
+  const source: polygonClipping.MultiPolygon = water.map(r => [r.map(p => [p.x, p.y])]);
+  const union = clipWater('union', source, mode);
+  if (key && mode === 'survey') surveys.set(key, { source, union });
+  return union;
+}
+
 /** Cache the dissolved union once per immutable site. Rings include their closing
  * point; exposed paths can be open where the survey square cuts the water. */
-export function prepareWaterBoundary(water: Point[][], radius: number): void {
-  let union: polygonClipping.MultiPolygon;
-  try {
-    const polys = water.map(r => [r.map(p => [p.x, p.y] as [number, number])]);
-    union = polys.length ? polygonClipping.union(polys[0], ...polys.slice(1)) : [];
-  } catch {
-    throw new WaterContextError('water-context-invalid', 'Water polygon union could not be constructed.');
-  }
+export function prepareWaterBoundary(water: Point[][], radius: number, mode: 'survey' | 'trial' = 'survey',
+  surveyKey?: SurveyKey): void {
+  const union = surveyUnion(water, mode, surveyKey);
   const polygons = union.map(poly => poly.map(r => r.map(([x, y]) => new Point(x, y))));
   const rings = polygons.flat();
   const paths: Point[][] = [];
@@ -109,6 +156,7 @@ export function waterBoundarySegments(water: Point[][]): Array<[Point, Point]> {
   return domains.get(water)?.segments ?? waterBoundaryPaths(water).flatMap(r => r.slice(1).map((b, i): [Point, Point] => [r[i], b]));
 }
 export function waterFillRings(water: Point[][]): Point[][] | undefined { return domains.get(water)?.rings; }
+export function waterSurveyRadius(water: Point[][]): number { return domains.get(water)?.radius ?? Infinity; }
 export function assertWaterQuery(water: Point[][], point: Point, margin = 0): void {
   const domain = domains.get(water);
   if (domain && Math.hypot(point.x, point.y) + margin > domain.radius + 1e-7) {

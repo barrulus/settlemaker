@@ -2,7 +2,7 @@ import { assertWaterQuery } from './water-boundary.js';
 import { Point } from '../types/point.js';
 import { SeededRandom } from '../utils/random.js';
 import {
-  bearingVector, closestPointOnSegment, inAnyWater, segmentIntersection, wrapDeg,
+  bearingVector, closestPointOnSegment, footprintTouchesWater, wrapDeg,
 } from './geometry.js';
 import { inkExtent, nominalFootprint, rotationOf } from './glyphs.js';
 import {
@@ -245,18 +245,7 @@ export function standsInWater(b: Building, water: Point[][]): boolean {
   const at = (x: number, y: number): Point =>
     new Point(b.position.x + x * c - y * s, b.position.y + x * s + y * c);
   const corners = [at(-hw, -hd), at(hw, -hd), at(hw, hd), at(-hw, hd)];
-  if (inAnyWater(b.position, water)) return true;
-  if (corners.some((p) => inAnyWater(p, water))) return true;
-  for (let i = 0; i < corners.length; i++) {
-    const a = corners[i];
-    const bb = corners[(i + 1) % corners.length];
-    for (const ring of water) {
-      for (let j = 0; j < ring.length; j++) {
-        if (segmentIntersection(a, bb, ring[j], ring[(j + 1) % ring.length])) return true;
-      }
-    }
-  }
-  return false;
+  return footprintTouchesWater(b.position, corners, water);
 }
 
 export function intrudesOnLane(b: Building, lanes: Lane[]): boolean {

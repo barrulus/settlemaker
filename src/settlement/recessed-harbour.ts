@@ -75,7 +75,7 @@ export function recessedHarbour(params: GenerationParams, site: Site, metresPerU
     const workingBank = [at(offset - half + 2, -depth), at(offset + half - 2, -depth)];
     if (pointInPolygon(new Point(0, 0), cut) || workingBank.some(wet)) continue;
     const candidateWater = [...site.water, cut];
-    try { prepareWaterBoundary(candidateWater, site.surveyRadiusM ?? Infinity); }
+    try { prepareWaterBoundary(candidateWater, site.surveyRadiusM ?? Infinity, 'trial'); }
     catch (error) {
       // The original water has already been validated. A failed union here
       // rejects this optional excavation, not the source survey or settlement.

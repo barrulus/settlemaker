@@ -4,6 +4,8 @@ import { Point } from '../types/point.js';
 import { Polygon } from '../geom/polygon.js';
 import { drySegments, overlapsWater, polygonsOverlap, nearestOnSegment, blocksAccess } from './city-frontage.js';
 import { roadCorridor } from '../geom/road-corridor.js';
+import { boundsOfPoints, createBoundsIndex } from '../geom/bounds.js';
+import { pointInPolygon } from '../geom/point-in-polygon.js';
 import { Harbour } from '../wards/harbour.js';
 
 interface WetRun { length: number; before: number; after: number; start: Point; end: Point; straightened: Point[]; }
@@ -113,6 +115,13 @@ export function riverCrossingTarget(population: number, urbanAreaM2: number): nu
   return Math.min(6, Math.max(1, Math.ceil(population / 8000), Math.ceil(Math.sqrt(urbanAreaM2) / 400)));
 }
 
+function harbourObstacles(model: Model): Polygon[] {
+  return model.harbour?.ward instanceof Harbour && model.harbour.ward.plan
+    ? [...model.harbour.ward.plan.quays.map(q => new Polygon(q.ring)), ...model.harbour.ward.plan.warehouses,
+      ...model.harbour.ward.plan.breakwaters.map(b => new Polygon(b.ring)),
+      new Polygon(model.harbour.ward.plan.basin)] : [];
+}
+
 /** Reserve river bridges and a connected outer neighbourhood before
  * drawing its houses. The walled core remains on its original dry bank. */
 export function planRiverSuburb(model: Model, budget: number): { roads: Polygon[]; patches: Patch[] } | null {
@@ -134,10 +143,7 @@ export function planRiverSuburb(model: Model, budget: number): { roads: Polygon[
   const segments = banks.flatMap(bank => bank.slice(1).map((b, i) => ({ a: bank[i], b })));
   const dry = streetIntervals(water);
   const pathsByEnd = new Map<Point, Map<Point, Point[]>>();
-  const forbidden = model.harbour?.ward instanceof Harbour && model.harbour.ward.plan
-    ? [...model.harbour.ward.plan.quays.map(q => new Polygon(q.ring)), ...model.harbour.ward.plan.warehouses,
-      ...model.harbour.ward.plan.breakwaters.map(b => new Polygon(b.ring)),
-      new Polygon(model.harbour.ward.plan.basin)] : [];
+  const forbidden = harbourObstacles(model);
   const count = Math.min(budget, Math.max(2, Math.ceil(budget * .7)));
   // Share the land allowance in the same proportion as the district count.
   // Only the land actually claimed here is charged to the main bank.
@@ -217,4 +223,72 @@ export function planRiverSuburb(model: Model, budget: number): { roads: Polygon[
     roads.push(next.road); spans.push(next.run);
   }
   return roads.length ? { roads, patches: selected } : null;
+}
+
+/** Gate routes serve the historic centre. Once the suburbs have grown, link
+ * their own street junctions across long stretches of unserved riverfront.
+ * Reserve the approaches before subdivision, just like the gate routes. */
+export function planDistrictCrossings(model: Model): Polygon[] {
+  const { development, riverShorelines, population } = model.params;
+  if (!development || !riverShorelines?.length || !model.border || !model.riverSuburbRoads.length) return [];
+  const k = development.metresPerUnit;
+  const blocks = model.patches.filter(p => p.zone === 'suburb' || p.zone === 'core');
+  const target = riverCrossingTarget(population, blocks.reduce((n, p) => n + Math.abs(p.shape.square), 0) * k * k);
+  if (model.riverSuburbRoads.length >= target) return [];
+
+  const water = model.getWaterRings(), dry = streetIntervals(water);
+  const spans = model.riverSuburbRoads.map(road => crossing(road.vertices, dry)).filter((r): r is WetRun => !!r);
+  if (!spans.length) return [];
+  // Seek a new crossing only where the walk along the bank is at least
+  // 240 m. Keep each feeder street within roughly two suburban blocks.
+  const spacing = 240 / k, approach = 120 / k, limit = riverCrossingLimitM(population) / k;
+  const banks = createBoundsIndex(riverShorelines.flatMap(path => path.slice(1).map((b, i) =>
+    ({ bounds: boundsOfPoints([path[i], b]), value: { a: path[i], b } }))));
+  const lots = createBoundsIndex(blocks.map(p => ({ bounds: boundsOfPoints(p.shape.vertices), value: p.shape })));
+  const clear = (a: Point, b: Point) => !lots.query(boundsOfPoints([a, b])).some(shape =>
+    blocksAccess(a, b, shape) || pointInPolygon(a.add(b).scale(.5), shape.vertices));
+  // The end of a shared block edge is an existing junction. Field corners
+  // and edges facing only wilderness are not substitutes for streets.
+  const seen = new Set<Point>(), nodes = new Set<Point>();
+  for (const p of blocks) if (p.zone === 'suburb') for (const v of p.shape.vertices) {
+    if (seen.has(v)) nodes.add(v);
+    seen.add(v);
+  }
+  const near = [...nodes].filter(p => banks.query(boundsOfPoints([p], approach))
+    .some(s => Point.distance(p, nearestOnSegment(p, s.a, s.b)) <= approach));
+  const index = createBoundsIndex(near.map((p, i) => ({ bounds: boundsOfPoints([p]), value: i })));
+  const forbidden = harbourObstacles(model);
+  const candidates: Array<{ path: Point[]; run: WetRun }> = [];
+  for (const [i, a] of near.entries()) for (const j of index.query(boundsOfPoints([a], limit + 2 * approach))) {
+    if (j <= i) continue;
+    const b = near[j], run = crossing([a, b], dry);
+    if (!run || run.length > limit || run.before < 10 / k || run.after < 10 / k
+      || run.before > approach || run.after > approach || !clear(a, run.start) || !clear(b, run.end)) continue;
+    if (spans.some(s => Point.distance(s.start, run.start) < spacing - 50 / k)) continue;
+    const segments = banks.query(boundsOfPoints([run.start, run.end], 50 / k));
+    const link = shortestBridge(run.straightened, run, segments, dry, k, limit, forbidden, model.border.shape);
+    if (!link || !clear(a, link.path[1]) || !clear(b, link.path.at(-2)!)) continue;
+    const [entry, exit] = link.path.slice(1, 3);
+    const axis = exit.subtract(entry);
+    if (entry.subtract(a).dot(axis) <= 0 || b.subtract(exit).dot(axis) <= 0) continue;
+    if (overlapsWater(roadCorridor(a, entry, 6 / k), water) || overlapsWater(roadCorridor(exit, b, 6 / k), water)) continue;
+    candidates.push(link);
+  }
+  const roads: Polygon[] = [];
+  while (spans.length < target) {
+    let best: typeof candidates[number] | undefined, score = -Infinity;
+    for (const link of candidates) {
+      const { start, end, before, after } = link.run;
+      const gap = Math.min(...spans.flatMap(s => [Point.distance(start, s.start), Point.distance(start, s.end),
+        Point.distance(end, s.start), Point.distance(end, s.end)]));
+      if (gap < spacing || gap - before - after <= score) continue;
+      if (spans.some(s => polygonsOverlap(roadCorridor(s.start, s.end, 6 / k), roadCorridor(start, end, 6 / k)))) continue;
+      best = link;
+      score = gap - before - after;
+    }
+    if (!best) break;
+    roads.push(new Polygon(best.path));
+    spans.push(best.run);
+  }
+  return roads;
 }

@@ -3,9 +3,9 @@ import { boundsOfPoints, createBoundsIndex } from '../geom/bounds.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
 
 export function createWaterIndex(water: Point[][]) {
-  return createBoundsIndex(water.flatMap(r => r.map((a, i) => {
+  return createBoundsIndex(water.flatMap((r, ring) => r.map((a, i) => {
     const b = r[(i + 1) % r.length];
-    return { value: { a, b }, bounds: boundsOfPoints([a, b]) };
+    return { value: { a, b, ring }, bounds: boundsOfPoints([a, b]) };
   })));
 }
 
@@ -14,11 +14,17 @@ const indexes = new WeakMap<Point[][], ReturnType<typeof createWaterIndex>>();
 /** Only index immutable model geometry. Temporary parcel exclusions and
  * caller-owned arrays are mutable and must keep using the exact scan. */
 export function snapshotWaterRings(source: Point[][]): Point[][] {
-  const water = source.filter(ring => ring.length >= 3).map(ring => {
-    const points = ring.map(p => Object.freeze(new Point(p.x, p.y)));
-    Object.freeze(points);
-    return points;
-  });
+  return indexOwnedWater(source.filter(ring => ring.length >= 3).map(ring =>
+    ring.map(p => new Point(p.x, p.y))));
+}
+
+/** Takes ownership of private site geometry. Retain input ring positions
+ * because the measured body summaries refer to them by index. */
+export function indexOwnedWater(water: Point[][]): Point[][] {
+  for (const ring of water) {
+    for (const p of ring) Object.freeze(p);
+    Object.freeze(ring);
+  }
   Object.freeze(water);
   // Tiny rings are faster to scan than to query and sort.
   if (water.reduce((n, r) => n + r.length, 0) >= 64) {

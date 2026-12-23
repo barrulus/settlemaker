@@ -3,7 +3,7 @@ import { Point } from '../types/point.js';
 import { boundsOfPoints } from '../geom/bounds.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
 import { nearestOnSegment } from '../generator/city-frontage.js';
-import { waterFillPolygons } from '../village/water-boundary.js';
+import { clipWater, waterFillPolygons } from '../village/water-boundary.js';
 import type { RoadFeature, Scene } from '../scene/scene.js';
 
 /** Local dry-ground connectivity, with river crossings supplied by the actual
@@ -14,7 +14,7 @@ export function reachableDryGround(region: Point[], water: Point[][], origin: Po
   if (!water.length) return () => true;
   const coordinates = (ring: Point[]): polygonClipping.Ring => ring.map(p => [p.x, p.y]);
   const bodies = waterFillPolygons(water) ?? water.map(ring => [ring]);
-  const dry = polygonClipping.difference([coordinates(region)], ...bodies.map(polygon => polygon.map(coordinates)))
+  const dry = clipWater('difference', [[coordinates(region)], ...bodies.map(polygon => polygon.map(coordinates))])
     .map(polygon => {
       const rings = polygon.map(ring => ring.map(([x, y]) => new Point(x, y)));
       return { rings, bounds: boundsOfPoints(rings[0]) };
