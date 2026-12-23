@@ -42,6 +42,11 @@ it('shares gate searches at neighbouring vertices without losing the preferred c
   expect(result.roads.map(r => r.vertices)).toEqual([[gate, new Point(45, 0), new Point(80, 0), end]]);
   expect(searches).toHaveBeenCalledTimes(6);
   expect(new Set(searches.mock.calls.map(([vertex]) => vertex)).size).toBe(6);
+  // A bridge needs two connected blocks of 400 square units each.
+  model.params.development!.outerArea = 799;
+  expect(planRiverSuburb(model, 2)).toBeNull();
+  model.params.development!.outerArea = 800;
+  expect(planRiverSuburb(model, 2)?.patches).toEqual([north, south]);
 });
 
 describe('connected opposite-bank river suburbs', () => {

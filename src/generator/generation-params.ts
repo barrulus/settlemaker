@@ -428,6 +428,8 @@ export interface GenerationParams {
     landScale: number;
     /** Extra outer plot area for gardens and detached spacing, independent of the core. */
     outerLandScale?: number;
+    /** Gross land available to suburbs on both banks, in squared mesh units. */
+    outerArea?: number;
   };
   /** Number of Voronoi patches for the inner city */
   nPatches: number;

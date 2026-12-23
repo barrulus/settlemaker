@@ -22,6 +22,22 @@ function grid(radius: number) {
 }
 
 describe('physical city outskirts', () => {
+  it('skips oversized frontage and spends the remaining land on connected blocks', () => {
+    const patches = grid(3);
+    // Stretch one column while retaining shared edges and vertex identities.
+    for (const v of new Set(patches.flatMap(p => p.shape.vertices))) if (v.x > 1) v.x += 1;
+    const adjacency = buildAdjacency(patches);
+    const inner = patches.filter(p => p.shape.centroid.length < 1);
+    const large = patches.find(p => p.shape.centroid.x === 2 && p.shape.centroid.y === .5)!;
+    assignSprawl({ patches, inner, adjacency, coreRadius: 1, population: 100000,
+      roads: [{ direction: new Point(1, 0), weight: 1, rawWeight: 1 }],
+      isBuildable: () => true, budget: 20, compact: true, areaBudget: 1.5, blockArea: 1 });
+    const built = patches.filter(p => p.zone === 'suburb');
+    expect(built).toHaveLength(1);
+    expect(large.zone).toBe('wilderness');
+    expect(built.every(p => adjacency.neighboursOf(p).some(n => n.zone !== 'wilderness'))).toBe(true);
+  });
+
   it('carries urban access across a reserved bridge into the opposite-bank neighbourhood', () => {
     for (const bridged of [false, true]) {
       const params = mapToGenerationParams({ name: 'Two banks', population: 10000 }, 2);

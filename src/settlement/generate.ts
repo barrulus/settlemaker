@@ -9,7 +9,7 @@ import type { SettlementSkin } from '../assets/skins.js';
 import { skinBiomeFor } from '../assets/skins.js';
 import { resolveDevelopment, type DevelopmentOptions } from './development.js';
 import { allocateResidents, type SettlementModel } from './model.js';
-import { blockLayout, frontageLayout, LAND_GROWTH } from './layouts.js';
+import { blockLayout, frontageLayout, LAND_GROWTH, type HousingSupply } from './layouts.js';
 import { dressSettlement } from './landscape.js';
 import { addRuralHousing } from './rural.js';
 import { pruneUnreachableRural } from './countryside.js';
@@ -31,6 +31,9 @@ export interface SettlementOptions {
   /** Optional profiling events, excluded from deterministic model/export data. */
   onStageTiming?: GenerationTimingObserver;
 }
+const MAX_HOUSING_RETRIES = 4;
+const MIN_SUPPLY_GROWTH = 1.08;
+
 export type GenerateSettlementOptions = SettlementOptions;
 export interface PlannedSettlement {
   kind: 'planned';
@@ -59,7 +62,7 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     const effective = options.skin ? { ...frontage.input, biome: skinBiomeFor(options.skin, input.biome).base } : frontage.input;
     const urbanInput = development.ruralPopulation ? { ...effective, population: input.population-development.ruralPopulation } : effective;
     const observe = options.onStageTiming;
-    const supply = { core: 1, outer: 1 };
+    const supply: HousingSupply = { core: 1, outer: 1 };
     let land = 1;
     const createLayout = (attempt: number) => timeGenerationStage('layout', observe, () => {
       const layout = development.preset === 'village'
@@ -75,13 +78,27 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     let residents = allocateResidents(layout.buildings, input.population, development.corePopulation, development.ruralPopulation);
     // Supply and land are increased before acceptance. Existing capacities are
     // never inflated to hide under-production or a constrained site.
-    for (let attempt = 0; development.preset === 'city' && (residents.urban?.unassigned ?? residents.unassigned) > 0 && attempt < 4; attempt++) {
+    for (let attempt = 0; development.preset === 'city' && (residents.urban?.unassigned ?? residents.unassigned) > 0 && attempt < MAX_HOUSING_RETRIES; attempt++) {
       for (const [key, account] of [['core', residents.insideWalls], ['outer', residents.outsideWalls]] as const) {
         const requested = account.requested - (key === 'outer' && development.ruralPopulation ? development.ruralPopulation : 0);
         const capacity = account.capacity - (key === 'outer' && development.ruralPopulation ? residents.rural?.capacity ?? 0 : 0);
-        if (requested > capacity) supply[key] *= Math.min(2, Math.max(1.08, requested / Math.max(1, capacity) * 1.04));
+        // A larger mesh and a higher patch count otherwise compound on a
+        // retry. Estimate gross suburban land from the actual yield, allowing
+        // 8% for whole-block rounding and changes to the road network. Leave
+        // the final attempt free to use the ordinary supply fallback.
+        if (key === 'outer' && !development.ruralPopulation && development.corePopulation !== null && requested > development.corePopulation) {
+          const area = layout.districts.reduce((sum, d) => sum +
+            (!d.insideWalls && d.settlementRole !== 'rural' ? d.areaM2 ?? 0 : 0), 0);
+          supply.outerAreaM2 = area > 0 && capacity > 0 && attempt + 1 < MAX_HOUSING_RETRIES
+            ? area * requested / capacity * MIN_SUPPLY_GROWTH : undefined;
+        }
+        if (requested > capacity) supply[key] *= Math.min(2, Math.max(MIN_SUPPLY_GROWTH, requested / Math.max(1, capacity) * 1.04));
       }
-      land *= LAND_GROWTH;
+      // If only the new suburb limit bound us, raise that allowance first.
+      // Scaling the whole mesh can push an already viable wall into water.
+      const growSuburbsOnly = attempt === 0 && layout.suburbAreaLimited
+        && residents.insideWalls.unassigned === 0 && supply.outerAreaM2 !== undefined;
+      if (!growSuburbsOnly) land *= LAND_GROWTH;
       layout = createLayout(attempt+1);
       residents = allocateResidents(layout.buildings, input.population, development.corePopulation, development.ruralPopulation);
     }
@@ -100,7 +117,7 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     if (input.urbanDensity !== undefined) diagnostics.push('urbanDensity is retired and ignored; use development.centreOccupancy and development.edgeOccupancy for physical building capacities.');
     if (input.coreCapacity !== undefined) diagnostics.push('coreCapacity is retired and ignored; use development.corePopulation to request residents inside walls.');
     if (residents.unassigned) diagnostics.push(`${residents.unassigned} residents could not be accommodated within the requested enclosure and available land`);
-    const model: SettlementModel = { version: 1, generatorRevision: 'physical-layout-20', name: input.name, seed, development, coordinateSystem: 'local_metres_y_down',
+    const model: SettlementModel = { version: 1, generatorRevision: 'physical-layout-21', name: input.name, seed, development, coordinateSystem: 'local_metres_y_down',
       scene: layout.scene, buildings: layout.buildings, districts: layout.districts, residents, diagnostics,
       ...(layout.placement ? { placement: layout.placement } : {}),
       ...(layout.site.waterContextResult ? { waterContextResult: layout.site.waterContextResult } : {}),

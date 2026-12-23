@@ -37,6 +37,7 @@ export interface Layout {
   site: Site;
   green: Green;
   diagnostics: string[];
+  suburbAreaLimited?: boolean;
   degradedFlags?: DegradedFlag[];
   placement?: SettlementPlacement;
 }
@@ -76,6 +77,15 @@ function scaleScene(scene: Scene, k: number): void {
 }
 
 export const LAND_GROWTH = 1.12;
+// Detached outer districts devote about a third of gross land to roofs.
+// The rest includes gardens, lanes and public space.
+const SUBURBAN_COVERAGE = .36;
+
+export interface HousingSupply {
+  core: number;
+  outer: number;
+  outerAreaM2?: number;
+}
 
 /** Estimate the number of homes to request before subdivision. The ordinary
  * outer neighbourhood mixes dense and detached housing. At a river mouth a
@@ -92,12 +102,19 @@ export function estimateHousing(input: AzgaarBurgInput, profile: DevelopmentProf
   const bankSuburb = profile.corePopulation !== null && corePeople < input.population * .8 && outerPeople <= corePeople
     && input.port && input.harbourSize === 'large' && input.harbourWaterKind === 'ocean'
     && input.waterfront?.shoreKind === 'ocean' && input.waterfront.riverId;
-  if (!bankSuburb) return { core, outer: mixed, land: 1 };
+  // Beyond the regular mesh, one fringe cell can cover hundreds of ordinary
+  // blocks. Keep the patch count as a work limit, but also size the land for
+  // the outskirts at edge occupancy. Only a real shortage increases supply.
+  // Explicit rural plans rely on the approach frontage of the original
+  // urban footprint for siting hamlets. Keep that allocation independent.
+  const fringeHomes = outerPeople > corePeople && !profile.ruralPopulation
+    ? outerPeople / profile.edgeOccupancy : undefined;
+  if (!bankSuburb) return { core, outer: mixed, land: 1, fringeHomes };
   const detached = Math.round(outerPeople / profile.edgeOccupancy * 1.07);
-  return { core, outer: Math.min(2 * mixed, Math.max(mixed, detached)), land: LAND_GROWTH };
+  return { core, outer: Math.min(2 * mixed, Math.max(mixed, detached)), land: LAND_GROWTH, fringeHomes };
 }
 
-export function blockLayout(input: AzgaarBurgInput, seed: number, profile: DevelopmentProfile, supply = { core: 1, outer: 1 }, landScale = 1, onStageTiming?: GenerationTimingObserver): Layout {
+export function blockLayout(input: AzgaarBurgInput, seed: number, profile: DevelopmentProfile, supply: HousingSupply = { core: 1, outer: 1 }, landScale = 1, onStageTiming?: GenerationTimingObserver): Layout {
   const site = buildSite({ ...input, engine: 'village' }, seed);
   const estimate = estimateHousing(input, profile);
   const coreBuildings = Math.ceil(estimate.core * supply.core);
@@ -132,8 +149,11 @@ export function blockLayout(input: AzgaarBurgInput, seed: number, profile: Devel
   const compactScale = .8 * Math.sqrt(.5 * Math.max(.16, coreBuildings / Math.max(1, params.nCore - 2) / 30));
   const blend = Math.max(0,Math.min(1,(input.population-2000)/8000));
   const demandScale = compactScale + (physicalScale-compactScale)*blend;
+  const outerArea = estimate.fringeHomes === undefined ? undefined
+    : supply.outerAreaM2 !== undefined ? supply.outerAreaM2 / (k * k)
+    : estimate.fringeHomes * supply.outer * houseArea / SUBURBAN_COVERAGE;
   params.development = { coreBuildings, texturePopulation: 10000, metresPerUnit: k, landScale: landScale * estimate.land * demandScale,
-    outerLandScale: Math.sqrt(1.7) };
+    outerLandScale: Math.sqrt(1.7), outerArea };
   // A direction-only ocean is an illustration, not surveyed geography. The
   // shared site's village standoff scales with sqrt(population), whereas city
   // housing uses a much denser physical footprint. Align that illustrated
@@ -252,7 +272,7 @@ export function blockLayout(input: AzgaarBurgInput, seed: number, profile: Devel
       diagnostics.push('The available waterfront fits a landing, but not a navigable harbour basin.');
     }
   }
-  return { scene, buildings, districts, site, ...(placement ? { placement } : {}),
+  return { scene, buildings, districts, site, suburbAreaLimited: model.suburbAreaLimited, ...(placement ? { placement } : {}),
     green: { centre: offset, diameter: 0, bearingDeg: 0, shape: 'sm-green-round', variant: 'a', ...(plaza ? { outline: plaza } : {}) },
     degradedFlags: [...model.degradedFlags], diagnostics };
 }

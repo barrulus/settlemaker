@@ -139,6 +139,9 @@ export function planRiverSuburb(model: Model, budget: number): { roads: Polygon[
       ...model.harbour.ward.plan.breakwaters.map(b => new Polygon(b.ring)),
       new Polygon(model.harbour.ward.plan.basin)] : [];
   const count = Math.min(budget, Math.max(2, Math.ceil(budget * .7)));
+  // Share the land allowance in the same proportion as the district count.
+  // Only the land actually claimed here is charged to the main bank.
+  const areaLimit = (model.params.development.outerArea ?? Infinity) * count / budget;
   let selected: Patch[] = [];
   let target = 1;
   const candidates: Array<{ road: Polygon; run: WetRun }> = [];
@@ -149,7 +152,8 @@ export function planRiverSuburb(model: Model, budget: number): { roads: Polygon[
     if (selected.length && !selected.includes(patch)) continue;
     // A lone patch can never anchor a suburb. Check this before consuming
     // routes at a vertex that a connected patch may also use.
-    if (!selected.length && !model.getNeighbours(patch).some(p => eligible.has(p))) continue;
+    if (!selected.length && !model.getNeighbours(patch).some(p => eligible.has(p)
+      && Math.abs(p.shape.square) + Math.abs(patch.shape.square) <= areaLimit)) continue;
     const centre = patch.shape.center;
     const gates = model.gates.slice().sort((a, b) => Point.distance(a, centre) - Point.distance(b, centre));
     for (const gate of gates) {
@@ -178,10 +182,17 @@ export function planRiverSuburb(model: Model, budget: number): { roads: Polygon[
           continue;
         }
         selected = [patch];
+        let area = Math.abs(patch.shape.square);
         for (let i = 0; i < selected.length && selected.length < count; i++) {
           const neighbours = model.getNeighbours(selected[i]).filter(p => eligible.has(p) && !selected.includes(p))
             .sort((a, b) => Point.distance(a.shape.center, centre) - Point.distance(b.shape.center, centre));
-          selected.push(...neighbours.slice(0, count - selected.length));
+          for (const neighbour of neighbours) {
+            const next = area + Math.abs(neighbour.shape.square);
+            if (next > areaLimit) continue;
+            selected.push(neighbour);
+            area = next;
+            if (selected.length === count) break;
+          }
         }
         const areaM2 = [...model.inner, ...selected].reduce((sum, p) => sum + Math.abs(p.shape.square) * k * k, 0);
         target = riverCrossingTarget(model.params.population, areaM2);

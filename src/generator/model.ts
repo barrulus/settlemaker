@@ -159,6 +159,8 @@ export class Model {
   adjacency: PatchAdjacency | null = null;
   /** The field zoning used to place sprawl. Null before createWards runs. */
   urbanisationField: UrbanisationField | null = null;
+  /** True if the ordinary growth order exceeded the suburban land allowance. */
+  suburbAreaLimited = false;
 
   topology: Topology | null = null;
   patches: Patch[] = [];
@@ -231,6 +233,10 @@ export class Model {
    * threshold scales with the fabric instead of being a flat constant.
    */
   private cellSize = 0;
+
+  private get outerBlockArea(): number {
+    return (this.cellSize * (this.params.development?.outerLandScale ?? 1)) ** 2;
+  }
 
   // Preserve the established seeded mesh on the first pass. If the boundary
   // walk fails for a city, use complete contractions on subsequent meshes.
@@ -1395,6 +1401,7 @@ export class Model {
     // stability of downstream phases.
     const roads = routeWeights(this.params.roadEntryPoints ?? [], this.rng);
 
+    this.suburbAreaLimited = false;
     this.urbanisationField = assignSprawl({
       patches: this.patches,
       inner: this.inner,
@@ -1423,6 +1430,10 @@ export class Model {
       // budget never exceeds nPatches (and so MAX_PATCHES).
       budget: Math.max(0, this.nPatches - this.inner.length - (this.citadel !== null ? 1 : 0) - this.riverSuburbPatches.length),
       compact: this.params.development !== undefined,
+      areaBudget: this.params.development?.outerArea === undefined ? undefined
+        : this.params.development.outerArea - this.riverSuburbPatches.reduce((n, p) => n + Math.abs(p.shape.square), 0),
+      blockArea: this.outerBlockArea,
+      onAreaLimit: () => { this.suburbAreaLimited = true; },
       seed: this.params.seed,
       shorelines: this.params.coastalShorelines,
     });
@@ -1614,7 +1625,11 @@ export class Model {
       const coastDistance = Math.min(Infinity, ...(this.params.coastalShorelines ?? []).flatMap(path =>
         path.slice(1).map((b,i) => Point.distance(patch.shape.center,nearestOnSegment(patch.shape.center,path[i],b)))))
         * (this.params.development?.metresPerUnit ?? 1);
-      const inBelt = depth > 0 && depth <= this.farmRingDepth && coastDistance >= 45;
+      // Adjacency alone can turn a rejected fringe cell into a kilometre of
+      // farmsteads. Keep the farm belt within the same two-block grain as the
+      // suburb. The optional countryside planner still supplies the fields.
+      const regular = !this.suburbAreaLimited || Math.abs(patch.shape.square) <= 4 * this.outerBlockArea;
+      const inBelt = regular && depth > 0 && depth <= this.farmRingDepth && coastDistance >= 45;
       // A single draw per patch keeps the outer edge ragged rather than a
       // uniform offset curve; the outermost ring is sparser than the inner.
       if (inBelt && rng.bool(depth === this.farmRingDepth ? 0.6 : 0.95)) {
