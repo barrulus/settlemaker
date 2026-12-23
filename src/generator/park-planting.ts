@@ -1,16 +1,16 @@
 import { ARTWORK_MANIFEST, cityGlyph } from '../assets/artwork.js';
 import { floraCanopyRadius, landscapeHash, selectParkTreeAt } from '../assets/landscape-placement.js';
-import { boundsOfPoints } from '../geom/bounds.js';
+import { boundsOfPoints, createBoundsIndex } from '../geom/bounds.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
 import { roadCorridor } from '../geom/road-corridor.js';
 import type { Polygon } from '../geom/polygon.js';
-import { createBoundsIndex } from '../scene/spatial-index.js';
 import { Point } from '../types/point.js';
 import { WardType } from '../types/interfaces.js';
 import { Park } from '../wards/park.js';
 import { Castle } from '../wards/castle.js';
 import { artworkPaintRadius } from '../assets/artwork-bounds.js';
 import { wallPaintWidth, wallTowerCanvas, WALL_GATE_CLEARANCE } from '../assets/fortification-dimensions.js';
+import { waterIndex, createWaterIndex, inWater } from './water-index.js';
 import { nearestOnSegment } from './city-frontage.js';
 import { cityRoadReservations } from './city-streets.js';
 import type { Model } from './model.js';
@@ -54,8 +54,7 @@ export function plantCityParks(model: Model, metresPerUnit: number): void {
   const circleIndex=createBoundsIndex(circles.map(c=>({bounds:boundsOfPoints([c.at],c.radius),value:c})));
   const index=createBoundsIndex(obstacles.filter(p=>p.length>2).map(p=>({bounds:boundsOfPoints(p.vertices),value:p})));
   const water=model.getWaterRings();
-  const waterEdges=water.flatMap(r=>r.map((a,i)=>({a,b:r[(i+1)%r.length]})));
-  const waterIndex=createBoundsIndex(waterEdges.map(e=>({bounds:boundsOfPoints([e.a,e.b]),value:e})));
+  const banks=waterIndex(water) ?? createWaterIndex(water);
   const distance=(p:Point,a:Point,b:Point)=>Point.distance(p,nearestOnSegment(p,a,b));
   const intersects=(p:Point,r:number,poly:Polygon)=>pointInPolygon(p,poly.vertices)
     ||poly.vertices.some((a,i)=>distance(p,a,poly.vertices[(i+1)%poly.length])<=r);
@@ -86,8 +85,8 @@ export function plantCityParks(model: Model, metresPerUnit: number): void {
           const query=boundsOfPoints([p],radius+inset);
           if(index.query(query).some(poly=>intersects(p,radius+inset,poly)))continue;
           if(circleIndex.query(query).some(c=>Point.distance(p,c.at)<radius+c.radius+inset))continue;
-          if(water.filter(r=>pointInPolygon(p,r)).length%2
-            ||waterIndex.query(query).some(e=>distance(p,e.a,e.b)<radius+inset))continue;
+          if(inWater(p,water)
+            ||banks.query(query).some(e=>distance(p,e.a,e.b)<radius+inset))continue;
           // Crowns may lightly overlap within a stand; separate trunks and
           // slight canopy gaps keep individual trees legible at street scale.
           if(crowns.query(query).some(t=>Point.distance(p,t.at)<.6*(radius+t.radius)))continue;

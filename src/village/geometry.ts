@@ -1,3 +1,5 @@
+import { waterIndex } from '../generator/water-index.js';
+import { boundsOfPoints } from '../geom/bounds.js';
 import { assertWaterQuery } from './water-boundary.js';
 import { Point } from '../types/point.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
@@ -80,7 +82,35 @@ export function sampleAt(
 
 export function inAnyWater(p: Point, water: Point[][]): boolean {
   assertWaterQuery(water, p);
-  return water.some((ring) => pointInPolygon(p, ring));
+  const index = waterIndex(water);
+  if (!index) return water.some((ring) => pointInPolygon(p, ring));
+  // Raw village polygons can overlap. Count crossings per ring (the index
+  // preserves input order) so an overlap stays wet.
+  let last = -1, inside = false;
+  for (const { a, b, ring } of index.query({ min_x: p.x, max_x: Infinity, min_y: p.y, max_y: p.y })) {
+    if (last !== ring && inside) return true;
+    last = ring;
+    if (water[ring].length >= 3 && (b.y > p.y) !== (a.y > p.y)
+        && p.x < (a.x - b.x) * (p.y - b.y) / (a.y - b.y) + b.x) inside = !inside;
+  }
+  return inside;
+}
+
+/** Test an oriented footprint including thin channels between sample points. */
+export function footprintTouchesWater(center: Point, corners: Point[], water: Point[][]): boolean {
+  if (inAnyWater(center, water) || corners.some(p => inAnyWater(p, water))) return true;
+  const edges = waterIndex(water)?.query(boundsOfPoints(corners, 1e-8));
+  for (let i = 0; i < corners.length; i++) {
+    const a = corners[i], b = corners[(i + 1) % corners.length];
+    if (edges) {
+      for (const edge of edges) if (segmentIntersection(a, b, edge.a, edge.b)) return true;
+    } else {
+      for (const ring of water) for (let j = 0; j < ring.length; j++) {
+        if (segmentIntersection(a, b, ring[j], ring[(j + 1) % ring.length])) return true;
+      }
+    }
+  }
+  return false;
 }
 
 /**

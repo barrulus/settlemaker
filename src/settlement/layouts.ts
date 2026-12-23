@@ -2,6 +2,7 @@ import { harbourProvision } from '../wards/harbour-scale.js';
 import { buildingAccessPaths } from '../village/access-paths.js';
 import { roadJoinWidths } from '../village/road-surface.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
+import { VILLAGE_POP_CEILING } from '../input/settlement-engine.js';
 import { mapToGenerationParams, MAX_PATCHES } from '../input/azgaar-input.js';
 import { Model } from '../generator/model.js';
 import { nearestCoastEdge } from '../generator/origin-shift.js';
@@ -37,6 +38,7 @@ export interface Layout {
   site: Site;
   green: Green;
   diagnostics: string[];
+  suburbAreaLimited?: boolean;
   degradedFlags?: DegradedFlag[];
   placement?: SettlementPlacement;
 }
@@ -75,11 +77,97 @@ function scaleScene(scene: Scene, k: number): void {
   delete scene.buildingCapacity;
 }
 
-export function blockLayout(input: AzgaarBurgInput, seed: number, profile: DevelopmentProfile, supply = { core: 1, outer: 1 }, landScale = 1, onStageTiming?: GenerationTimingObserver): Layout {
-  const site = buildSite({ ...input, engine: 'village' }, seed);
+export const LAND_GROWTH = 1.12;
+// Detached outer districts devote about a third of gross land to roofs.
+// The rest includes gardens, lanes and public space.
+const SUBURBAN_COVERAGE = .36;
+const BLOCK_PATCH_LIMIT = 1200;
+const CORE_HOMES_PER_PATCH = 26;
+const OUTER_HOMES_PER_PATCH = 24;
+
+function physicalBlend(population: number): number {
+  return Math.max(0, Math.min(1, (population - 2000) / 8000));
+}
+
+export interface HousingSupply {
+  core: number;
+  outer: number;
+  boundSuburbs?: boolean;
+  outerAreaM2?: number;
+}
+
+/** Estimate the number of homes to request before subdivision. The ordinary
+ * outer neighbourhood mixes dense and detached housing. At a river mouth a
+ * substantial suburb beyond a capped wall is split into strips along the banks.
+ * Once it outgrows the core it forms whole districts with their own interiors.
+ * Most homes there have edge occupancy, with further losses to quays and roads.
+ * Allow 7% spare lots and one land increment, bounded by a normal supply retry.
+ * Actual dwelling capacities still come from the finished neighbourhoods. */
+export function estimateHousing(input: AzgaarBurgInput, profile: DevelopmentProfile) {
   const corePeople = profile.corePopulation ?? Math.ceil(input.population * .8);
-  const coreBuildings = Math.ceil(corePeople / profile.centreOccupancy * supply.core);
-  const outerBuildings = Math.ceil((input.population - corePeople) / ((profile.centreOccupancy + profile.edgeOccupancy) / 2) * supply.outer);
+  const outerPeople = input.population - corePeople;
+  const mixed = outerPeople / ((profile.centreOccupancy + profile.edgeOccupancy) / 2);
+  const core = corePeople / profile.centreOccupancy;
+  const bankSuburb = profile.corePopulation !== null && corePeople < input.population * .8 && outerPeople <= corePeople
+    && input.port && input.harbourSize === 'large' && input.harbourWaterKind === 'ocean'
+    && input.waterfront?.shoreKind === 'ocean' && input.waterfront.riverId;
+  // Beyond the regular mesh, one fringe cell can cover hundreds of ordinary
+  // blocks. Keep the patch count as a work limit, but also size the land for
+  // the outskirts at edge occupancy. Only a real shortage increases supply.
+  // Explicit rural plans rely on the approach frontage of the original
+  // urban footprint for siting hamlets. Keep that allocation independent.
+  const fringeHomes = outerPeople > corePeople && !profile.ruralPopulation
+    ? outerPeople / profile.edgeOccupancy : undefined;
+  if (!bankSuburb) {
+    // Beyond the mesh ceiling extra homes cannot buy extra cells. Estimate
+    // their area before subdivision. Reserve one land increment on the
+    // required area, then take the square root to scale linear distances.
+    const available = BLOCK_PATCH_LIMIT - Math.ceil(core / CORE_HOMES_PER_PATCH) - 2;
+    const slots = available * OUTER_HOMES_PER_PATCH;
+    const overloaded = fringeHomes !== undefined && input.waterContext?.status === 'measured'
+      && profile.corePopulation === 10000 && profile.centreOccupancy === 8 && profile.edgeOccupancy === 4
+      && slots > 0 && mixed > slots;
+    const land = overloaded ? Math.min(LAND_GROWTH ** 3, Math.sqrt(mixed / slots * LAND_GROWTH)) : 1;
+    return { core, outer: mixed, land, fringeHomes };
+  }
+  const detached = Math.round(outerPeople / profile.edgeOccupancy * 1.07);
+  return { core, outer: Math.min(2 * mixed, Math.max(mixed, detached)), land: LAND_GROWTH, fringeHomes };
+}
+
+/** Calibrated against measured FMG towns. Small blocks lose a disproportionate
+ * share of sites to public space and water. Their walled cores typically yield
+ * ~70% of demand, unwalled towns ~80%, and detached suburbs ~50%. Taper the
+ * correction as the mesh reaches its full physical scale. Keep the separate
+ * river-mouth and large-fringe budgets and user-specified densities intact. */
+export function surveyedTownSupply(input: AzgaarBurgInput, profile: DevelopmentProfile) {
+  if (profile.preset !== 'city' || input.waterContext?.status !== 'measured'
+    || (input.port && !input.waterfront)
+    || input.population <= VILLAGE_POP_CEILING || input.population > 20000
+    || profile.ruralPopulation || profile.centreOccupancy !== 8 || profile.edgeOccupancy !== 4) return;
+  const estimate = estimateHousing(input, profile);
+  if (estimate.land !== 1 || estimate.fringeHomes !== undefined) return;
+  const compact = 1 - physicalBlend(input.population);
+  const capped = profile.corePopulation !== null && profile.corePopulation < input.population * .8;
+  return {
+    core: 1 + (input.walls ? Math.max(.04, .30 * compact) : .15 * compact),
+    outer: input.walls ? (capped ? 1.75 : 2) : 1.3,
+    land: 1 + (LAND_GROWTH - 1) * compact,
+    boundSuburbs: capped,
+    outerHomes: estimate.outer,
+  };
+}
+
+/** A suburb retry at unchanged land scale must buy at least one new patch. */
+export function nextSuburbSupply(homes: number, supply: number): number {
+  const patches = Math.max(2, Math.ceil(homes * supply / OUTER_HOMES_PER_PATCH));
+  return (patches * OUTER_HOMES_PER_PATCH + 1) / homes;
+}
+
+export function blockLayout(input: AzgaarBurgInput, seed: number, profile: DevelopmentProfile, supply: HousingSupply = { core: 1, outer: 1 }, landScale = 1, onStageTiming?: GenerationTimingObserver): Layout {
+  const site = buildSite({ ...input, engine: 'village' }, seed);
+  const estimate = estimateHousing(input, profile);
+  const coreBuildings = Math.ceil(estimate.core * supply.core);
+  const outerBuildings = Math.ceil(estimate.outer * supply.outer);
   const target = Math.max(2, coreBuildings + outerBuildings);
   const k = BLOCK_METRES_PER_UNIT;
   const params = mapToGenerationParams({
@@ -95,9 +183,13 @@ export function blockLayout(input: AzgaarBurgInput, seed: number, profile: Devel
   // Keep neighbourhoods at a street-block scale when the outer city is much
   // larger than its historic core. The legacy 220-patch cap otherwise forces
   // outskirts into enormous precincts or stretches growth along distant roads.
-  const patchLimit = Math.max(MAX_PATCHES, Math.min(1200, Math.ceil(target / 26) + 2));
-  params.nCore = Math.min(patchLimit - (outerBuildings > 0 ? 1 : 0), Math.max(input.population < 100 ? 4 : 8, Math.ceil(coreBuildings / 26) + 2));
-  params.nPatches = Math.min(patchLimit, params.nCore + (outerBuildings > 0 ? Math.max(2, Math.ceil(outerBuildings / 24)) : 0));
+  const patchLimit = Math.max(MAX_PATCHES, Math.min(BLOCK_PATCH_LIMIT, Math.ceil(target / CORE_HOMES_PER_PATCH) + 2));
+  // On surveyed shores a citadel and a wall can block all street connections
+  // in an eight-cell core. Leave more cells between them at the same land area.
+  const minCore = input.population < 100 ? 4 : input.walls && input.citadel
+    && input.waterContext?.status === 'measured' && input.population > VILLAGE_POP_CEILING ? 11 : 8;
+  params.nCore = Math.min(patchLimit - (outerBuildings > 0 ? 1 : 0), Math.max(minCore, Math.ceil(coreBuildings / CORE_HOMES_PER_PATCH) + 2));
+  params.nPatches = Math.min(patchLimit, params.nCore + (outerBuildings > 0 ? Math.max(2, Math.ceil(outerBuildings / OUTER_HOMES_PER_PATCH)) : 0));
   // Size the enclosure for the actual bounded house grain and net coverage.
   // The old calibration assumed tiny fringe roofs and repeatedly rebuilt the
   // whole city after the first physical capacity estimate came up short.
@@ -108,10 +200,16 @@ export function blockLayout(input: AzgaarBurgInput, seed: number, profile: Devel
   // correction is cheap. Blend into the physical estimate before large-city
   // retries become expensive, rather than introducing a population threshold.
   const compactScale = .8 * Math.sqrt(.5 * Math.max(.16, coreBuildings / Math.max(1, params.nCore - 2) / 30));
-  const blend = Math.max(0,Math.min(1,(input.population-2000)/8000));
+  const blend = physicalBlend(input.population);
   const demandScale = compactScale + (physicalScale-compactScale)*blend;
-  params.development = { coreBuildings, texturePopulation: 10000, metresPerUnit: k, landScale: landScale * demandScale,
-    outerLandScale: Math.sqrt(1.7) };
+  // A constrained shore can divert growth all the way to oversized fringe
+  // cells even before the suburb outgrows the core. Limit gross land too.
+  const fringeHomes = estimate.fringeHomes ?? (supply.boundSuburbs ? estimate.outer : undefined);
+  const outerArea = fringeHomes === undefined ? undefined
+    : supply.outerAreaM2 !== undefined ? supply.outerAreaM2 / (k * k)
+    : fringeHomes * supply.outer * houseArea / SUBURBAN_COVERAGE;
+  params.development = { coreBuildings, texturePopulation: 10000, metresPerUnit: k, landScale: landScale * estimate.land * demandScale,
+    outerLandScale: Math.sqrt(1.7), outerArea };
   // A direction-only ocean is an illustration, not surveyed geography. The
   // shared site's village standoff scales with sqrt(population), whereas city
   // housing uses a much denser physical footprint. Align that illustrated
@@ -124,14 +222,15 @@ export function blockLayout(input: AzgaarBurgInput, seed: number, profile: Devel
     const nearest = nearestCoastEdge([site.water[0]]);
     if (nearest && nearest.distance > radius * .4) {
       const pull = nearest.distance - radius * .4;
-      site.water[0] = site.water[0].map(p => new Point(p.x - nearest.bearing.x * pull, p.y - nearest.bearing.y * pull));
-      if (site.syntheticCoast) site.syntheticCoast.shoreline = site.water[0].slice(0, -2);
-      params.coastlineGeometry = site.water.map(r => r.map(p => new Point(p.x / k, p.y / k)));
+      // The site reader may already have indexed this water array.
+      const ocean = site.water[0].map(p => new Point(p.x - nearest.bearing.x * pull, p.y - nearest.bearing.y * pull));
+      site.water = [ocean, ...site.water.slice(1)];
+      if (site.syntheticCoast) site.syntheticCoast.shoreline = ocean.slice(0, -2);
     }
   }
   // Dissolve overlapping sea/river pieces before the city uses even-odd water
   // tests. Physical bank queries must never select internal or survey edges.
-  prepareWaterBoundary(site.water, site.surveyRadiusM ?? Infinity);
+  if (!waterFillRings(site.water)) prepareWaterBoundary(site.water, site.surveyRadiusM ?? Infinity);
   params.coastlineGeometry = waterFillRings(site.water)!.map(r => r.map(p => new Point(p.x / k, p.y / k)));
   params.waterShorelines = waterBoundaryPaths(site.water).map(r => r.map(p => new Point(p.x / k, p.y / k)));
   if (syntheticOcean) site.shorelines = belongingBanks(waterBoundaryPaths(site.water), [site.water[0]]);
@@ -230,7 +329,7 @@ export function blockLayout(input: AzgaarBurgInput, seed: number, profile: Devel
       diagnostics.push('The available waterfront fits a landing, but not a navigable harbour basin.');
     }
   }
-  return { scene, buildings, districts, site, ...(placement ? { placement } : {}),
+  return { scene, buildings, districts, site, suburbAreaLimited: model.suburbAreaLimited, ...(placement ? { placement } : {}),
     green: { centre: offset, diameter: 0, bearingDeg: 0, shape: 'sm-green-round', variant: 'a', ...(plaza ? { outline: plaza } : {}) },
     degradedFlags: [...model.degradedFlags], diagnostics };
 }

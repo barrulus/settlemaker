@@ -82,10 +82,16 @@ describe('measured city harbour integration', () => {
     expect(model.residents.unassigned).toBe(0);
   });
 
-  it('surfaces a structured larger-survey request through the public preview session', () => {
+  it('fits compact suburbs within the survey and requests more coverage for the surrounding fields', () => {
     const input = { ...measuredCity('ocean', 3000), population: 50000 };
+    const compact = createSettlementModel(input, { seed: 2 });
+    expect(compact.residents.unassigned).toBe(0);
+    expect(compact.waterContextResult?.status).toBe('measured');
+    const b = compact.scene.bounds;
+    const reach = Math.hypot(Math.max(-b.min_x, b.max_x), Math.max(-b.min_y, b.max_y));
+    expect(reach + 1000).toBeLessThanOrEqual(3000);
     let failure: unknown;
-    try { createSettlementSession(input, { seed: 2 }); } catch (error) { failure = error; }
+    try { createSettlementSession(input, { seed: 2, farmland: true }); } catch (error) { failure = error; }
     expect(failure).toBeInstanceOf(WaterContextError);
     const error = failure as WaterContextError;
     expect(error.waterContextResult.status).toBe('error');

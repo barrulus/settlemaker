@@ -4,6 +4,7 @@ import { Polygon } from '../geom/polygon.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
 import { roadCorridor } from '../geom/road-corridor.js';
 import { drySegments, nearestOnSegment, overlapsWater, polygonsOverlap, segmentInside } from '../generator/city-frontage.js';
+import { inWater } from '../generator/water-index.js';
 import { coverageExceeded } from '../input/water-context.js';
 
 export interface HarbourPlan {
@@ -52,7 +53,7 @@ export function planHarbour(site: HarbourSite): HarbourPlan | null {
   if (harbourProvision(site.population ?? Infinity) !== 'port') site = { ...site, large: false };
   const wet = (p: Point) => {
     if (site.surveyRadius !== undefined && p.length > site.surveyRadius + 1e-6) coverageExceeded(p.length * site.metresPerUnit + (site.surveyOriginOffsetM ?? 0));
-    return site.water.filter(r => pointInPolygon(p, r)).length % 2 === 1;
+    return inWater(p, site.water);
   };
   const centre = site.patch.centroid;
   const searchRadius = Math.max(...site.patch.vertices.map(p=>Point.distance(p,centre))) + 100/site.metresPerUnit;
@@ -96,7 +97,20 @@ function planAtShore(site: HarbourSite, origin: Point, tangent: Point, normal: P
     && !overlapsWater(new Polygon(ring), site.water);
   const allWet = (ring: Point[]) => ring.every(wet) && ring.every((p,i) => drySegments(p,ring[(i+1)%ring.length],site.water).length === 0)
     && !site.shorelines.some(path => path.some(p => pointInPolygon(p,ring)));
-  const projected = site.shorelines.flatMap(path => path.slice(1).map((b,i) => [local(path[i]),local(b)] as const));
+  // All quay, berth and warehouse probes lie within the same short frontage.
+  // Project each vertex once and retain only segments spanning that window.
+  const frontageM = provision === 'beach' ? 12 : provision === 'jetty' ? 24 : site.large ? 140 : 70;
+  const limit = unit(frontageM / 2) + 1e-8;
+  const projected: [ReturnType<typeof local>, ReturnType<typeof local>][] = [];
+  for (const path of site.shorelines) {
+    if (path.length < 2) continue;
+    let a = local(path[0]);
+    for (let i = 1; i < path.length; i++) {
+      const b = local(path[i]);
+      if (Math.min(a.t, b.t) <= limit && Math.max(a.t, b.t) >= -limit) projected.push([a, b]);
+      a = b;
+    }
+  }
   const shoreAt = (t: number): number | null => {
     const crossings: number[] = [];
     for (const [a,b] of projected) {
@@ -108,7 +122,6 @@ function planAtShore(site: HarbourSite, origin: Point, tangent: Point, normal: P
     return crossings.sort((a,b)=>Math.abs(a)-Math.abs(b))[0] ?? null;
   };
   const ts = site.patch.vertices.map(p=>local(p).t);
-  const frontageM = provision === 'beach' ? 12 : provision === 'jetty' ? 24 : site.large ? 140 : 70;
   const low = Math.max(Math.min(...ts)+unit(1), -unit(frontageM / 2));
   const high = Math.min(Math.max(...ts)-unit(1), unit(frontageM / 2));
   let stations: Array<{t:number;s:number}> = [], depth = unit(site.large?8:5);

@@ -20,6 +20,12 @@ describe('Polygon', () => {
     expect(c.y).toBeCloseTo(0);
   });
 
+  it('keeps the centroid of a collapsed footprint finite', () => {
+    const pin = new Point(21, -7);
+    expect(new Polygon([pin, pin, pin, pin]).centroid).toEqual(pin);
+    expect(new Polygon([pin, new Point(1, -7), new Point(11, -7)]).centroid).toEqual(new Point(11, -7));
+  });
+
   it('calculates centroid', () => {
     const sq = Polygon.rect(2, 2);
     const c = sq.centroid;

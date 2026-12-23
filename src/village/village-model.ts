@@ -13,13 +13,15 @@ import {
   MAX_FEEDBACK_ROUNDS, MAX_LOT_FRONTAGE_RATIO, MEAN_LOT_AREA_M2,
   PROFILE_SEED_MULTIPLIER, PROFILE_SEED_OFFSET,
   RING_SETBACK_M, SPACING_RELAX_FLOOR, SPACING_RELAX_STEP,
-  WATER_STRANGLED_FIELD_RATIO
+  SHOREFRONT_REACH_FACTOR, WATER_STRANGLED_FIELD_RATIO
 } from './constants.js';
 import { frontageOffsetM, roadCrossSection, villageCrossSection } from './cross-section.js';
 import {
   buildDeck, meanOccupancy, minDwellingFrontageM, ordinaryOccupancy, tightenDeck,
   widestDwellingWidthM,
 } from './deck.js';
+import { waterBoundarySegments } from './water-boundary.js';
+import { computeFabricRadius } from './dressing/fields.js';
 import { dressVillage } from './dressing/index.js';
 import { intrudesOnLane } from './dwellings.js';
 import { clipApronsToFrame, computeFrame } from './frame.js';
@@ -168,13 +170,18 @@ export function generateVillage(
   let spacingScale = 1;
   let tightenAttempts = 0, expansions = 0;
   let terraceAttempted = false;
+  // Preserve the normal ladder. Only when ordinary wet-site growth has
+  // exhausted it, try four wider envelopes for blocked frontage.
+  const normalRounds = MAX_FEEDBACK_ROUNDS + (site.water.length ? 2 : 0);
+  const maxRounds = normalRounds + (site.water.length ? 4 : 0);
   const maxTightenAttempts = Math.ceil((nominalF0 - inkFloorM) / GAP_TIGHTEN_STEP_M);
   // A bounded set of alternatives competes on the capacity it actually adds.
   // Tightening and modest expansion are fallbacks only when no useful lane fits.
   for (let step = 0; step < GROWTH_STEP_LIMIT && evaluated.spend.unhoused > 0; step++) {
     const propose = (limit = Infinity) => proposeGrowth(lanes, green, evaluated.measuredMeanFrontage,
       lotProfile, new SeededRandom(seed * 7919 + step * 101 + 37), spacingScale, limit);
-    let proposals = propose(GROWTH_SHORTLIST), expanded = false;
+    let proposals = propose(GROWTH_SHORTLIST);
+    let expanded = proposals.length < GROWTH_SHORTLIST;
     let best: { lanes: Lane[]; result: typeof evaluated; score: number; } | undefined;
     for (let option = 0; ; option++) {
       if (option === proposals.length && !best && !expanded) { proposals = propose(); expanded = true; }
@@ -234,9 +241,7 @@ export function generateVillage(
       }
     }
     if (best) { lanes = best.lanes; evaluated = best.result; bestState = snapshot(); accepted++; continue; }
-    // River banks remove candidate frontage. Allow two additional bounded
-    // density/envelope trials before declaring overflow on a wet site.
-    if (rounds++ >= MAX_FEEDBACK_ROUNDS + (site.water.length ? 2 : 0)) break;
+    if (rounds++ >= maxRounds) break;
     if (tightenAttempts < maxTightenAttempts) {
       const tightenM = ++tightenAttempts * GAP_TIGHTEN_STEP_M;
       f0 = Math.max(inkFloorM, nominalF0 - tightenM);
@@ -247,7 +252,8 @@ export function generateVillage(
     } else if (spacingScale > SPACING_RELAX_FLOOR) {
       spacingScale = Math.max(SPACING_RELAX_FLOOR, spacingScale - SPACING_RELAX_STEP);
     } else {
-      lotRadiusM = cappedRadiusM * (1 + ++expansions * DISC_ESCALATION_STEP_RATIO);
+      const extraReach = Math.max(0, rounds - normalRounds) * 0.10;
+      lotRadiusM = cappedRadiusM * (1 + ++expansions * DISC_ESCALATION_STEP_RATIO + extraReach);
       lotProfile = discProfile.scaled(lotRadiusM / cappedRadiusM);
     }
     const retry = placement(lanes);
@@ -343,7 +349,7 @@ export function generateVillage(
   diagnostics.push(...dressing.diagnostics);
 
   // Tell callers when water has severely constrained the farmland.
-  if (site.water.length > 0) {
+  if (planning?.landscape !== false && site.water.length > 0) {
     const fieldArea = dressing.fields.reduce((sum, f) => {
       let a = 0;
       for (let i = 0; i < f.polygon.length; i++) {
@@ -381,9 +387,16 @@ export function generateVillage(
     const radius = Math.max(...[frame.minX, frame.maxX].flatMap(x =>
       [frame.minY, frame.maxY].map(y => Math.hypot(x, y))));
     if (radius + 1000 > site.surveyRadiusM) coverageExceeded(radius + 1000);
-    if (site.flags.port && !dressing.pois.some(p => p.kind === 'boathouse')
-      && !site.waterContextResult!.issues.some(i => i.code === 'water-context-conflict')) {
-      site.waterContextResult!.issues.push({ code: 'water-context-conflict' });
+    const issues = site.waterContextResult!.issues;
+    if (site.flags.port && !issues.some(i => i.code === 'water-context-conflict')) {
+      // The shared planner skips village dressing. Check the same shore
+      // reach directly when no boathouse placement was attempted.
+      const reach = computeFabricRadius(green, survivingLots, dressing.crofts, housedLotIds) * SHOREFRONT_REACH_FACTOR;
+      const hasAccess = planning?.landscape === false
+        ? waterBoundarySegments(site.water).some(([a, b]) =>
+          dist(green.centre, closestPointOnSegment(green.centre, a, b)) <= reach)
+        : dressing.pois.some(p => p.kind === 'boathouse');
+      if (!hasAccess) issues.push({ code: 'water-context-conflict' });
     }
   }
   const framedLanes = clipApronsToFrame(dressedLanes, frame);

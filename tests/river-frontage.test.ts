@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { refineRiverCourse, flareRiverMouth } from '../src/input/river-frontage.js';
+import { refineRiverCourse, flareRiverMouth, floodsCentre } from '../src/input/river-frontage.js';
 import { riverPolygons } from '../src/village/rivers.js';
 import type { AzgaarBurgInput } from '../src/input/azgaar-input.js';
 import { nearestOnSegment } from '../src/generator/city-frontage.js';
@@ -10,6 +10,15 @@ import { resolveDevelopment } from '../src/settlement/development.js';
 import { prepareWaterBoundary, waterFillRings } from '../src/village/water-boundary.js';
 const river = { id: 'test', widthM: 130, meander: false,
   centreline: [{ x: 0, y: -10000 }, { x: 0, y: 10000 }] };
+
+it('rejects flooded trial clearances without mistaking a retraced bank for wet land', () => {
+  const ring = (x: number) => [new Point(x, -20), new Point(20, -20), new Point(20, 20), new Point(x, 20)];
+  expect(floodsCentre([ring(-10)], 8)).toBe(true);
+  expect(floodsCentre([ring(7.99)], 8)).toBe(true);
+  expect(floodsCentre([ring(8)], 8)).toBe(false);
+  const spike = [...ring(12), new Point(12, 0), new Point(1, 0), new Point(12, 0)];
+  expect(floodsCentre([spike], 8)).toBe(false);
+});
 
 it('adds bounded nonperiodic local bends while preserving the regional endpoints and width', () => {
   const before = JSON.stringify(river), result = refineRiverCourse(river, 20000, 12);

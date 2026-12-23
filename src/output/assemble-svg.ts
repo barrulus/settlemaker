@@ -22,7 +22,7 @@ import { artworkPaintRadius } from '../assets/artwork-bounds.js';
 import { waterInView } from '../scene/water-view.js';
 import { harbourArtwork } from './harbour-artwork.js';
 import { harbourSolidRings } from '../scene/harbours.js';
-import { distantCrown, DisplayRoofs } from './display-detail.js';
+import { compactRoofStrokes, distantCrown, DisplayRoofs } from './display-detail.js';
 import { prepareRoofLighting } from './roof-lighting.js';
 
 const NORMAL_STROKE = 0.15;
@@ -222,6 +222,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
       || skin?.tokens[`--sm-city-${artworkBiome(scene.biome)}-roof`] !== undefined));
   const roofLighting = new Map<string, NonNullable<ReturnType<typeof prepareRoofLighting>>>();
   const lightRoof = (id: string, body: string, native: boolean): string => {
+    if (native && distant) body = compactRoofStrokes(body);
     const lighting = native ? prepareRoofLighting(body, paint => paint.replace(/var\((--[\w-]+),\s*([^)]*)\)/g,
       (_, token: string, fallback: string) => String(tokens[token] ?? (options.palette ? themedMaterial(fallback, options.palette) : fallback))), id) : undefined;
     if (!lighting) return body;
@@ -315,13 +316,22 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
 
   if (L.greens.length > 0 || L.vegetation.length > 0) {
     parts.push('<g id="greens">');
-    for (const [greenIndex, g] of L.greens.entries()) {
-      if (g.surface === 'paved') continue; // joins road cores after their casings
-      const xs=g.ring.map(p=>p.x),ys=g.ring.map(p=>p.y);
-      const width = Math.max(...xs)-Math.min(...xs), height = Math.max(...ys)-Math.min(...ys);
-      parts.push(greenGround(ringPath(g.ring),scene.biome,{unit:.6,id:`${clipId}-${greenIndex}`,bounds:[Math.min(...xs),Math.min(...ys),width,height]}));
+    // Inherit ground paint once across neighbouring elements. Independent
+    // paths preserve shared-edge antialiasing and the order of park walks.
+    const greens: string[] = [];
+    const flushGreens = () => {
+      if (greens.length) parts.push(greenGround(greens, scene.biome, { unit: .6 }));
+      greens.length = 0;
+    };
+    for (const g of L.greens) {
+      if (g.surface === 'paved') continue;
+      const d = ringPath(g.ring);
+      if (distant) greens.push(d);
+      else parts.push(greenGround(d, scene.biome, { unit: .6 }));
+      if (g.paths?.length) flushGreens();
       for (const path of g.paths ?? []) parts.push(`<path class="park-path" d="${linePath(path)}" stroke-width="${fmt(g.pathWidth ?? 0.7)}"/>`);
     }
+    flushGreens();
     for (const v of L.vegetation) {
       if (assets.glyphs?.[v.kind] || !assets.symbols[v.kind]) continue; // canopy, or unavailable
       const s = v.scale;

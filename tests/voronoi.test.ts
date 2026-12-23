@@ -1,8 +1,37 @@
 import { describe, it, expect } from 'vitest';
 import { Point } from '../src/types/point.js';
-import { Voronoi } from '../src/geom/voronoi.js';
+import { Region, Voronoi } from '../src/geom/voronoi.js';
 
 describe('Voronoi', () => {
+  it('matches full triangle scans during partial relaxation and after further insertion', () => {
+    const points = Array.from({ length: 80 }, (_, i) =>
+      new Point(Math.cos(i * 2.39) * Math.sqrt(i), Math.sin(i * 2.39) * Math.sqrt(i)));
+    const mesh = Voronoi.build(points);
+    const check = () => {
+      const selected = new Set([points[8], mesh.frame[0], points[2], points[0]]);
+      const expected = mesh.points.map(p => {
+        const r = new Region(p);
+        r.vertices = mesh.triangles.filter(t => t.p1 === p || t.p2 === p || t.p3 === p);
+        return r.sortVertices();
+      });
+      const interior = expected.filter(r => r.vertices.every(t =>
+        [t.p1, t.p2, t.p3].every(p => !mesh.frame.includes(p))));
+      const subset = interior.filter(r => selected.has(r.seed));
+      expect(subset.length).toBeGreaterThan(1);
+      expect(mesh.partitioning(selected)).toEqual(subset);
+      expect(mesh.partitioning()).toEqual(interior);
+      expect(mesh.partitioning(selected)).toEqual(subset);
+      for (const r of expected) {
+        const actual = mesh.regions.get(r.seed)!;
+        expect(actual.vertices).toHaveLength(r.vertices.length);
+        r.vertices.forEach((t, i) => expect(actual.vertices[i]).toBe(t));
+      }
+    };
+    check();
+    mesh.addPoint(new Point(.2, .3));
+    check();
+  });
+
   it('builds from a set of points', () => {
     const points = [
       new Point(0, 0),

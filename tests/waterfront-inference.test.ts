@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as frontage from '../src/input/river-frontage.js';
 import { inferWaterfront } from '../src/input/waterfront.js';
 import type { AzgaarBurgInput } from '../src/input/azgaar-input.js';
 import { resolveDevelopment } from '../src/settlement/development.js';
@@ -7,6 +8,7 @@ import { nearestOnSegment } from '../src/generator/city-frontage.js';
 import { Point } from '../src/types/point.js';
 import { pointInPolygon } from '../src/geom/point-in-polygon.js';
 import { prepareWaterBoundary, waterBoundarySegments } from '../src/village/water-boundary.js';
+import * as boundaries from '../src/village/water-boundary.js';
 import { createSettlementModel } from '../src/settlement/generate.js';
 import { WaterContextError } from '../src/input/water-context.js';
 
@@ -19,6 +21,27 @@ const profile = resolveDevelopment(300, false, { preset: 'village' });
 const distance = (ring: Point[]) => Math.min(...ring.map((a, i) => nearestOnSegment(new Point(0, 0), a, ring[(i + 1) % ring.length]).length));
 
 describe('FMG waterfront relationships', () => {
+  it('keeps the original wide-mouth placement while avoiding rejected trial unions', () => {
+    const input: AzgaarBurgInput = { ...base, population: 86,
+      rivers: [{ ...base.rivers![0], widthM: 134 }],
+      waterfront: { riverId: 'local', shoreKind: 'ocean' },
+      coastlineGeometry: [[{ x: -8000, y: 1400 }, { x: 8000, y: 1400 }, { x: 8000, y: 8000 }, { x: -8000, y: 8000 }]],
+      waterContext: { version: 1, status: 'measured', coordinateSpace: 'burg-local-metres', surveyRadiusM: 8000,
+        geometryErrorM: .5, bodies: [{ kind: 'ocean', distanceM: 1400, bearingDeg: 180, polygonIndices: [0] }] } };
+    const unions = vi.spyOn(boundaries, 'prepareWaterBoundary');
+    try {
+      const { adjustments } = inferWaterfront(input, resolveDevelopment(86, false, { preset: 'village' }), 42);
+      const river = adjustments[1];
+      // Reference placement from the full search with 1,383 clearance tests.
+      expect(river.mouthFlared).toBe(true);
+      expect(river.offsetM.x).toBeCloseTo(-1723.545898460603, 6);
+      expect(river.offsetM.y).toBeCloseTo(290.8329791122671, 6);
+      expect(unions.mock.calls.length).toBeLessThan(300);
+    } finally {
+      unions.mockRestore();
+    }
+  });
+
   it('puts a non-port river village beside its own river without mutating the source', () => {
     const input = { ...base, waterfront: { riverId: 'local' } }, before = JSON.stringify(input);
     const result = inferWaterfront(input, profile), site = buildSite(result.input, 1);
@@ -50,6 +73,24 @@ describe('FMG waterfront relationships', () => {
   it('does not substitute an unrelated river or silently ignore missing waterfront geometry', () => {
     expect(() => inferWaterfront({ ...base, waterfront: { riverId: 'missing' } }, profile)).toThrow('associated river');
     expect(() => inferWaterfront({ ...base, waterfront: { shoreKind: 'ocean' } }, profile)).toThrow('associated shoreline');
+  });
+
+  it('rejects a folded trial mouth but still propagates survey errors', () => {
+    const input: AzgaarBurgInput = { ...base, waterfront: { riverId: 'local', shoreKind: 'ocean' },
+      waterContext: { version: 1, status: 'measured', coordinateSpace: 'burg-local-metres', surveyRadiusM: 8000,
+        geometryErrorM: .5, bodies: [{ kind: 'ocean', distanceM: 1400, bearingDeg: 180, polygonIndices: [0] }] },
+      coastlineGeometry: [[{ x: -8000, y: 1400 }, { x: 8000, y: 1400 }, { x: 8000, y: 8000 }, { x: -8000, y: 8000 }]] };
+    const flare = vi.spyOn(frontage, 'flareRiverMouth');
+    try {
+      flare.mockImplementationOnce(() => { throw new WaterContextError('water-context-invalid', 'Folded trial'); });
+      const result = inferWaterfront(input, profile);
+      expect(flare.mock.calls.length).toBeGreaterThan(1);
+      expect(result.input.rivers?.[0].id).toBe('local');
+      flare.mockImplementationOnce(() => { throw new WaterContextError('water-coverage-exceeded', 'Larger survey required'); });
+      expect(() => inferWaterfront(input, profile)).toThrow('Larger survey required');
+    } finally {
+      flare.mockRestore();
+    }
   });
 
   it('still validates unrelated water bodies after inferring a river frontage', () => {

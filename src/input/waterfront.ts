@@ -6,7 +6,7 @@ import { nearestOnSegment } from '../generator/city-frontage.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
 import { segmentIntersection } from '../village/geometry.js';
 import { riverPolygons } from '../village/rivers.js';
-import { refineRiverCourse, flareRiverMouth } from './river-frontage.js';
+import { refineRiverCourse, flareRiverMouth, floodsCentre, prepareShore } from './river-frontage.js';
 import { prepareWaterBoundary, waterBoundarySegments, waterFillPolygons } from '../village/water-boundary.js';
 
 type Coordinate = { x: number; y: number };
@@ -15,9 +15,9 @@ const origin = new Point(0, 0);
 
 /** Work against the dissolved wet area: a join between source polygons is not
  * a shoreline, and a centreline normal is not necessarily dry at a river bend. */
-function boundary(rings: Coordinate[][], radius = Infinity) {
+function boundary(rings: Coordinate[][], radius = Infinity, mode: 'survey' | 'trial' = 'survey', surveyKey?: Coordinate[][]) {
   const water = rings.map(r => r.map(point));
-  prepareWaterBoundary(water, radius);
+  prepareWaterBoundary(water, radius, mode, surveyKey);
   const segments = waterBoundarySegments(water);
   const polygons = waterFillPolygons(water)!;
   const wet = (p: Point) => polygons.some(poly => pointInPolygon(p, poly[0])
@@ -34,7 +34,7 @@ function boundary(rings: Coordinate[][], radius = Infinity) {
 }
 
 function dryFrontage(water: ReturnType<typeof boundary>, station: Point, stand: number,
-  seaDirection?: Point, refine: (candidate: Point, outward: Point) => Point | undefined = candidate => candidate): Point {
+  seaDirection?: Point, refine: (candidate: Point, outward: Point, best: number) => Point | undefined = candidate => candidate): Point {
   let chosen: Point | undefined, best = Infinity;
   // Try nearby banks first. Mouth validation rebuilds physical water, so avoid
   // running it for every progressively nearer point along a regional reach.
@@ -47,8 +47,10 @@ function dryFrontage(water: ReturnType<typeof boundary>, station: Point, stand: 
     const projected = nearestOnSegment(station, a, b), along = Point.distance(a, projected);
     const samples = [along, along - stand, along + stand, along - stand * 2, along + stand * 2,
       along - stand * 4, along + stand * 4, length / 2];
-    for (const t of samples) {
-      const bank = a.add(tangent.scale(Math.max(0, Math.min(length, t))));
+    // Short survey edges collapse several samples to the same endpoint.
+    // Keep their original order but only refine each position once per edge.
+    for (const t of new Set(samples.map(s => Math.max(0, Math.min(length, s))))) {
+      const bank = a.add(tangent.scale(t));
       for (const side of [-1, 1]) {
         let candidate = bank.add(normal.scale(side * stand));
         const localDistance = Point.distance(candidate, station);
@@ -59,7 +61,7 @@ function dryFrontage(water: ReturnType<typeof boundary>, station: Point, stand: 
         let score = localDistance + candidate.length * .001 + coastPenalty;
         if (score >= best || water.wet(candidate)) continue;
         if (water.segments.some(([c, d]) => Point.distance(candidate, nearestOnSegment(candidate, c, d)) < stand - 1e-5)) continue;
-        const adjusted = refine(candidate, normal.scale(side));
+        const adjusted = refine(candidate, normal.scale(side), best);
         if (!adjusted) continue;
         candidate = adjusted;
         score = Point.distance(candidate, station) + candidate.length * .001 + (seaDirection ? Math.max(0,
@@ -127,6 +129,7 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
       seaDirection = new Point(Math.sin(input.oceanBearing * Math.PI / 180), -Math.cos(input.oceanBearing * Math.PI / 180));
     } else throw new WaterContextError('water-geometry-required', 'The associated shoreline is missing from the source survey.');
   }
+  const shore = prepareShore(shoreRings);
   if (relation.riverId) {
     const rivers = (input.rivers ?? []).map(r => r.id === relation.riverId ? refineRiverCourse(r, input.population, seed) : r);
     const courseRefined = rivers.some((r, i) => r !== input.rivers![i]);
@@ -149,38 +152,53 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
     const rotated = associated.map(r => ({ ...r, centreline: r.centreline.map(rotate), meander: false }));
     const river = boundary(riverPolygons({ ...input, rivers: rotated }, 0));
     let mouthFlared = false;
-    const placeRivers = (shift: Point) => {
+    const placeRivers = (shift: Point, trialRadius?: number) => {
       mouthFlared = false;
+      let index = 0;
       return rivers.map(r => {
         if (r.id !== relation.riverId) return r;
-        const centreline = r.centreline.map(p => rotate(p).add(shift));
+        const centreline = rotated[index++].centreline.map(p => p.add(shift));
         const widthsM = r.widthsM?.slice();
         const end = centreline.at(-1)!;
         if (r === associated.at(-1)
-          && seaDirection && shoreRings.length && !shoreRings.some(r => pointInPolygon(end, r.map(point)))) {
+          && seaDirection && shoreRings.length && !shore.wet(end)) {
           const reach = end.add(seaDirection.scale(20000));
-          const hits = shoreRings.flatMap(r => r.flatMap((a, i) => {
-            const hit = segmentIntersection(end, reach, point(a), point(r[(i + 1) % r.length]));
+          const hits = shore.along(end, reach).flatMap(({ a, b }) => {
+            const hit = segmentIntersection(end, reach, a, b);
             return hit ? [hit] : [];
-          })).sort((a, b) => Point.distance(end, a) - Point.distance(end, b));
+          }).sort((a, b) => Point.distance(end, a) - Point.distance(end, b));
           if (hits[0]) {
             centreline.push(hits[0].add(seaDirection.scale((widthsM?.at(-1) ?? r.widthM) / 2)));
             widthsM?.push(widthsM.at(-1)!);
           }
         }
-        const shaped = flareRiverMouth({ ...r, centreline, ...(widthsM ? { widthsM } : {}), meander: false }, shoreRings);
+        const shaped = flareRiverMouth({ ...r, centreline, ...(widthsM ? { widthsM } : {}), meander: false },
+          shore, undefined, trialRadius);
         mouthFlared ||= shaped.flared;
         return shaped.river;
       });
     };
     // Extending a mouth changes the buffered corner at its last source point.
     // Verify the final channel too, so that corner cannot cover the town.
-    const dry = dryFrontage(river, rotate(closest.p), stand, seaDirection, (candidate, outward) => {
+    const station = rotate(closest.p), margin = stand - 1e-5;
+    const dry = dryFrontage(river, station, stand, seaDirection, (candidate, outward, best) => {
       if (!seaDirection || !shoreRings.length) return candidate;
+      // Lower-bound each term of the frontage score independently over the
+      // remaining correction interval. The closest points need not coincide,
+      // so this can only discard placements that cannot beat the current one.
+      const competitive = (low: number, high: number) => {
+        if (!Number.isFinite(best)) return true;
+        const a = candidate.add(outward.scale(low)), b = candidate.add(outward.scale(high));
+        const distance = Point.distance(station, nearestOnSegment(station, a, b));
+        const penalty = Math.max(0, Math.min(station.subtract(a).dot(seaDirection), station.subtract(b).dot(seaDirection))) * 4;
+        return distance + nearestOnSegment(origin, a, b).length * .001 + penalty <= best + 1e-6;
+      };
       const clearance = (p: Point) => {
-        const placed = placeRivers(p.scale(-1)).filter(r => r.id === relation.riverId);
         try {
-          const final = boundary(riverPolygons({ ...input, rivers: placed }, 0));
+          const placed = placeRivers(p.scale(-1), margin).filter(r => r.id === relation.riverId);
+          const banks = riverPolygons({ ...input, rivers: placed }, 0);
+          if (floodsCentre(banks, margin)) return -1;
+          const final = boundary(banks, Infinity, 'trial');
           return final.wet(origin) ? -1 : final.nearest(origin).length;
         } catch (error) {
           // A trial mouth can fold its transition against a tight source bend.
@@ -189,24 +207,26 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
           throw error;
         }
       };
-      const safe = (p: Point) => clearance(p) >= stand - 1e-5;
+      const safe = (p: Point) => clearance(p) >= margin;
       const initial = clearance(candidate);
-      if (initial >= stand - 1e-5) {
-        if (initial <= stand + .1) return candidate;
-        let low = -Math.min(stand, initial - stand + 10), high = 0;
-        if (safe(candidate.add(outward.scale(low)))) return candidate;
-        for (let i = 0; i < 10; i++) {
-          const middle = (low + high) / 2;
-          if (safe(candidate.add(outward.scale(middle)))) high = middle; else low = middle;
-        }
-        return candidate.add(outward.scale(high));
-      }
-      // Flared banks can consume the initial dry margin. Find the smallest
-      // outward correction that preserves it in the final physical channel.
       let low = 0, high = stand;
-      while (high < 2000 && !safe(candidate.add(outward.scale(high)))) { low = high; high *= 2; }
-      if (high >= 2000) return undefined;
+      if (initial >= margin) {
+        if (initial <= stand + .1) return candidate;
+        low = -Math.min(stand, initial - stand + 10);
+        high = 0;
+        if (safe(candidate.add(outward.scale(low)))) return candidate;
+      } else {
+        // Flared banks can consume the initial dry margin. Find the smallest
+        // outward correction that preserves it in the final physical channel.
+        while (high < 2000 && !safe(candidate.add(outward.scale(high)))) {
+          low = high;
+          if (!competitive(low, 2000)) return undefined;
+          high *= 2;
+        }
+        if (high >= 2000) return undefined;
+      }
       for (let i = 0; i < 10; i++) {
+        if (!competitive(low, high)) return undefined;
         const middle = (low + high) / 2;
         if (safe(candidate.add(outward.scale(middle)))) high = middle; else low = middle;
       }
@@ -223,12 +243,9 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
   // inferred body's summary against the final exposed union, so normal survey
   // validation remains active for this body and every unrelated water body.
   if (relation.shoreKind && shoreRings.length && result.waterContext?.status === 'measured') {
-    const final = boundary([...(result.coastlineGeometry ?? []), ...riverPolygons(result, seed)], result.waterContext.surveyRadiusM);
-    const banks = final.segments.filter(([a, b]) => {
-      const middle = a.add(b).scale(.5);
-      return shoreRings.some(ring => ring.some((p, i) =>
-        Point.distance(middle, nearestOnSegment(middle, point(p), point(ring[(i + 1) % ring.length]))) < 1e-5));
-    });
+    const final = boundary([...(result.coastlineGeometry ?? []), ...riverPolygons(result, seed)],
+      result.waterContext.surveyRadiusM, 'survey', result.coastlineGeometry);
+    const banks = final.segments.filter(([a, b]) => shore.near(a.add(b).scale(.5)));
     const nearest = banks.map(([a, b]) => nearestOnSegment(origin, a, b)).sort((a, b) => a.length - b.length)[0];
     if (nearest) {
       const selected = result.waterContext.bodies.find(b => b.kind === relation.shoreKind

@@ -74,6 +74,8 @@ export class Polygon {
       x += (v0.x + v1.x) * f;
       y += (v0.y + v1.y) * f;
     });
+    // Insetting a narrow public site can collapse its corners to one point.
+    if (a === 0 && this.vertices.length) return this.center;
     const s6 = 1 / (3 * a);
     return new Point(s6 * x, s6 * y);
   }

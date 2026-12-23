@@ -5,6 +5,8 @@ import { Point } from '../types/point.js';
 import { riverPolygons } from '../village/rivers.js';
 import { waterBoundaryPaths, waterFillRings } from '../village/water-boundary.js';
 import { drySegments, nearestOnSegment } from '../generator/city-frontage.js';
+import { createWaterIndex } from '../generator/water-index.js';
+import { boundsOfPoints } from '../geom/bounds.js';
 
 /** The declared river's original metric banks. Ambiguous/missing associations
  * never select an unrelated nearby channel. */
@@ -22,10 +24,12 @@ export function portRiverBanks(input: AzgaarBurgInput, seed: number): Point[][] 
 
 /** Retain only exposed union edges belonging to a given original water body. */
 export function belongingBanks(paths: Point[][], bodies: Point[][]): Point[][] {
+  const edges = createWaterIndex(bodies);
+  const tolerance = 1e-5;
   return paths.flatMap(path => path.slice(1).flatMap((b, i) => {
     const a = path[i], middle = a.add(b).scale(.5);
-    const belongs = bodies.some(ring => ring.some((p, j) =>
-      Point.distance(middle, nearestOnSegment(middle, p, ring[(j + 1) % ring.length])) < 1e-5));
+    const belongs = edges.query(boundsOfPoints([middle], tolerance)).some(edge =>
+      Point.distance(middle, nearestOnSegment(middle, edge.a, edge.b)) < tolerance);
     return belongs ? [[a, b]] : [];
   }));
 }

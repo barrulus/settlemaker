@@ -1,7 +1,8 @@
-import { assertWaterQuery, waterBoundarySegments } from '../water-boundary.js';
+import { assertWaterQuery } from '../water-boundary.js';
+import { nearbyBanks } from '../bank-index.js';
 import { Point } from '../../types/point.js';
 import { pointInPolygon } from '../../geom/point-in-polygon.js';
-import { closestPointOnSegment, dist, greenDrawnRadius } from '../geometry.js';
+import { closestPointOnSegment, dist, greenDrawnRadius, inAnyWater } from '../geometry.js';
 import { lotObb, pointInObb } from '../parcels/overlap.js';
 import { SHOREFRONT_BAND_M, VEG_LANE_CLEAR_M } from '../constants.js';
 import type { Croft, FieldBlock, Green, Lane, Lot } from '../types.js';
@@ -46,18 +47,19 @@ export function floraClearance(
   for (const field of fields) polygon(field.polygon, 1.5);
   for (const clearing of reservations) polygon(clearing, 3);
   // Water polygons can cover a huge off-map area. Keep them out of the grid.
+  const banks = nearbyBanks(water);
   return (p, radius = 0) => {
     assertWaterQuery(water, p);
     if (dist(p, green.centre) < greenDrawnRadius(green) + Math.max(1.5, radius)) return true;
     if (cells.get(`${Math.floor(p.x / size)},${Math.floor(p.y / size)}`)?.some(test => test(p, radius))) return true;
-    for (const poly of water) {
-      if (pointInPolygon(p, poly)) return true;
-
+    if (inAnyWater(p, water)) return true;
+    const shorefront = dist(p, green.centre) <= shorefrontReachM;
+    if (radius > 0 || shorefront) {
+      for (const [a, b] of banks(p, Math.max(radius, shorefront ? SHOREFRONT_BAND_M : 0))) {
+        const gap = dist(p, closestPointOnSegment(p, a, b));
+        if (gap < radius || (shorefront && gap <= SHOREFRONT_BAND_M)) return true;
+      }
     }
-    if (radius > 0 && waterBoundarySegments(water).some(([a, b]) =>
-      dist(p, closestPointOnSegment(p, a, b)) < radius)) return true;
-    if (dist(p, green.centre) <= shorefrontReachM && waterBoundarySegments(water).some(([a, b]) =>
-      dist(p, closestPointOnSegment(p, a, b)) <= SHOREFRONT_BAND_M)) return true;
     return false;
   };
 }

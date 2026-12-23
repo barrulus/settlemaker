@@ -1,4 +1,4 @@
-import { waterBoundaryPaths, assertWaterQuery } from '../water-boundary.js';
+import { waterBoundaryPaths, waterSurveyRadius, assertWaterQuery } from '../water-boundary.js';
 /**
  * The APRON (spec 2026-09-07 §5): a trunk's continuation past its contract
  * entry, out to the edge of the drawn tile.
@@ -422,9 +422,13 @@ function followShore(
   let runM = 0;
   let furthestM = 0;
   let escaped = false;
+  const survey = waterSurveyRadius(water);
   let hand: 1 | -1 | 0 = 0;
 
   for (let i = 0; i < shore.length && !escaped && runM < COAST_ROAD_MAX_RUN_M; i++) {
+    // A blocked bank can consume the entire raw walk without adding any
+    // road length. End this optional search at the measured boundary.
+    if (Math.hypot(shore[i].x, shore[i].y) > survey) break;
     // The heading here, taken across the neighbouring samples so a single
     // wiggle cannot swing the standoff round.
     const a = shore[Math.max(i - 1, 0)];
@@ -445,6 +449,7 @@ function followShore(
       const sides: Array<1 | -1> = hand === 0 ? [1, -1] : [hand];
       for (const side of sides) {
         const candidate = off(side, s);
+        if (Math.hypot(candidate.x, candidate.y) > survey) continue;
         if (inAnyWater(candidate, water)) continue;
         // Dry endpoints can still cut across a bay. A shore-following road
         // stays on the same bank; an incidental wet chord is not a bridge.

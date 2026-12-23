@@ -59,6 +59,13 @@ export interface SprawlArgs {
   budget: number;
   /** Physical city districts grow contiguously before following distant roads. */
   compact?: boolean;
+  /** Already budgeted and connected to the core by planned road bridges. */
+  bridgeheads?: Patch[];
+  crossesWater?: (patch: Patch) => boolean;
+  /** Remaining suburban land and typical block area in squared mesh units. */
+  areaBudget?: number;
+  blockArea?: number;
+  onAreaLimit?: () => void;
   seed?: number;
   /** Working/fishing waterfront, kept distinct from inland river obstacles. */
   shorelines?: Point[][];
@@ -105,7 +112,6 @@ export function assignSprawl(args: SprawlArgs): UrbanisationField {
 
   const candidates = patches.filter(p => p.zone === 'wilderness' && isBuildable(p));
   if (args.compact) {
-    const available = new Set(candidates), built = new Set(inner);
     const meanArea = inner.reduce((s,p)=>s+Math.abs(p.shape.square),0)/Math.max(1,inner.length);
     const cityRadius = Math.max(coreRadius,Math.sqrt(meanArea*(inner.length+budget)/Math.PI));
     const phase = (args.seed??0)*2.399963229728653;
@@ -125,24 +131,67 @@ export function assignSprawl(args: SprawlArgs): UrbanisationField {
       // spending the same residential demand on an inland fan of road ribbons.
       const waterfront = Number.isFinite(shoreDistance) ? Math.exp(-shoreDistance / Math.max(1, cityRadius * .22)) : 0;
       const growth = .8+1.1*corridor+1.1*waterfront+.06*Math.sin(2*angle+phase)+.04*Math.sin(3*angle-phase);
-      return [p,c.length/growth] as const;
+      const area = Math.abs(p.shape.square);
+      // Prefer street-sized neighbours to the enormous cells at the sparse
+      // edge of the mesh. Leave the original ranking within two block widths.
+      const scale = args.areaBudget !== undefined && args.blockArea
+        ? Math.max(1, Math.sqrt(area / args.blockArea) - 1) : 1;
+      const cost = c.length / growth;
+      return [p, { cost, scaled: cost * scale, area }] as const;
     }));
-    const frontier = new Set<Patch>();
-    const addNeighbours = (p: Patch) => {
-      for (const n of adjacency.neighboursOf(p)) if (available.has(n)) frontier.add(n);
-    };
-    inner.forEach(addNeighbours);
-    for (let claimed = 0; claimed < budget && frontier.size; claimed++) {
-      let chosen: Patch | undefined, best = Infinity;
-      for (const p of frontier) {
-        const neighbours = adjacency.neighboursOf(p).filter(n=>built.has(n)).length;
-        const score = priority.get(p)! - Math.min(3,neighbours)*cityRadius*.03;
-        if (score < best) { best = score; chosen = p; }
+    // Try the existing growth order first. If it would exceed the available
+    // land, re-rank just the frontier search, before touching wards or RNG.
+    const wet = new Map<Patch, boolean>();
+    const select = (limited: boolean): Patch[] | null => {
+      let remaining = args.areaBudget ?? Infinity;
+      const built = new Set(inner), frontier = new Set<Patch>(), selected: Patch[] = [];
+      const rejected = new Set<Patch>();
+      const addNeighbours = (p: Patch) => {
+        for (const n of adjacency.neighboursOf(p)) if (priority.has(n) && !built.has(n) && !rejected.has(n)) frontier.add(n);
+      };
+      inner.forEach(addNeighbours);
+      let expanded = false;
+      while (selected.length < budget && frontier.size) {
+        let chosen: Patch | undefined, best = Infinity;
+        for (const p of frontier) {
+          const entry = priority.get(p)!;
+          if (limited && entry.area > remaining) { frontier.delete(p); continue; }
+          const neighbours = adjacency.neighboursOf(p).filter(n => built.has(n)).length;
+          const score = (limited ? entry.scaled : entry.cost) - Math.min(3, neighbours) * cityRadius * .03;
+          if (score < best) { best = score; chosen = p; }
+        }
+        if (!chosen) break;
+        // A narrow channel can pass between dry corners. Only test whole
+        // outlines for blocks we would actually claim. When the channel
+        // cuts off growth, expand from the connected bridge district too.
+        if (!wet.has(chosen)) wet.set(chosen, args.crossesWater?.(chosen) ?? false);
+        if (wet.get(chosen)) {
+          frontier.delete(chosen);
+          rejected.add(chosen);
+          if (!expanded) {
+            for (const p of args.bridgeheads ?? []) {
+              built.add(p);
+              addNeighbours(p);
+            }
+            expanded = true;
+          }
+          continue;
+        }
+        remaining -= priority.get(chosen)!.area;
+        if (remaining < 0) return null;
+        frontier.delete(chosen);
+        built.add(chosen);
+        selected.push(chosen);
+        addNeighbours(chosen);
       }
-      if (!chosen) break;
-      frontier.delete(chosen);available.delete(chosen);built.add(chosen);
-      chosen.zone = 'suburb';chosen.withinCity = true;addNeighbours(chosen);
+      return selected;
+    };
+    let districts = select(false);
+    if (!districts) {
+      args.onAreaLimit?.();
+      districts = select(true)!;
     }
+    for (const p of districts) { p.zone = 'suburb'; p.withinCity = true; }
     return field;
   }
   const base = new Map<Patch, number>();

@@ -15,5 +15,7 @@ export function greenGround(d, biome='temperate', {unit=1,bounds=[0,0,64,64],id=
   const n=v=>Number(v.toFixed(3));
   // Plants belong to the vegetation layer. Repeated curved ground strokes
   // read as little hills and distract from the paths and shaded groves.
-  return `<g data-green-biome="${b}"><path d="${d}" fill="${t('turf')}" stroke="${t('edge')}" stroke-width="${n(.45*unit)}" stroke-linejoin="round"/></g>`;
+  const paint=`fill="${t('turf')}" stroke="${t('edge')}" stroke-width="${n(.45*unit)}" stroke-linejoin="round"`;
+  if(Array.isArray(d))return `<g data-green-biome="${b}" ${paint}>${d.map(path=>`<path d="${path}"/>`).join('')}</g>`;
+  return `<g data-green-biome="${b}"><path d="${d}" ${paint}/></g>`;
 }
