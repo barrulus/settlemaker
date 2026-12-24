@@ -7,6 +7,7 @@ import { planStreets } from '../src/settlement/street-plan.js';
 import { decodeBurgParam } from '../src/url/codec.js';
 import { nearestOnSegment } from '../src/generator/city-frontage.js';
 import { inWater } from '../src/generator/water-index.js';
+import { waterBoundarySegments } from '../src/village/water-boundary.js';
 
 function riverBurg(population: number): AzgaarBurgInput {
   return {
@@ -30,6 +31,27 @@ function riverBurg(population: number): AzgaarBurgInput {
 }
 
 describe('street port siting', () => {
+  it('sites the port of Hnaiwahaubith (Low Head) on the ocean shore beyond an internal survey seam', async () => {
+    const { burg, seed } = await decodeBurgParam(readFileSync('tests/fixtures/low-head.txt', 'utf8').trim());
+    const site = templateSite(burg, seed);
+    const origin = new Point(0, 0);
+    const distances = waterBoundarySegments(site.water).map(([a, b]) => nearestOnSegment(origin, a, b).length);
+    expect(Math.min(...distances)).toBeCloseTo(1097.797, 2);
+    expect(site.waterContextResult?.issues).toEqual([]);
+    const plan = planStreets(site, seed, burg);
+    expect(plan.harbour?.kind).toBe('ocean');
+    expect(plan.quays).toHaveLength(1);
+    const [quay] = plan.quays;
+    expect(quay.piers).toHaveLength(4);
+    expect(quay.piers.every(([, tip]) => inWater(tip, plan.water))).toBe(true);
+    expect(inWater(quay.landing, plan.water)).toBe(false);
+    expect(plan.links.some((l) => l.b === quay.landing)).toBe(true);
+    expect(plan.shelter?.fishing).toHaveLength(4);
+    expect(plan.links.filter((l) => l.bearingDeg != null)).toHaveLength(2);
+    expect(plan.blocked).toEqual([]);
+    expect(plan.unassigned).toBe(0);
+  });
+
   it.each([12, 34, 81, 179])('grows a %i-person port around a single short pier on its actual bank', (n) => {
     const input = riverBurg(n);
     const site = templateSite(input, 7);

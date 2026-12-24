@@ -112,6 +112,72 @@ export function clipWater(operation: 'union' | 'difference', polygons: polygonCl
 type SurveyKey = { x: number; y: number }[][];
 const surveys = new WeakMap<SurveyKey, { source: polygonClipping.MultiPolygon; union: polygonClipping.MultiPolygon }>();
 
+// FMG clips adjacent survey tiles independently. Round-off can leave a slit
+// across open water, which then looks like the closest bank. Match coordinates
+// per axis: a long tile edge can meet several shorter ones at a T-junction.
+function alignSurveyTiles(source: polygonClipping.MultiPolygon): polygonClipping.MultiPolygon {
+  if (source.length < 2) return source;
+  // A five-decimal survey vertex can be up to 5 micrometres off the
+  // corresponding clip intersection. Limit snapping to overlapping cuts
+  // from different rings, well inside the bank ownership tolerance.
+  const tolerance = 5.01e-6;
+  type Edge = { ring: polygonClipping.Ring; a: polygonClipping.Pair; b: polygonClipping.Pair;
+    level: number; start: number; end: number };
+  const cuts: Edge[][] = [[], []];
+  for (const [ring] of source) {
+    let a = ring[ring.length - 1];
+    for (const b of ring) {
+      const dx = Math.abs(a[0] - b[0]), dy = Math.abs(a[1] - b[1]);
+      if (Math.min(dx, dy) < tolerance && Math.max(dx, dy) > tolerance) {
+        const axis = dx < dy ? 0 : 1;
+        cuts[axis].push({ ring, a, b, level: Math.min(a[axis], b[axis]),
+          start: Math.min(a[1 - axis], b[1 - axis]), end: Math.max(a[1 - axis], b[1 - axis]) });
+      }
+      a = b;
+    }
+  }
+  const ends = new Set<polygonClipping.Pair>();
+  for (const edges of cuts) {
+    edges.sort((a, b) => a.level - b.level);
+    // Sweep intervals along each cut so long rows of tiles stay O(n log n).
+    for (let i = 0; i < edges.length;) {
+      let j = i + 1;
+      while (j < edges.length && edges[j].level - edges[i].level < tolerance) j++;
+      const row = edges.slice(i, j).sort((a, b) => a.start - b.start);
+      i = j;
+      for (let first = 0; first < row.length;) {
+        let end = row[first].end, next = first + 1, shared = false;
+        while (next < row.length && row[next].start < end) {
+          shared ||= row[next].ring !== row[first].ring;
+          end = Math.max(end, row[next++].end);
+        }
+        if (shared) for (let k = first; k < next; k++) ends.add(row[k].a).add(row[k].b);
+        first = next;
+      }
+    }
+  }
+  if (!ends.size) return source;
+  const [xs, ys] = [0, 1].map(axis => {
+    const values = new Set(Array.from(ends, point => point[axis]));
+    const matches = new Map<number, number>();
+    let anchor = -Infinity;
+    for (const value of [...values].sort((a, b) => a - b)) {
+      if (value - anchor < tolerance) matches.set(value, anchor);
+      else anchor = value;
+    }
+    return matches;
+  });
+  if (!xs.size && !ys.size) return source;
+  // Keep the exact survey for cache validation and bank ownership.
+  return source.map(([ring]) => {
+    const first = ring[0], last = ring.at(-1);
+    if (last && first[0] === last[0] && first[1] === last[1] && (ends.has(first) || ends.has(last))) {
+      ends.add(first).add(last);
+    }
+    return [ring.map(p => ends.has(p) ? [xs.get(p[0]) ?? p[0], ys.get(p[1]) ?? p[1]] : p)];
+  });
+}
+
 function surveyUnion(water: Point[][], mode: 'survey' | 'trial', key?: SurveyKey): polygonClipping.MultiPolygon {
   const cached = key && mode === 'survey' && surveys.get(key);
   if (cached && cached.source.length === water.length && water.every((ring, i) => {
@@ -119,7 +185,7 @@ function surveyUnion(water: Point[][], mode: 'survey' | 'trial', key?: SurveyKey
     return points.length === ring.length && ring.every((p, j) => p.x === points[j][0] && p.y === points[j][1]);
   })) return cached.union;
   const source: polygonClipping.MultiPolygon = water.map(r => [r.map(p => [p.x, p.y])]);
-  const union = clipWater('union', source, mode);
+  const union = clipWater('union', alignSurveyTiles(source), mode);
   if (key && mode === 'survey') surveys.set(key, { source, union });
   return union;
 }
