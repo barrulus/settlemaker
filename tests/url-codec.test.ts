@@ -1,3 +1,4 @@
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { describe, it, expect } from 'vitest';
 import {
   encodeBurgParam, decodeBurgParam, encodeJsonParam, decodeJsonParam,
@@ -12,6 +13,20 @@ describe('url codec', () => {
     const out = await decodeBurgParam(param);
     expect(out.burg).toEqual(toprak);
     expect(out.seed).toBe(1234);
+  });
+
+  it('interoperates with raw DEFLATE across multiple stream chunks in both directions', async () => {
+    const coast = Array.from({ length: 12000 }, (_, i) => ({ x: i, y: i * i % 7919 }));
+    const burg = { ...toprak, name: 'Èze 港', coastlineGeometry: [coast] };
+    const json = JSON.stringify({ v: 1, burg, seed: 0 });
+    const packed = deflateRawSync(json);
+    const encoded = await encodeBurgParam(burg, 0);
+    expect(inflateRawSync(Buffer.from(encoded, 'base64url')).toString()).toBe(json);
+    expect(await decodeBurgParam(packed.toString('base64url'))).toEqual({ burg, seed: 0 });
+
+    // A truncated stream can yield several valid chunks before failing at close.
+    await expect(decodeBurgParam(packed.subarray(0, -4).toString('base64url')))
+      .rejects.toMatchObject({ reason: 'inflate' });
   });
 
   it('omits seed cleanly', async () => {

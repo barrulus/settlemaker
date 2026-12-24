@@ -1,5 +1,7 @@
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
 import { validateWaterContext, WaterContextError, type WaterContextResult } from '../input/water-context.js';
+import { boundsOfPoints } from '../geom/bounds.js';
+import { waterIndex } from '../generator/water-index.js';
 import { Point } from '../types/point.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
 import { bearingVector, closestPointOnSegment, dist } from './geometry.js';
@@ -47,35 +49,70 @@ export function prepareMeasuredInput(input: AzgaarBurgInput): { input: AzgaarBur
   return { input: { ...input, oceanBearing: undefined, coastlineGeometry: polygons }, result };
 }
 
+/** Identify which exposed edges come from a particular source body. The
+ * site index includes rivers and other bodies, so retain the ring filter
+ * and the original exact distance test even for coincident shores. */
+export function bankMatcher(water: Point[][], indices: number[]): (p: Point) => boolean {
+  const tolerance = 1e-5;
+  const index = waterIndex(water);
+  const near = (p: Point, a: Point, b: Point) => dist(p, closestPointOnSegment(p, a, b)) < tolerance;
+  if (!index) {
+    return p => indices.some(i => water[i].some((a, j, ring) => near(p, a, ring[(j + 1) % ring.length])));
+  }
+  const owned = new Set(indices);
+  return p => index.query(boundsOfPoints([p], tolerance)).some(({ ring, a, b }) => owned.has(ring) && near(p, a, b));
+}
+
 /** Validate summaries only against real, exposed banks belonging to that body. */
-export function checkMeasuredWater(original: AzgaarBurgInput, water: Point[][], result?: WaterContextResult): void {
+export function checkMeasuredWater(original: AzgaarBurgInput, water: Point[][], result?: WaterContextResult,
+  centre: 'fixed' | 'movable' = 'fixed'): void {
   const c = original.waterContext;
   if (!c || c.status !== 'measured' || !result) return;
   prepareWaterBoundary(water, c.surveyRadiusM, 'survey', original.waterfront?.shoreKind ? original.coastlineGeometry : undefined);
   const conflict = () => { if (!result.issues.some(i => i.code === 'water-context-conflict')) result.issues.push({ code: 'water-context-conflict' }); };
   const origin = new Point(0, 0);
   const exposed = waterBoundarySegments(water);
-  const onShore = exposed.some(([a, b]) => dist(origin, closestPointOnSegment(origin, a, b)) < 1e-7);
-  if (!onShore && water.some(r => pointInPolygon(origin, r))) {
-    // Moving the village onto an invented land site would falsify the supplied
-    // geography. There is no valid village map to return for a submerged burg.
-    throw new WaterContextError('water-context-conflict', 'The supplied burg position is in water. Correct its location or shoreline survey.');
+  // Only a planner that finds its own dry centre can treat the origin as
+  // a survey reference. Body summaries still refer to that original point.
+  if (centre !== 'movable') {
+    const onShore = exposed.some(([a, b]) => dist(origin, closestPointOnSegment(origin, a, b)) < 1e-7);
+    if (!onShore && water.some(r => pointInPolygon(origin, r))) {
+      throw new WaterContextError('water-context-conflict', 'The supplied burg position is in water. Correct its location or shoreline survey.');
+    }
   }
   if (!Object.hasOwn(original, 'coastlineGeometry')) return;
   for (const b of c.bodies) {
     if (!b.polygonIndices?.length) { if (b.distanceM <= c.surveyRadiusM) conflict(); continue; }
-    const own = b.polygonIndices.map(i => water[i]);
-    const onOwn = (p: Point) => own.some(r => r.some((a, i) => dist(p, closestPointOnSegment(p, a, r[(i + 1) % r.length])) < 1e-5));
-    let nearest = Infinity;
+    const onOwn = bankMatcher(water, b.polygonIndices);
     const reported = bearingVector(b.bearingDeg);
     const anchor = new Point(reported.x * b.distanceM, reported.y * b.distanceM);
-    let anchorGap = Infinity;
-    for (const [a, z] of exposed) {
-      if (!onOwn(new Point((a.x + z.x) / 2, (a.y + z.y) / 2))) continue;
-      nearest = Math.min(nearest, dist(origin, closestPointOnSegment(origin, a, z)));
-      anchorGap = Math.min(anchorGap, dist(anchor, closestPointOnSegment(anchor, a, z)));
+    const matches = (segments: typeof exposed) => {
+      // Only a segment nearer than the reported distance or within the
+      // anchor tolerance can change the result. Avoid looking up owners
+      // for every remote river edge for every surveyed body.
+      const outside = b.distanceM > c.surveyRadiusM;
+      const lower = Math.min(b.distanceM - 1, c.surveyRadiusM);
+      let found = outside;
+      for (const [a, z] of segments) {
+        const distance = dist(origin, closestPointOnSegment(origin, a, z));
+        if (distance >= lower && (found || distance > b.distanceM + 1)) continue;
+        if (!onOwn(new Point((a.x + z.x) / 2, (a.y + z.y) / 2))) continue;
+        if (distance < lower) return false;
+        if (dist(anchor, closestPointOnSegment(anchor, a, z)) <= 1) found = true;
+      }
+      return found;
+    };
+    if (matches(exposed)) continue;
+    // FMG measures coastlines before adding river mouths. A channel can
+    // mask the nearest point. Check that point against the coast union
+    // without opening the covered bank for construction or docking.
+    const n = original.coastlineGeometry?.length ?? 0;
+    if (centre === 'movable' && n && original.rivers?.length && b.distanceM <= c.surveyRadiusM &&
+        water.slice(n).some(r => pointInPolygon(anchor, r))) {
+      const coast = water.slice(0, n);
+      prepareWaterBoundary(coast, c.surveyRadiusM);
+      if (matches(waterBoundarySegments(coast))) continue;
     }
-    if (b.distanceM <= c.surveyRadiusM && (Math.abs(nearest - b.distanceM) > 1 || anchorGap > 1)) conflict();
-    else if (nearest < c.surveyRadiusM && Math.abs(nearest - b.distanceM) > 1) conflict();
+    conflict();
   }
 }

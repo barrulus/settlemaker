@@ -46,8 +46,15 @@ export function nearestOnSegment(p: Point, a: Point, b: Point): Point {
 export function drySegments(a: Point, b: Point, water: Point[][]): Array<[Point, Point]> {
   if (!water.length) return [[a, b]];
   const cuts = [0, 1];
+  // intersectLines reconstructs its first parameter from the first
+  // nonzero component. Compass bearings can leave dx around 1e-14 m,
+  // amplifying roundoff enough to skip both banks of a real crossing.
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const vertical = Math.abs(dx) < Math.abs(dy) * 1e-7;
   const intersect = (p: Point, q: Point) => {
-    const t = intersectLines(a.x, a.y, b.x - a.x, b.y - a.y, p.x, p.y, q.x - p.x, q.y - p.y);
+    const t = vertical
+      ? intersectLines(a.y, a.x, dy, dx, p.y, p.x, q.y - p.y, q.x - p.x)
+      : intersectLines(a.x, a.y, dx, dy, p.x, p.y, q.x - p.x, q.y - p.y);
     if (t && t.x > 1e-8 && t.x < 1 - 1e-8 && t.y >= 0 && t.y <= 1) cuts.push(t.x);
   };
   const index = waterIndex(water);

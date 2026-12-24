@@ -1,6 +1,6 @@
 # Shared settlement planning
 
-The physical planner is the sole public generation pipeline.
+This guide describes the physical model API. See the [street planner](api.md#street-planner) for the default v5 layout.
 
 The physical planner combines village frontage plots and city blocks in a common
 pipeline. Population specifies demand. The development preset controls building

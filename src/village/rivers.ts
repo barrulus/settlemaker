@@ -85,8 +85,12 @@ function submergedFraction(mid: Point, end: Point, parent: Point[]): number {
  * registration belongs to the placed copies, never to the input survey. */
 export function shapeRiverJunctions(input: AzgaarBurgInput, joins: readonly { tributary: number; parent: number }[],
   seed: number, outlets: readonly [number, number][] = []): void {
-  const banks = (i: number) => riverPolygons(input, seed, new Set([i]));
   const rivers = input.rivers!;
+  // Several tributaries can feed one parent. Reuse its sampled banks for
+  // this pass, always preferring the latest blend for chained confluences.
+  const sampled: Point[][][] = [];
+  const banks = (i: number) => inferredBanks.get(rivers[i])
+    ?? (sampled[i] ??= riverPolygons(input, seed, new Set([i])));
   for (const { tributary, parent } of joins) {
     const [receiver] = banks(parent);
     if (receiver) blendBanks(rivers[tributary], banks(tributary), receiver);
@@ -105,6 +109,7 @@ export function shapeRiverJunctions(input: AzgaarBurgInput, joins: readonly { tr
     radius.set(i, Math.min(radius.get(i) ?? Infinity, r));
     radius.set(j, Math.min(radius.get(j) ?? Infinity, r));
   }
+  if (!radius.size) return;
   const origin = new Point();
   const allBanks = rivers.map((_, i) => banks(i));
   const clearance = Math.min(...allBanks.flat().map(ring => distanceToBank(origin, ring)));

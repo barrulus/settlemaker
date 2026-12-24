@@ -1,6 +1,15 @@
 # Library API
 
-All public generation uses the shared physical planner. `generateSettlement`,
+## Street planner
+
+The default export and `planStreetSettlement(burg, options?)` produce the street
+layout used by the v5 web viewer. Pass a burg and optional `seed`, `development`,
+`farmland` and `bends`. The returned `StreetSettlement` includes local geometry,
+lots, capacities and the final water boundaries. See the [v5 release notes](releases/5.0.0.md).
+
+## Physical model compatibility
+
+`generateSettlement`,
 `planSettlement`, `createSettlementModel` and `createSettlementSession` accept the
 same options. See [migration from the retired API](migration-physical.md).
 
