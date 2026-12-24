@@ -29,6 +29,34 @@ function rohannesFen(): Point[][] {
 }
 
 describe('dissolving measured water', () => {
+  it('dissolves survey tile seams at a T-junction but preserves a narrow strip of dry land', () => {
+    const y = 643.7375999997805;
+    const tiles = [box(0, 0, 5, y), box(5 + 2e-10, 0, 10, y), box(0, 643.7375999999177, 10, 700)];
+    const separate = box(10.001, 0, 20, 700);
+    for (const water of [[...tiles, separate], [separate, tiles[2], tiles[1], tiles[0]]]) {
+      const original = JSON.stringify(water);
+      prepareWaterBoundary(water, Infinity);
+      expect(waterFillPolygons(water)).toHaveLength(2);
+      expect(waterBoundarySegments(water)).toHaveLength(8);
+      expect(JSON.stringify(water)).toBe(original);
+    }
+  });
+
+  it('matches a rounded survey endpoint to a full-precision cut without straightening other banks', () => {
+    const top = box(0, -200, 100, -98.06841773447046);
+    top[3].y = -98.06842;
+    const bottom = box(0, -98.06841773445163, 100, 0);
+    bottom.push(bottom[0].clone());
+    const lake = box(200, -200, 300, -98.06841773447046);
+    lake[3].y = -98.06842;
+    const water = [top, bottom, lake];
+    prepareWaterBoundary(water, Infinity);
+    expect(waterFillPolygons(water)).toHaveLength(2);
+    expect(waterBoundarySegments(water)).toHaveLength(8);
+    expect(waterBoundarySegments(water).some(([a, b]) =>
+      a.x === 300 && a.y === lake[2].y && b.x === 200 && b.y === lake[3].y)).toBe(true);
+  });
+
   it.each([
     { name: 'Millerfield', banks: millerfield, joinedArea: 70742.09582157069 },
     { name: "Rohanne's Fen", banks: rohannesFen, joinedArea: 13.634121909995429 },
