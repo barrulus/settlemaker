@@ -1,13 +1,15 @@
+import type { MultiPolygon, Ring } from 'polygon-clipping';
+import { WaterContextError } from './water-context.js';
 import type { AzgaarBurgInput } from './azgaar-input.js';
 import { Point } from '../types/point.js';
 import { boundsOfPoints } from '../geom/bounds.js';
-import { createWaterIndex } from '../generator/water-index.js';
+import { createWaterIndex, indexOwnedWater, waterIndex } from '../generator/water-index.js';
 import { nearestOnSegment } from '../generator/city-frontage.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
-import { segmentIntersection } from '../village/geometry.js';
+import { inAnyWater, segmentIntersection } from '../village/geometry.js';
 import { riverPolygons, setInferredRiverBanks } from '../village/rivers.js';
 import { offsetPolyline } from '../village/parcels/strip.js';
-import { prepareWaterBoundary, waterFillRings } from '../village/water-boundary.js';
+import { clipWater } from '../village/water-boundary.js';
 
 type River = NonNullable<AzgaarBurgInput['rivers']>[number];
 type ShoreRings = NonNullable<AzgaarBurgInput['coastlineGeometry']>;
@@ -83,11 +85,12 @@ export function refineRiverCourse(river: River, population: number, seed: number
 /** All clearance trials move the river against the same shore. Keep its
  * index local to this inference and preserve original edge order for ties. */
 export function prepareShore(shores: ShoreRings) {
-  const rings = shores.map(r => r.map(point));
-  const edges = createWaterIndex(rings);
+  const rings = indexOwnedWater(shores.map(r => r.map(point)));
+  const edges = waterIndex(rings) ?? createWaterIndex(rings);
   return {
     rings,
-    wet: (p: Point) => rings.some(r => pointInPolygon(p, r)),
+    polygons: rings.map(r => [r.map((p): [number, number] => [p.x, p.y])]),
+    wet: (p: Point) => inAnyWater(p, rings),
     around: (points: Point[], padding: number) => edges.query(boundsOfPoints(points, padding)),
     near: (p: Point) => edges.query(boundsOfPoints([p], 1e-5))
       .some(({ a, b }) => Point.distance(p, nearestOnSegment(p, a, b)) < 1e-5),
@@ -235,7 +238,7 @@ export function flareRiverMouth(river: River, shores: ShoreRings | Shore, transi
     }
   }
   const shaped = { ...river, centreline, widthsM, meander: false };
-  roundMouthJoins(shaped, rings, mouth.p, length, width, trialRadius);
+  roundMouthJoins(shaped, shore, mouth.p, length, width, trialRadius);
   return { river: shaped, flared: true };
 }
 
@@ -260,11 +263,46 @@ export function floodsCentre(rings: Point[][], radius: number): boolean {
   return false;
 }
 
+/** Shorten only runs wholly beyond one side of the working square. Both
+ * the run and its replacement chord lie in that exterior half-plane, so
+ * winding inside the square is unchanged, including for holes. Retain the
+ * original endpoints of every segment that could cross the square. */
+function trialMouthUnion(polygons: MultiPolygon, mouth: Point, radius: number): MultiPolygon {
+  const shorten = (ring: Ring) => {
+    for (const sign of [1, -1]) for (const axis of [0, 1]) {
+      const bound = radius + sign * (axis === 0 ? mouth.x : mouth.y);
+      const kept: Ring = [], n = ring.length;
+      for (let i = 0; i < n; i++) {
+        if (sign * ring[i][axis] > bound && sign * ring[(i + n - 1) % n][axis] > bound
+          && sign * ring[(i + 1) % n][axis] > bound) continue;
+        kept.push(ring[i]);
+      }
+      ring = kept;
+    }
+    return ring;
+  };
+  const local: MultiPolygon = [];
+  for (const [outer, ...holes] of polygons) {
+    const shell = shorten(outer);
+    if (shell.length >= 3) local.push([shell, ...holes.map(shorten).filter(h => h.length >= 3)]);
+  }
+  try {
+    return clipWater('union', local, 'trial');
+  } catch (error) {
+    // An exterior chord can introduce a clipping degeneracy. Let the
+    // original trial decide whether to reject this placement.
+    if (!(error instanceof WaterContextError)
+      || !error.waterContextResult.issues.some(i => i.code === 'water-context-invalid')) throw error;
+    return clipWater('union', polygons, 'trial');
+  }
+}
+
 /** Each side meets a different tangent on a curved coast. Round only the actual
  * land tips where this inferred mouth intersects that coast. The added water
  * crescents are physical banks, consumed by collision/access planning too. */
-function roundMouthJoins(river: River, shores: Point[][], mouth: Point, length: number, width: number,
+function roundMouthJoins(river: River, shore: Shore, mouth: Point, length: number, width: number,
   trialRadius?: number): void {
+  const reach = Math.min(100, width * .45);
   const banks = riverPolygons({ rivers: [river] } as AzgaarBurgInput, 0);
   if (trialRadius !== undefined) {
     // Rounding only adds water. Reuse these banks for the trial's clearance
@@ -272,29 +310,29 @@ function roundMouthJoins(river: River, shores: Point[][], mouth: Point, length: 
     setInferredRiverBanks(river, banks);
     if (floodsCentre(banks, trialRadius)) return;
   }
-  const water = [...shores, ...banks];
-  prepareWaterBoundary(water, Infinity, trialRadius === undefined ? 'survey' : 'trial');
-  const touches = (p: Point, rings: Point[][]) => {
+  // A tip lies within 1.5 channel lengths of the mouth and each walk
+  // travels at most reach farther. Keep a 2 m buffer beyond both. Trials
+  // still build every patch and the final placement uses the full survey.
+  const polygons: MultiPolygon = [...shore.polygons, ...banks.map(r => [r.map((p): [number, number] => [p.x, p.y])])];
+  const union = trialRadius === undefined ? clipWater('union', polygons)
+    : trialMouthUnion(polygons, mouth, length * 1.5 + reach + 2);
+  const touches = (p: Point, a: Point, b: Point) => {
     const epsilon = 1e-5;
-    for (const ring of rings) for (let i = 0; i < ring.length; i++) {
-      const a = ring[i], b = ring[(i + 1) % ring.length];
-      if (p.x < Math.min(a.x, b.x) - epsilon || p.x > Math.max(a.x, b.x) + epsilon
-        || p.y < Math.min(a.y, b.y) - epsilon || p.y > Math.max(a.y, b.y) + epsilon) continue;
-      if (Point.distance(p, nearestOnSegment(p, a, b)) <= epsilon) return true;
-    }
-    return false;
+    return p.x >= Math.min(a.x, b.x) - epsilon && p.x <= Math.max(a.x, b.x) + epsilon
+      && p.y >= Math.min(a.y, b.y) - epsilon && p.y <= Math.max(a.y, b.y) + epsilon
+      && Point.distance(p, nearestOnSegment(p, a, b)) <= epsilon;
   };
   const patches: Point[][] = [];
-  for (const closed of waterFillRings(water)!) {
-    const ring = closed.slice(0, -1), n = ring.length;
+  for (const polygon of union) for (const closed of polygon) {
+    const ring = closed.slice(0, -1).map(([x, y]) => new Point(x, y)), n = ring.length;
     for (let i = 0; i < n; i++) {
       const tip = ring[i];
-      if (Point.distance(tip, mouth) > length * 1.5 || !touches(tip, shores) || !touches(tip, banks)) continue;
+      if (Point.distance(tip, mouth) > length * 1.5) continue;
       const before = tip.subtract(ring[(i + n - 1) % n]).norm();
       const after = ring[(i + 1) % n].subtract(tip).norm();
       const turn = Math.acos(Math.max(-1, Math.min(1, before.x * after.x + before.y * after.y)));
-      if (turn < .08) continue;
-      const reach = Math.min(100, width * .45);
+      if (turn < .08 || !shore.around([tip], 2e-5).some(({ a, b }) => touches(tip, a, b))
+        || !banks.some(r => r.some((a, j) => touches(tip, a, r[(j + 1) % r.length])))) continue;
       const walk = (sign: number) => {
         let at = i, remaining = reach;
         const traversed = [tip];
@@ -320,7 +358,7 @@ function roundMouthJoins(river: River, shores: Point[][], mouth: Point, length: 
       }
       // Only erode the local land tip. Never carve back authoritative sea or
       // introduce another river arm across the submerged regional connection.
-      if (water.some(r => pointInPolygon(curve[16], r))) continue;
+      if (shore.wet(curve[16]) || banks.some(r => pointInPolygon(curve[16], r))) continue;
       patches.push([...curve, ...right.traversed.slice(0, -1).reverse(), ...left.traversed.slice(1, -1)]);
     }
   }

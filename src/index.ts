@@ -1,4 +1,6 @@
-/** Public API: one physical settlement model, renderer and export contract. */
+/** Street block planning and backwards-compatible physical model APIs. */
+export { planStreetSettlement, planStreetSettlement as default } from './settlement/streets.js';
+export type { StreetSettlement, StreetOptions } from './settlement/streets.js';
 export {
   planSettlement, planSettlement as generateSettlement, createSettlementModel,
 } from './settlement/generate.js';

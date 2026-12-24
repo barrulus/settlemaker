@@ -1,10 +1,10 @@
 import { indexOwnedWater } from '../generator/water-index.js';
-import { prepareMeasuredInput, checkMeasuredWater } from './water-context.js';
+import { bankMatcher, prepareMeasuredInput, checkMeasuredWater } from './water-context.js';
 import { Point } from '../types/point.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
 import type { Site, SiteRoute } from './types.js';
 import { fromLegacyKind, toLegacyKind, type RouteType, ROUTE_CLASS_ORDER } from './route-class.js';
-import { bearingVector, closestPointOnSegment, dist } from './geometry.js';
+import { bearingVector } from './geometry.js';
 import { prepareWaterBoundary, waterBoundaryPaths } from './water-boundary.js';
 import { normaliseVillageBiome } from './theme.js';
 import { riverPolygons } from './rivers.js';
@@ -200,7 +200,7 @@ function oceanBearingFallback(input: AzgaarBurgInput, seed: number): Point[][] {
  * Pass 1. Resolve explicit water polygons and generate hinted coasts/rivers
  * before roads and housing use the resulting water geometry.
  */
-export function buildSite(input: AzgaarBurgInput, seed = 0): Site {
+export function buildSite(input: AzgaarBurgInput, seed = 0, centre: 'fixed' | 'movable' = 'fixed'): Site {
   const original = input;
   const prepared = prepareMeasuredInput(input);
   input = prepared.input;
@@ -244,7 +244,7 @@ export function buildSite(input: AzgaarBurgInput, seed = 0): Site {
     .concat(ocean, riverPolygons(input, seed));
 
   indexOwnedWater(water);
-  checkMeasuredWater(original, water, prepared.result);
+  checkMeasuredWater(original, water, prepared.result, centre);
   const measured = original.waterContext?.status === 'measured' ? original.waterContext : undefined;
   const bodies = measured?.bodies ?? [];
   const shoreWaterKind = ocean.length || bodies.some(b => b.kind === 'ocean') ? 'ocean'
@@ -253,12 +253,12 @@ export function buildSite(input: AzgaarBurgInput, seed = 0): Site {
   let shorelines: Point[][] | undefined;
   if (shoreWaterKind) {
     if (!measured) prepareWaterBoundary(water, Infinity);
-    const owned = bodies.length ? bodies.flatMap(b => b.polygonIndices ?? []).map(i => water[i])
-      : water.slice(0, (input.coastlineGeometry?.length ?? 0) + ocean.length);
+    const indices = bodies.length ? bodies.flatMap(b => b.polygonIndices ?? [])
+      : Array.from({ length: (input.coastlineGeometry?.length ?? 0) + ocean.length }, (_, i) => i);
+    const onShore = bankMatcher(water, indices);
     shorelines = waterBoundaryPaths(water).flatMap(path => path.slice(1).flatMap((b, i) => {
-      const a = path[i], middle = a.add(b).scale(.5);
-      return owned.some(ring => ring.some((p, j) => dist(middle, closestPointOnSegment(middle, p, ring[(j + 1) % ring.length])) < 1e-5))
-        ? [[a, b]] : [];
+      const a = path[i];
+      return onShore(a.add(b).scale(.5)) ? [[a, b]] : [];
     }));
   }
   return {

@@ -34,6 +34,31 @@ function boundary(rings: Coordinate[][], radius = Infinity, mode: 'survey' | 'tr
   return { segments, wet, nearest };
 }
 
+/** The union cannot enter a disk missed by every source polygon. Winding
+ * must be zero for each ring separately (including a twice-folded strip).
+ * A raw edge near the disk is inconclusive: a retraced spur can disappear
+ * when dissolved, so leave that decision to the full trial union. */
+function missesDisk(banks: Point[][], radius: number): boolean {
+  const limit = radius + 1e-6;
+  if (!banks.length) return false;
+  for (const ring of banks) {
+    if (ring.length < 3) return false;
+    let winding = 0;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const a = ring[j], b = ring[i];
+      if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) return false;
+      if ((a.y > 0) !== (b.y > 0) && a.x + (b.x - a.x) * (-a.y) / (b.y - a.y) > 0) {
+        winding += b.y > a.y ? 1 : -1;
+      }
+      if (a.x > limit && b.x > limit || a.x < -limit && b.x < -limit
+        || a.y > limit && b.y > limit || a.y < -limit && b.y < -limit) continue;
+      if (nearestOnSegment(origin, a, b).length <= limit) return false;
+    }
+    if (winding !== 0) return false;
+  }
+  return true;
+}
+
 function dryFrontage(water: ReturnType<typeof boundary>, station: Point, stand: number,
   seaDirection?: Point, refine: (candidate: Point, outward: Point, best: number) => Point | undefined = candidate => candidate): Point {
   let chosen: Point | undefined, best = Infinity;
@@ -288,11 +313,12 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
         const penalty = seaDirection ? Math.max(0, Math.min(station.subtract(a).dot(seaDirection), station.subtract(b).dot(seaDirection))) * 4 : 0;
         return distance + nearestOnSegment(origin, a, b).length * .001 + penalty <= best + 1e-6;
       };
-      const clearance = (p: Point) => {
+      const clearance = (p: Point, screen = false) => {
         try {
           const placed = placeRivers(p.scale(-1), margin);
           const banks = riverPolygons({ ...input, rivers: placed }, seed, network.connected);
           if (floodsCentre(banks, margin)) return -1;
+          if (screen && missesDisk(banks, margin)) return margin;
           const final = boundary(banks, Infinity, 'trial');
           return final.wet(origin) ? -1 : final.nearest(origin).length;
         } catch (error) {
@@ -302,30 +328,43 @@ export function inferWaterfront(input: AzgaarBurgInput, profile: DevelopmentProf
           throw error;
         }
       };
-      const safe = (p: Point) => clearance(p) >= margin;
       const initial = clearance(candidate);
-      let low = 0, high = stand;
-      if (initial >= margin) {
-        if (initial <= stand + .1) return candidate;
-        low = -Math.min(stand, initial - stand + 10);
-        high = 0;
-        if (safe(candidate.add(outward.scale(low)))) return candidate;
-      } else {
-        // Flared banks can consume the initial dry margin. Find the smallest
-        // outward correction that preserves it in the final physical channel.
-        while (high < 2000 && !safe(candidate.add(outward.scale(high)))) {
-          low = high;
-          if (!competitive(low, 2000)) return undefined;
-          high *= 2;
+      if (initial >= margin && initial <= stand + .1) return candidate;
+      // Only intermediate probes need a yes/no answer. Always check the
+      // selected correction with the original union, and repeat this search
+      // with full unions if clipping rejects the provisional placement.
+      const correct = (rejected?: number): Point | undefined => {
+        // A rounded mouth can share nearly coincident edges with the river.
+        // Even a distant patch can invalidate a clipping sweep and change
+        // the next bisection interval. Keep every coastal trial exact.
+        const screen = rejected === undefined && !shoreRings.length;
+        const at = (t: number) => candidate.add(outward.scale(t));
+        const safe = (t: number) => t !== rejected && clearance(at(t), screen) >= margin;
+        let low = 0, high = stand;
+        if (initial >= margin) {
+          low = -Math.min(stand, initial - stand + 10);
+          high = 0;
+          if (clearance(at(low)) >= margin) return candidate;
+        } else {
+          // Flared banks can consume the initial dry margin. Find the smallest
+          // outward correction that preserves it in the final physical channel.
+          while (high < 2000 && !safe(high)) {
+            low = high;
+            if (!competitive(low, 2000)) return undefined;
+            high *= 2;
+          }
+          if (high >= 2000) return undefined;
         }
-        if (high >= 2000) return undefined;
-      }
-      for (let i = 0; i < 10; i++) {
-        if (!competitive(low, high)) return undefined;
-        const middle = (low + high) / 2;
-        if (safe(candidate.add(outward.scale(middle)))) high = middle; else low = middle;
-      }
-      return candidate.add(outward.scale(high));
+        for (let i = 0; i < 10; i++) {
+          if (!competitive(low, high)) return undefined;
+          const middle = (low + high) / 2;
+          if (safe(middle)) high = middle; else low = middle;
+        }
+        const corrected = at(high);
+        if (screen && high !== 0 && clearance(corrected) < margin) return correct(high);
+        return corrected;
+      };
+      return correct();
     });
     const shift = dry.scale(-1);
     result.rivers = placeRivers(shift);

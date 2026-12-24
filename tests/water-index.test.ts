@@ -1,4 +1,5 @@
 import { inAnyWater, footprintTouchesWater } from '../src/village/geometry.js';
+import { bankMatcher } from '../src/village/water-context.js';
 import { wetRuns } from '../src/village/skeleton/water-routing.js';
 import { describe, expect, it } from 'vitest';
 import { Point } from '../src/types/point.js';
@@ -17,6 +18,22 @@ function survey() {
 }
 
 describe('indexed water queries', () => {
+  it('matches the same source banks with and without the site index', () => {
+    const raw = survey(), indexed = snapshotWaterRings(raw);
+    for (const indices of [[], [0], [1], [0, 2]]) {
+      const fullScan = bankMatcher(raw, indices);
+      const accelerated = bankMatcher(indexed, indices);
+      for (const ring of raw) for (const [i, a] of ring.entries()) {
+        const mid = a.add(ring[(i + 1) % ring.length]).scale(.5);
+        for (const p of [a, mid, mid.add(new Point(0, .000009)), mid.add(new Point(0, .000011))]) {
+          expect(accelerated(p)).toBe(fullScan(p));
+        }
+      }
+    }
+    expect(bankMatcher(indexed, [1])(new Point(10, 30))).toBe(true);
+    expect(bankMatcher(indexed, [0, 2])(new Point(10, 30))).toBe(false);
+  });
+
   it('agrees with an exhaustive bank scan at vertices, along edges and through holes', () => {
     const raw = survey(), indexed = snapshotWaterRings(raw);
     expect(waterIndex(indexed)).toBeDefined();

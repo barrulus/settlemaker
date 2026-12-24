@@ -26,33 +26,53 @@ export function unionBounds(boxes: LocalBounds[]): LocalBounds {
 
 /** Immutable broadphase. Results retain input order, including equal coordinates. */
 export function createBoundsIndex<T>(entries: Array<{ bounds: LocalBounds; value: T }>): { query(bounds: LocalBounds): T[] } {
-  type Item = { bounds: LocalBounds; value: T; order: number };
-  type Node = { bounds: LocalBounds } & ({ items: Item[] } | { left: Node; right: Node });
-  const byX = (a: Item, b: Item) => (a.bounds.min_x + a.bounds.max_x) - (b.bounds.min_x + b.bounds.max_x) || a.order - b.order;
-  const byY = (a: Item, b: Item) => (a.bounds.min_y + a.bounds.max_y) - (b.bounds.min_y + b.bounds.max_y) || a.order - b.order;
-  const build = (items: Item[]): Node => {
-    const bounds = unionBounds(items.map(i => i.bounds));
-    if (items.length <= 12) return { bounds, items };
-    items.sort(bounds.max_x - bounds.min_x >= bounds.max_y - bounds.min_y ? byX : byY);
-    const mid = Math.floor(items.length / 2);
-    return { bounds, left: build(items.slice(0, mid)), right: build(items.slice(mid)) };
+  // Partition a private list of indices instead of sorting and copying every
+  // subtree. A box belongs to exactly one child, selected by its centre on
+  // the longer axis. Store the actual extents, including any overhang.
+  type Node = { bounds: LocalBounds } & ({ start: number; end: number } | { left: Node; right: Node });
+  const order = entries.map((_, i) => i);
+  const build = (start: number, end: number): Node => {
+    let min_x = Infinity, min_y = Infinity, max_x = -Infinity, max_y = -Infinity;
+    for (let i = start; i < end; i++) {
+      const b = entries[order[i]].bounds;
+      min_x = Math.min(min_x, b.min_x); min_y = Math.min(min_y, b.min_y);
+      max_x = Math.max(max_x, b.max_x); max_y = Math.max(max_y, b.max_y);
+    }
+    const bounds = { min_x, min_y, max_x, max_y };
+    if (end - start <= 12) return { bounds, start, end };
+    const x = max_x - min_x >= max_y - min_y;
+    const middle = x ? min_x + max_x : min_y + max_y;
+    let mid = start;
+    for (let i = start; i < end; i++) {
+      const index = order[i], b = entries[index].bounds;
+      if ((x ? b.min_x + b.max_x : b.min_y + b.max_y) < middle) {
+        order[i] = order[mid];
+        order[mid++] = index;
+      }
+    }
+    // Bound recursion even on coincident boxes or one extreme outlier.
+    if (Math.min(mid - start, end - mid) < (end - start) / 8) mid = (start + end) >>> 1;
+    return { bounds, left: build(start, mid), right: build(mid, end) };
   };
-  const root = build(entries.map((entry, order) => ({ ...entry, order })));
+  const root = build(0, order.length);
   return { query(bounds) {
     if (bounds.min_x <= root.bounds.min_x && bounds.min_y <= root.bounds.min_y
       && bounds.max_x >= root.bounds.max_x && bounds.max_y >= root.bounds.max_y) return entries.map(entry => entry.value);
-    const hits: Item[] = [];
+    const hits: number[] = [];
     const visit = (node: Node): void => {
       if (!overlapsBounds(node.bounds, bounds)) return;
-      if ('items' in node) {
-        for (const item of node.items) if (overlapsBounds(item.bounds, bounds)) hits.push(item);
+      if ('start' in node) {
+        for (let i = node.start; i < node.end; i++) {
+          const index = order[i];
+          if (overlapsBounds(entries[index].bounds, bounds)) hits.push(index);
+        }
       } else {
         visit(node.left);
         visit(node.right);
       }
     };
     visit(root);
-    if (hits.length > 1) hits.sort((a, b) => a.order - b.order);
-    return hits.map(i => i.value);
+    if (hits.length > 1) hits.sort((a, b) => a - b);
+    return hits.map(i => entries[i].value);
   }};
 }

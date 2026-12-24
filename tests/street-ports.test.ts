@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { Point } from '../src/types/point.js';
+import type { AzgaarBurgInput } from '../src/input/azgaar-input.js';
+import { templateSite } from '../src/settlement/template-site.js';
+import { planStreets } from '../src/settlement/street-plan.js';
+import { decodeBurgParam } from '../src/url/codec.js';
+import { nearestOnSegment } from '../src/generator/city-frontage.js';
+import { inWater } from '../src/generator/water-index.js';
+
+function riverBurg(population: number): AzgaarBurgInput {
+  return {
+    name: 'Distant port',
+    population,
+    engine: 'village',
+    port: true,
+    plaza: false,
+    citadel: false,
+    capital: false,
+    shanty: false,
+    walls: false,
+    temple: false,
+    harbourWaterKind: 'river',
+    harbourRiverId: 'main',
+    harbourSize: 'small',
+    rivers: [
+      { id: 'main', centreline: [new Point(940, -2000), new Point(940, 2000)], widthM: 40, meander: false },
+    ],
+  };
+}
+
+describe('street port siting', () => {
+  it.each([12, 34, 81, 179])('grows a %i-person port around a single short pier on its actual bank', (n) => {
+    const input = riverBurg(n);
+    const site = templateSite(input, 7);
+    const plan = planStreets(site, 7, input);
+    expect(plan.unassigned).toBe(0);
+    expect(plan.quays).toHaveLength(1);
+    const dock = plan.harbour!;
+    expect(dock.kind).toBe('river');
+    expect(dock.piers).toHaveLength(1);
+    expect(dock.shore.x).toBeCloseTo(920);
+    expect(Point.distance(...dock.piers[0])).toBeLessThanOrEqual(7.5);
+    expect(inWater(dock.piers[0][1], site.water)).toBe(true);
+    expect(inWater(plan.core, site.water)).toBe(false);
+    expect(Point.distance(plan.core, dock.landing)).toBeLessThan(55);
+    expect(plan.links.some((l) => !l.bridge && Point.distance(l.b, dock.landing) < 0.01)).toBe(true);
+    expect(plan.shelter).toBeUndefined();
+  });
+  it('retains the marker for a non-port and the same surveyed river', () => {
+    const burg = riverBurg(12);
+    const input = {
+      ...burg,
+      port: false,
+      harbourWaterKind: undefined,
+      harbourRiverId: undefined,
+      harbourSize: undefined,
+    };
+    const site = templateSite(input, 7);
+    const plan = planStreets(site, 7, input);
+    expect(plan.coreOffsetM).toBe(0);
+    expect(plan.quays).toHaveLength(0);
+    expect(site.water).toEqual(templateSite(burg, 7).water);
+  });
+  it.each(['five-fords', 'berryboorne-gate'])(
+    'uses separate dry warehouse plots in the reserved yard at %s',
+    async (name) => {
+      const { burg, seed } = await decodeBurgParam(
+        readFileSync('tests/fixtures/' + name + '.txt', 'utf8').trim(),
+      );
+      const plan = planStreets(templateSite(burg, seed), seed, burg);
+      const stores = plan.landmarks.filter((l) => l.kind === 'warehouse');
+      expect(stores).toHaveLength(plan.quays.length);
+      expect(stores.length).toBeGreaterThan(0);
+      expect(plan.unassigned).toBe(0);
+      const yard = plan.shelter!.yard!;
+      for (const store of stores) {
+        const b = plan.blocks[store.block];
+        expect(b.kind).not.toBe('park');
+        expect(b.lots).toHaveLength(0);
+        expect(inWater(store.centre, plan.water)).toBe(false);
+        expect(Point.distance(store.centre, nearestOnSegment(store.centre, ...yard))).toBeLessThan(0.01);
+        expect(stores.every((l) => l === store || Point.distance(l.centre, store.centre) > 18)).toBe(true);
+      }
+    },
+  );
+});

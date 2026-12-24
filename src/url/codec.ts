@@ -20,9 +20,24 @@ export class UrlCodecError extends Error {
   }
 }
 
-async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
-  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream);
-  return new Uint8Array(await new Response(out).arrayBuffer());
+async function pipe(bytes: BufferSource, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+  // Blob.stream() and Response.arrayBuffer() can both wait for another browser
+  // task during startup. Feed the in-memory bytes directly and drain concurrently.
+  const writer = stream.writable.getWriter();
+  const chunks: Uint8Array[] = [];
+  const drain = stream.readable.pipeTo(new WritableStream<Uint8Array>({
+    write(chunk) { chunks.push(chunk); },
+  }));
+  await Promise.all([drain, writer.write(bytes), writer.close()]);
+  if (chunks.length === 1) return chunks[0];
+
+  const output = new Uint8Array(chunks.reduce((size, chunk) => size + chunk.length, 0));
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return output;
 }
 
 function toBase64Url(bytes: Uint8Array): string {
@@ -31,7 +46,7 @@ function toBase64Url(bytes: Uint8Array): string {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function fromBase64Url(value: string): Uint8Array {
+function fromBase64Url(value: string): Uint8Array<ArrayBuffer> {
   const b64 = value.replace(/-/g, '+').replace(/_/g, '/');
   let bin: string;
   try {

@@ -1,0 +1,18 @@
+/** Small browser surface for the interactive street viewer and its worker.
+ * The full catalogue and physical model exporters remain in the main entry. */
+export { planStreetSettlement } from './settlement/streets.js';
+export { SETTLEMAKER_VERSION } from './version.js';
+export { resolveSettlementEngine, VILLAGE_POP_CEILING } from './input/settlement-engine.js';
+export { ROUTE_CLASS_ORDER } from './village/route-class.js';
+export { BIOMES, biomeThemeFor, normaliseBiome } from './appearance/biomes.js';
+export { resolveAppearance, themedMaterial } from './appearance/resolve.js';
+export { PALETTES, paletteForBiome, paletteForTheme } from './output/palette.js';
+export { blend, cssHex, themeFrom } from './output/render-theme.js';
+export { decodeJsonParam, decodeBurgParam, encodeBurgParam, UrlCodecError } from './url/codec.js';
+export { parseSettlementUrl, sanitizeThemeOverrides } from './url/params.js';
+export { boundsOfPoints, createBoundsIndex } from './geom/bounds.js';
+export { inWater, snapshotWaterRings, waterIndex } from './generator/water-index.js';
+export { standSpecies, parkSpecies, landscapeHash } from './assets/flora-stands.js';
+import { SM_TOKENS } from './assets/refined-style.js';
+import { ART_TOKENS } from './assets/artwork-data.js';
+export const SKIN_TOKENS = Object.freeze({ ...SM_TOKENS, ...ART_TOKENS });

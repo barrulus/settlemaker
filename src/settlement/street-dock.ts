@@ -1,0 +1,219 @@
+import { Point } from '../types/point.js';
+import type { Site } from '../village/types.js';
+import type { AzgaarBurgInput } from '../input/azgaar-input.js';
+import type { Harbour } from './template-harbour.js';
+import type { Link } from './template-plan.js';
+import { near, fishingRows, obstructs, type Clearance, type Shelter } from './street-basin.js';
+import { bankMatcher } from '../village/water-context.js';
+import { boundsOfPoints } from '../geom/bounds.js';
+import { createWaterIndex, indexOwnedWater, inWater, waterIndex } from '../generator/water-index.js';
+import { drySegments, nearestOnSegment } from '../generator/city-frontage.js';
+
+// Splice a single entrance into the exposed bank beside the original landing.
+// Walk the ring so a nearby headland or the far side of a river cannot be
+// mistaken for the continuation of the chosen shoreline.
+// Relative to the original landing. The mouth is 56 m wide at the coast
+// and narrows to 44 m between the stone piers.
+const offset = 24;
+function mouth(ring: Point[], start: number, side: number, main: Harbour, owns: (p: Point) => boolean) {
+  const at = (i: number) => ring[(start + side * i + ring.length) % ring.length];
+  const along = main.inland.rotate90().scale(side);
+  const u = (p: Point) => p.subtract(main.shore).dot(along);
+  const ends: Point[] = [];
+  let first = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = at(i),
+      b = at(i + 1);
+    const span = u(b) - u(a);
+    if (span < 0.85 * Point.distance(a, b) || span < 1e-7 || !owns(a.add(b).scale(0.5))) return;
+    while (ends.length < 2) {
+      const station = offset + (ends.length ? 118 : 62);
+      if (u(b) < station) break;
+      if (!ends.length) first = i;
+      const p = a.add(b.subtract(a).scale((station - u(a)) / span));
+      if (Math.abs(p.subtract(main.shore).dot(main.inland)) > 10) return;
+      ends.push(p);
+    }
+    if (ends.length === 2) {
+      const retained = Array.from({ length: ring.length + first - i }, (_, j) => at(i + 1 + j));
+      return { near: ends[0], far: ends[1], retained };
+    }
+  }
+}
+
+// Large ports can support a compact single-quay basin well before
+// reaching the population needed for multiple freight quays.
+export function dockTarget(site: Site, input?: AzgaarBurgInput) {
+  if (
+    !site.flags.port ||
+    !input?.port ||
+    input.harbourSize !== 'large' ||
+    !input.coastlineGeometry?.length ||
+    site.population < 10000
+  )
+    return 0;
+  return Math.max(1, Math.min(4, Math.floor(site.population / 55000)));
+}
+
+/** Excavate on land only where a large working port has enough room for
+ * both a sheltered dock and a perimeter road. Keep the survey immutable. */
+export function inlandDock(
+  site: Site,
+  input: AzgaarBurgInput | undefined,
+  main: Harbour | undefined,
+  water: Point[][],
+  links: Link[],
+  core: Point,
+  reserveRadius: number,
+  target: number,
+) {
+  if (!target || !main || main.kind === 'river' || !input?.coastlineGeometry) return;
+  const edges = waterIndex(water) ?? createWaterIndex(water);
+  const edge = edges
+    .query(boundsOfPoints([main.shore], 0.001))
+    .find((e) => Point.distance(main.shore, nearestOnSegment(main.shore, e.a, e.b)) < 1e-5);
+  if (!edge) return;
+  const ring = water[edge.ring];
+  const owns = bankMatcher(
+    site.water,
+    input.coastlineGeometry.map((_, i) => i),
+  );
+  const limit = site.surveyRadiusM ?? Infinity;
+  for (const side of [-1, 1]) {
+    const cut = mouth(ring, ring.indexOf(side === 1 ? edge.a : edge.b), side, main, owns);
+    if (!cut) continue;
+    const u = main.inland.rotate90().scale(side),
+      v = main.inland;
+    const at = (x: number, y: number) => main.shore.add(u.scale(x + offset)).add(v.scale(y));
+    for (let count = target; count >= Math.min(2, target); count--) {
+      const width = 168 + count * 88,
+        front = 54,
+        back = front + 134 + count * 19;
+      // The basin flares out from a narrow throat, with chamfers at the
+      // inland corners. The outer strip is wide enough for warehouses.
+      const dock = [
+        cut.near,
+        at(68, front + 8),
+        at(52, front + 30),
+        at(52, back - 43),
+        at(97, back),
+        at(width - 55, back),
+        at(width, back - 56),
+        at(width, front + 30),
+        at(width - 25, front),
+        at(130, front),
+        at(112, front - 12),
+        cut.far,
+      ];
+      if (
+        dock.some((p) => p.length + 24 >= limit) ||
+        obstructs(dock, core, core, Math.max(42, reserveRadius)) ||
+        links.some((l) => obstructs(dock, l.a, l.b, 14))
+      )
+        continue;
+      // Require an uninterrupted dry site including the quay road. Also
+      // catch an entire stream or pond inside the proposed excavation.
+      const apron = [at(35, 22), at(width + 18, 22), at(width + 18, back + 18), at(35, back + 18)];
+      if (
+        inWater(apron[0], water) ||
+        edges.query(boundsOfPoints(apron, 4)).some((e) => obstructs(apron, e.a, e.b, 4))
+      )
+        continue;
+      // Verify both sides of the cut down to the original coast. A river
+      // mouth or a second channel must never be absorbed by the dock.
+      if (
+        [0, 10].some((i) => {
+          const dry = drySegments(dock[i], dock[i + 1], water);
+          return (
+            dry.length !== 1 ||
+            Point.distance(dock[i], dry[0][0]) > 1e-5 ||
+            Point.distance(dock[i + 1], dry[0][1]) > 1e-5
+          );
+        })
+      )
+        continue;
+      const yard: [Point, Point] = [at(137, 23), at(width - 32, 23)];
+      if (
+        links.some((l) => near(...yard, l.a, l.b, 19)) ||
+        edges.query(boundsOfPoints(yard, 16)).some((e) => near(...yard, e.a, e.b, 16))
+      )
+        continue;
+      const outline = [...dock, ...cut.retained];
+      if (side < 0) outline.reverse();
+      const effective = indexOwnedWater(water.map((r, j) => (j === edge.ring ? outline : r)));
+      const index = waterIndex(effective) ?? createWaterIndex(effective);
+      // A 24 m shipping lane must run from open water to every turning
+      // circle, with room for the bow to swing clear of the end of each pier.
+      const lane = at(90, front + 92),
+        offshore = at(90, -58);
+      const fairway: Clearance[] = [
+        { a: offshore, b: lane, radius: 12 },
+        { a: lane, b: at(width - 75, front + 92), radius: 12 },
+      ];
+      if (
+        !inWater(offshore, water) ||
+        fairway.some(
+          ({ a, b, radius }) =>
+            Math.max(a.length, b.length) + radius > limit ||
+            index.query(boundsOfPoints([a, b], radius)).some((e) => near(a, b, e.a, e.b, radius)) ||
+            links.some((l) => near(a, b, l.a, l.b, radius + 4)),
+        )
+      )
+        continue;
+      // Keep the old shore approach for road access. All working berths
+      // move inside the basin once the entrance has been excavated.
+      const quays: Harbour[] = [];
+      const road = [
+        main.landing,
+        at(40, 32),
+        at(40, back - 38),
+        at(92, back + 11),
+        at(width - 50, back + 11),
+        at(width + 11, back - 51),
+        at(width + 11, front + 25),
+        at(width - 19, front - 14),
+      ];
+      const inland = v.scale(-1),
+        along = inland.rotate90();
+      for (let i = 0; i < count; i++) {
+        const x = width - 76 - i * 88;
+        const shore = at(x, front),
+          landing = at(x, front - 14);
+        const pierCount = [4, 2, 4, 3][i];
+        const piers = Array.from({ length: pierCount }, (_, k): [Point, Point] => {
+          const a = shore.add(along.scale(32 * ((2 * k + 1) / pierCount - 1)));
+          return [a, a.add(v.scale([35, 24, 31, 27][i]))];
+        });
+        quays.push({
+          kind: main.kind,
+          shore,
+          landing,
+          inland,
+          piers,
+          quay: [shore.subtract(along.scale(32)), shore.add(along.scale(32))],
+          basin: { centre: at(x, front + 66), radius: 28 },
+        });
+        road.push(landing);
+      }
+      road.push(at(128, front - 14));
+      const access = road.slice(1).map((b, i) => ({ a: road[i], b }));
+      if (access.some(({ a, b }) => drySegments(a, b, effective)[0]?.[1] !== b)) continue;
+      const riverEdges = createWaterIndex(site.water.slice(input.coastlineGeometry.length));
+      const face = fishingRows(site, effective, quays, [...links, ...access], [], fairway, riverEdges, true);
+      for (let i = 2; i < 7; i++) {
+        const a = dock[i],
+          b = dock[i + 1];
+        face(a, b, b.subtract(a).rotate90().norm(side));
+      }
+      const shelter: Shelter = {
+        dock,
+        yard,
+        approach: main.landing,
+        entrance: [cut.near, cut.far],
+        arms: [],
+        fishing: face.rows,
+      };
+      return { water: effective, edges: index, quays, access, shelter };
+    }
+  }
+}

@@ -67,12 +67,14 @@ export function transformCourse(river: River, transform: Transform) {
   const points = river.centreline.map(point), centreline = [transform(points[0])];
   const widthsM = river.widthsM && [river.widthsM[0]];
   for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1], b = points[i], delta = b.subtract(a);
-    const start = centreline.at(-1)!, end = transform(b);
-    const steps = Math.min(512, Math.ceil(delta.length / 50));
-    let previous = start, current = start;
+    const a = points[i - 1], b = points[i];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const steps = Math.min(512, Math.ceil(Math.sqrt(dx * dx + dy * dy) / 50));
+    const end = transform(b);
+    let previous = centreline.at(-1)!, current = previous;
     for (let j = 1; j <= steps; j++) {
-      const next = j === steps ? end : transform(a.add(delta.scale(j / steps)));
+      const fraction = j / steps;
+      const next = j === steps ? end : transform(new Point(a.x + dx * fraction, a.y + dy * fraction));
       // Keep the last unchanged sample before each transition as well.
       // Otherwise a long chord starts bending outside the affected area.
       if (j > 1 && Point.distance(current, previous.add(next).scale(.5)) > 1e-7) {
