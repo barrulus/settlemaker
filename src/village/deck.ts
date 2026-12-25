@@ -79,7 +79,7 @@ export function baseDeck(population: number, rng: SeededRandom): DeckEntry[] {
   // variety between villages that the old mixed deck wrongly put INSIDE
   // one village.
   const dwelling = hutFamily
-    ? (rng.bool(0.5) ? 'sm-hut-straw' : 'sm-hut-round')
+    ? (rng.bool(0.5) ? 'sm-hut-straw' : 'sm-hut-mud')
     : (rng.bool(0.7) ? 'sm-house' : 'sm-house-tiled');
   // Household size, twice corrected. Gate 5.1 raised a hut from 3 ("3
   // people per house is completely unrealistic") to 6. Gate 5.3 walks it
@@ -125,7 +125,7 @@ export function resolveGlyphFor(biome: string, glyph: string): string {
   // Prefer a native dwelling in the same family over a bare temperate roof.
   // The tundra set has house/hut/longhouse, not every material variant.
   const family = glyph === 'sm-house-tiled' ? 'sm-house'
-    : glyph === 'sm-hut-straw' || glyph === 'sm-hut-round' ? 'sm-hut'
+    : glyph === 'sm-hut-straw' || glyph === 'sm-hut-mud' ? 'sm-hut'
       : glyph === 'sm-house-large-tiled' ? 'sm-longhouse' : undefined;
   return family && hasGlyph(`${family}${suffix}`) ? `${family}${suffix}` : glyph;
 }
@@ -140,10 +140,12 @@ export function resolveGlyphFor(biome: string, glyph: string): string {
  * ids so the caller can record a diagnostic.
  */
 export function buildDeck(
-  biome: string, population: number, rng: SeededRandom,
+  biome: string, population: number, rng: SeededRandom, group?: Site['group'],
 ): { entries: DeckEntry[]; dropped: string[] } {
-  const resolved = baseDeck(population, rng)
-    .map((e) => ({ ...e, glyph: resolveGlyphFor(biome, e.glyph) }));
+  const resolved = baseDeck(population, rng).map(e => {
+    if (group === 'caravanserai' && e.glyph.startsWith('sm-hut')) return entry('sm-tent', e.occupancy, e.weight);
+    return { ...e, glyph: resolveGlyphFor(biome, e.glyph) };
+  });
   return {
     entries: resolved.filter((e) => hasGlyph(e.glyph)),
     dropped: resolved.filter((e) => !hasGlyph(e.glyph)).map((e) => e.glyph),

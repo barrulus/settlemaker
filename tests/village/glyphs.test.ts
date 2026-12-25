@@ -55,9 +55,11 @@ describe('rotation reads the manifest directly (shim retired)', () => {
     expect(rotationOf('sm-house')).toBe('free');
   });
 
-  it('reports a round hut as invariant because it genuinely cannot face a street', () => {
-    expect(SYMBOL_MANIFEST['sm-hut-round'].rotation).toBe('invariant');
-    expect(rotationOf('sm-hut-round')).toBe('invariant');
+  it('lets cottages and the tent entrance face the street', () => {
+    const homes = Object.keys(SYMBOL_MANIFEST).filter(id => id.startsWith('sm-hut') || id === 'sm-tent');
+    expect(homes).toContain('sm-tent');
+    for (const id of homes) expect(rotationOf(id), id).toBe('free');
+    expect(rotationOf('sm-kit-tower-drum')).toBe('invariant');
   });
 });
 

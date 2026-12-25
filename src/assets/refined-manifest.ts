@@ -157,30 +157,6 @@ export const REFINED_MANIFEST: Record<string, RefinedSymbolMeta> = {
       "poor"
     ]
   },
-  "sm-hut-round": {
-    "cls": "fixed",
-    "viewBox": [
-      0,
-      0,
-      64,
-      64
-    ],
-    "footprint": [
-      6.4,
-      6.4
-    ],
-    "anchor": [
-      32,
-      32
-    ],
-    "rotation": "invariant",
-    "zBand": "structure",
-    "minScale": 0.4,
-    "tags": [
-      "dwelling",
-      "poor"
-    ]
-  },
   "sm-inn": {
     "cls": "fixed",
     "viewBox": [

@@ -161,10 +161,10 @@ describe('seat', () => {
 
   describe('R12: rotation class governs bearingDeg', () => {
     it('invariant glyphs are never rotated, regardless of lot bearing', () => {
-      const roundHut: DeckEntry = {
-        glyph: 'sm-hut-round', occupancy: 3, weight: 1, sizeFactor: 1, minFrontage: 6,
+      const tower: DeckEntry = {
+        glyph: 'sm-kit-tower-drum', occupancy: 0, weight: 1, sizeFactor: 1, minFrontage: 6,
       };
-      const b = seat(roundHut, lot(12, 0, 0, 137), new SeededRandom(1));
+      const b = seat(tower, lot(12, 0, 0, 137), new SeededRandom(1));
       expect(b.bearingDeg).toBe(0);
     });
 

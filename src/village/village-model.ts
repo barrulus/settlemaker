@@ -76,7 +76,7 @@ export function generateVillage(
 
   // One dwelling family per village: the deck is built per (biome,
   // population, seed), drawing the village's single dwelling glyph here.
-  const { entries: deck, dropped } = buildDeck(site.biome, site.population, rng);
+  const { entries: deck, dropped } = buildDeck(site.biome, site.population, rng, site.group);
   if (planning?.occupancy !== undefined) for (const entry of deck) {
     if (entry.occupancy > 0 && !entry.cap) entry.occupancy = planning.occupancy;
   }

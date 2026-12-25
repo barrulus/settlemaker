@@ -367,7 +367,7 @@ export function acceptSlot(
 // `pickSettlementGlyph`'s house-family branch (see below). Nothing else
 // in the codebase imported either (verified by search before removal).
 
-const HUTS = ['sm-hut-mud', 'sm-hut-round', 'sm-hut-straw'] as const;
+const HUTS = ['sm-hut-mud', 'sm-hut-straw'] as const;
 
 export function houseFootprint(id: string): { width: number; depth: number } {
   const fp = SYMBOL_MANIFEST[id].footprint ?? [4.5, 4.5];
@@ -465,7 +465,7 @@ export function settlementDwellingFamily(population: number): DwellingFamily {
 /**
  * The settlement's ONE variant draw within its family — exactly one rng
  * call regardless of family, so the draw-count contract is uniform at the
- * call site in `stampVillageRows` too. Hut family: one of the three hut
+ * call site in `stampVillageRows` too. Hut family: one of the two hut
  * glyphs for the WHOLE settlement. House family: roof bias (thatch/tile)
  * picks sm-house vs sm-house-tiled for the WHOLE settlement — the same
  * 50/50 semantics `drawRoofBias` used to provide, folded in here so the
@@ -475,7 +475,7 @@ export function settlementDwellingFamily(population: number): DwellingFamily {
 export function pickSettlementGlyph(family: DwellingFamily, rng: SeededRandom): string {
   if (family === 'hut') {
     const r = rng.float(); // exactly one draw
-    return HUTS[Math.min(2, Math.floor(r * 3))];
+    return HUTS[Math.floor(r * HUTS.length)];
   }
   const thatch = rng.bool(0.5); // exactly one draw
   return thatch ? 'sm-house' : 'sm-house-tiled';

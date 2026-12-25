@@ -138,7 +138,7 @@
         32,
         32
       ],
-      "rotation": "invariant",
+      "rotation": "free",
       "zBand": "structure",
       "tags": [
         "dwelling",
@@ -162,7 +162,7 @@
         32,
         32
       ],
-      "rotation": "invariant",
+      "rotation": "free",
       "zBand": "structure",
       "tags": [
         "dwelling",
@@ -170,7 +170,7 @@
       ],
       "minScale": 0.4
     },
-    "sm-hut-round": {
+    "sm-tent": {
       "cls": "fixed",
       "viewBox": [
         0,
@@ -186,11 +186,11 @@
         32,
         32
       ],
-      "rotation": "invariant",
+      "rotation": "free",
       "zBand": "structure",
       "tags": [
         "dwelling",
-        "poor"
+        "caravanserai"
       ],
       "minScale": 0.4
     },
@@ -511,7 +511,7 @@
         32,
         32
       ],
-      "rotation": "snap-cardinal",
+      "rotation": "free",
       "zBand": "structure",
       "tags": [
         "dwelling",
@@ -592,7 +592,7 @@
         32,
         32
       ],
-      "rotation": "invariant",
+      "rotation": "free",
       "zBand": "structure",
       "tags": [
         "dwelling",
@@ -673,7 +673,7 @@
         32,
         32
       ],
-      "rotation": "invariant",
+      "rotation": "free",
       "zBand": "structure",
       "tags": [
         "dwelling",
