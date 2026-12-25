@@ -27,6 +27,7 @@ export function planStreetSettlement(input: AzgaarBurgInput, options: StreetOpti
     seed,
     name: input.name,
     population: site.population,
+    group: site.group,
     biome: input.biome ?? site.biome,
     surveyRadiusM: site.surveyRadiusM,
     farmland,

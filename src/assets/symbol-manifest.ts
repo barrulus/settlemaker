@@ -478,30 +478,6 @@ export const SYMBOL_MANIFEST: Record<string, SymbolMeta> = {
       "vernacular"
     ]
   },
-  "sm-hut-round": {
-    "cls": "fixed",
-    "viewBox": [
-      0,
-      0,
-      64,
-      64
-    ],
-    "footprint": [
-      4.5,
-      4.5
-    ],
-    "anchor": [
-      32,
-      32
-    ],
-    "rotation": "invariant",
-    "zBand": "structure",
-    "minScale": 0.35,
-    "tags": [
-      "residential",
-      "vernacular"
-    ]
-  },
   "sm-hut-straw": {
     "cls": "fixed",
     "viewBox": [

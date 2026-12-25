@@ -7,7 +7,6 @@ export const REFINED_INK: Record<string, { bounds: [number, number, number, numb
   'sm-longhouse': { bounds: [5.625, 19.125, 59.375, 47.375], area: 1314.29 },
   'sm-hut-straw': { bounds: [10.125, 9, 54.125, 55.875], area: 1436.40 },
   'sm-hut-mud': { bounds: [10.125, 9.75, 53.625, 56.25], area: 1386.70 },
-  'sm-hut-round': { bounds: [10.125, 10, 54, 55.25], area: 1415.66 },
   'sm-inn': { bounds: [5.75, 8, 57.875, 54], area: 2231.77 },
   'sm-cathedral': { bounds: [3, 10, 62.25, 55.75], area: 1708.27 },
   'sm-chapel': { bounds: [16.125, 5.375, 47.75, 57], area: 1329.84 },

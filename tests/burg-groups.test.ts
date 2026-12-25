@@ -30,6 +30,7 @@ describe('special burgs', () => {
     const plan = planStreetSettlement({ ...packed.burg, rivers: [{
       widthM: 10, meander: false, centreline: [{ x: 85, y: -1300 }, { x: 40, y: 1300 }],
     }] }, { seed: packed.seedOverride });
+    expect(plan.group).toBe(group);
     expect(plan.unassigned).toBe(0);
     const landmarks = plan.landmarks.filter(l => l.primary);
     expect(landmarks).toHaveLength(1);
@@ -50,6 +51,9 @@ describe('special burgs', () => {
 
   it.each(SPECIAL_BURG_GROUPS)('links the %s artwork to the same footprint in SVG and GeoJSON', group => {
     const { model, svg, geojson } = planSettlement({ ...burg(group), roadBearings: [] }, { seed: 3, farmland: false });
+    const dwellings = model.scene.layers.symbols.filter(s => s.id.startsWith('sm-hut') || s.id === 'sm-tent');
+    expect(dwellings.length).toBeGreaterThan(0);
+    expect(dwellings.every(s => s.id === (group === 'caravanserai' ? 'sm-tent' : 'sm-hut--desert'))).toBe(true);
     const glyph = symbols[group] + '--desert';
     const main = model.scene.layers.symbols.find(s => s.id === glyph)!;
     expect(svg).toContain(`href="#glyph-${glyph}`);

@@ -27,20 +27,6 @@ export function nominalFootprint(glyph: string): [number, number] {
   return fp ? [fp[0], fp[1]] : [...FALLBACK_FOOTPRINT];
 }
 
-/**
- * RETIRED SHIM (deleted 2026-08-21): while this module read the batch001
- * manifest, every id there — including every dwelling — claimed rotation
- * "invariant", so rotationOf() overrode it to "free" for dwelling glyphs
- * (house/longhouse/inn) to let them face their lane. The manifest now
- * loaded is the refined generation: it carries real per-id rotation values
- * (`sm-house` is genuinely "free", `sm-hut-round` is genuinely "invariant"
- * because a round hut has no front to turn), and 47 of its ids are
- * biome-suffixed, so the override's own gate condition
- * (`MANIFEST_HAS_BIOME_VARIANTS`) would already have disabled it on every
- * call. Deleted rather than left disabled: this module is now hard-wired
- * to the refined manifest, so the batch001 case the shim existed for can
- * no longer occur here.
- */
 export function rotationOf(glyph: string): 'invariant' | 'free' | 'locked' | 'snap-cardinal' {
   return SYMBOL_MANIFEST[glyph]?.rotation ?? 'free';
 }

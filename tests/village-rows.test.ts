@@ -196,8 +196,8 @@ import {
 import { rowHousing } from '../src/generator/generation-params.js';
 import { buildingBudget } from '../src/generator/model.js';
 
-const RESIDENTIAL = ['sm-house', 'sm-house-tiled', 'sm-house-large-tiled', 'sm-hut-mud', 'sm-hut-round', 'sm-hut-straw', 'sm-longhouse'];
-const HUT_IDS = ['sm-hut-mud', 'sm-hut-round', 'sm-hut-straw'];
+const RESIDENTIAL = ['sm-house', 'sm-house-tiled', 'sm-house-large-tiled', 'sm-hut-mud', 'sm-hut-straw', 'sm-longhouse'];
+const HUT_IDS = ['sm-hut-mud', 'sm-hut-straw'];
 // Gate-tune round 7 (2026-08-14): glyph footprint widths, for the
 // chain-contiguity test's per-glyph tight-touching bound (mirrors
 // houseFootprint's manifest values — hardcoded, independent of the
@@ -205,7 +205,7 @@ const HUT_IDS = ['sm-hut-mud', 'sm-hut-round', 'sm-hut-straw'];
 // the overlap test's SAT check).
 const HOUSE_WIDTH: Record<string, number> = {
   'sm-house': 6, 'sm-house-tiled': 6, 'sm-house-large-tiled': 8,
-  'sm-hut-mud': 4.5, 'sm-hut-round': 4.5, 'sm-hut-straw': 4.5, 'sm-longhouse': 10,
+  'sm-hut-mud': 4.5, 'sm-hut-straw': 4.5, 'sm-longhouse': 10,
 };
 
 describe('stampVillageRows integration', () => {
@@ -306,7 +306,7 @@ describe('settlementDwellingFamily (gate-tune round 6b)', () => {
 });
 
 describe('pickSettlementGlyph (gate-tune round 6, CORRECTION 1)', () => {
-  it('hut family: one of the three hut glyphs, exactly one draw', () => {
+  it('hut family: one of the two hut glyphs, exactly one draw', () => {
     const rng = new SeededRandom(1);
     let draws = 0;
     const counting = { float: () => { draws++; return rng.float(); }, bool: (p: number) => { draws++; return rng.bool(p); } } as unknown as SeededRandom;
@@ -324,18 +324,18 @@ describe('pickSettlementGlyph (gate-tune round 6, CORRECTION 1)', () => {
     expect(draws).toBe(1);
   });
 
-  it('all three hut variants and both house variants are reachable (not degenerate)', () => {
+  it('both hut variants and both house variants are reachable (not degenerate)', () => {
     // Draws from ONE continuously-advancing rng stream, not many freshly
     // re-seeded instances — fresh `new SeededRandom(n)` for small
     // consecutive integer n produced a correlated first draw (all landing
-    // in the same HUTS third), which isn't a property of pickSettlementGlyph
+    // in the same half), which isn't a property of pickSettlementGlyph
     // itself; a long draw sequence from a single stream is the honest way
     // to sample its output distribution.
     const rng = new SeededRandom(1);
     const huts = new Set<string>(), houses = new Set<string>();
     for (let i = 0; i < 300; i++) huts.add(pickSettlementGlyph('hut', rng));
     for (let i = 0; i < 300; i++) houses.add(pickSettlementGlyph('house', rng));
-    expect(huts.size).toBe(3);
+    expect(huts).toEqual(new Set(HUT_IDS));
     expect(houses.size).toBe(2);
   });
 
@@ -378,7 +378,7 @@ describe('pickStampGlyph (gate-tune round 6, CORRECTION 1)', () => {
       // the settlement is hut-family — accent is a HOUSE-family-only,
       // same-family size variation (CORRECTION 1).
       expect(pickStampGlyph(WardType.Merchant, 'hut', 'sm-hut-mud', rng)).toBe('sm-hut-mud');
-      expect(pickStampGlyph(WardType.Patriciate, 'hut', 'sm-hut-round', rng)).toBe('sm-hut-round');
+      expect(pickStampGlyph(WardType.Patriciate, 'hut', 'sm-hut-straw', rng)).toBe('sm-hut-straw');
     }
   });
 

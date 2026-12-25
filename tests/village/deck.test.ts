@@ -61,6 +61,17 @@ describe('household size (gate 5.3)', () => {
 });
 
 describe('deck contents', () => {
+  it.each(['temperate', 'coastal', 'tropical', 'desert', 'tundra'])('reserves tents for small caravanserais in %s', biome => {
+    for (const group of [undefined, 'fort', 'monastery', 'trading_post', 'caravanserai'] as const) {
+      const { entries, dropped } = buildDeck(biome, 95, new SeededRandom(7), group);
+      expect(dropped).toEqual([]);
+      expect(entries).toHaveLength(1);
+      expect(entries[0].occupancy).toBe(5);
+      if (group === 'caravanserai') expect(entries[0].glyph).toBe('sm-tent');
+      else expect(entries[0].glyph).toMatch(biome === 'temperate' ? /^sm-hut-(straw|mud)$/ : new RegExp('^sm-hut--' + biome + '$'));
+    }
+  });
+
   it('draws exactly ONE ordinary dwelling glyph per village', () => {
     // The village-rows rule: a settlement never mixes dwelling types. The
     // only uncapped entries are the single family dwelling and (above the

@@ -9,7 +9,7 @@ import { flattenRoofSections } from './roof-sections.mjs';
 /** Rural building drawings: detached roofs, porches, local materials. */
 export const villageBiomes = {
   temperate:{roof:'#b49b72',light:'#dac59d',wall:'#ded4be',accent:'#a5786e',wood:'#95816b',ground:'#a3c98d',description:'Thatch, warm plaster, timber porches and occasional tile or slate'},
-  desert:{roof:'#c4ac89',light:'#e5d1ad',wall:'#ecddc1',accent:'#739b99',wood:'#ac916f',ground:'#d9c48f',description:'Earthen roof terraces, rounded adobe huts, shade porches and pale plaster'},
+  desert:{roof:'#c4ac89',light:'#e5d1ad',wall:'#ecddc1',accent:'#739b99',wood:'#ac916f',ground:'#d9c48f',description:'Earthen roof terraces, adobe cottages, shade porches and pale plaster'},
   tundra:{roof:'#85878c',light:'#adb3b8',wall:'#c6c6bd',accent:'#8c7775',wood:'#968879',ground:'#e6ecef',description:'Compact timber buildings, covered entries, steep roofs and settled roof snow'},
   tropical:{roof:'#ad9971',light:'#d1c193',wall:'#c9b58e',accent:'#769788',wood:'#8e7a5f',ground:'#6d9e5c',description:'Palm-thatch hips, raised timber floors, broad eaves and open verandas'},
   coastal:{roof:'#899b98',light:'#b2bdb5',wall:'#dedbca',accent:'#8b90a4',wood:'#9a9181',ground:'#cfd6b0',description:'Weathered shingles, pale walls, thatched huts and sheltered seaward roofs'},
@@ -77,37 +77,58 @@ export function drawVillage(id, variant = 0) {
       rect(X,Y,4.5,5.5,t('wall'),.8);rect(X+.7,Y+.8,3.1,1.4,voidFill,.45);
     }
   }
-  function hut(kind='thatch',round=false) {
-    const cx=32,cy=31;
-    rect(28,46,8,7,t('wood'),1,true);
-    const d='M50.4,30.5C51.1,41.5 43.8,49.3 32.2,49.7C20.5,49.4 12.3,42 13.2,31.3C12.8,20.8 21.2,12.4 32.3,12.4C43,12.1 50.1,20.8 50.4,30.5Z';
-    const hutRoof=kind==='mud'?material('mud','#c3a080'):round?material('reed','#a99c83'):biome==='coastal'?material('coastal-thatch','#b8ab8b'):t('roof');
-    const hutLight=kind==='mud'?material('mud-light','#ddbc98'):round?material('reed-light','#c9bea4'):biome==='coastal'?material('coastal-thatch-light','#d4c7a6'):t('light');
-    shape(d,biome==='desert'?t('wall'):hutRoof,2);
-    // Paired cone facets share the same sun as pitched roofs, even when a
-    // hut turns. Small broken fibres replace long, ruler-straight spokes.
-    const mud=biome==='desert'||kind==='mud';
-    const dark=biome==='tundra'?material('tundra-snow-shade','#d6e1e6'):hutRoof;
-    const bright=biome==='tundra'?snow:hutLight;
-    const sector=angle=>{
-      const a=(angle-22.5)*Math.PI/180,b=(angle+22.5)*Math.PI/180,R=17.3;
-      return `M${cx},${cy}L${n(cx+R*Math.cos(a))},${n(cy+R*Math.sin(a))}A${R},${R} 0 0 1 ${n(cx+R*Math.cos(b))},${n(cy+R*Math.sin(b))}Z`;
-    };
-    for(let angle=0;angle<180;angle+=45)body+=`<g data-roof-axis="${angle}">${path(sector(angle+180),bright,0,'data-roof-face="negative"')}${path(sector(angle),dark,0,'data-roof-face="positive"')}</g>`;
-    if(mud) {
-      line('M18,37Q23,40 27,40M35,41Q42,40 46,36',.45,.35);
-      circle(33,27,2.4,t('accent'),.65);
-    } else {
-      for(let i=0;i<48;i++)for(let ring=0;ring<3;ring++) {
-        if((i+ring)%5===0)continue;
-        const a=i*Math.PI/24+ring*.07,inner=5+ring*4+Math.sin(i*1.7)*.6,outer=inner+2.7;
-        line(`M${n(cx+Math.cos(a)*inner)},${n(cy+Math.sin(a)*inner)}Q${n(cx+Math.cos(a+.015)*(inner+1.4))},${n(cy+Math.sin(a+.015)*(inner+1.4))} ${n(cx+Math.cos(a)*outer)},${n(cy+Math.sin(a)*outer)}`,.45,.38);
-      }
-      if(round)circle(32,31,10.5,'none',.4);
-      circle(32,30,3.3,t('wood'),.7);circle(32,30,1.3,voidFill,.4);
+  function hut() {
+    // A single room with a street-facing stoop. Keep the long ridge running
+    // from the door to the back wall, even on a near-square plot.
+    if(base==='sm-hut-mud') {
+      const clay=material('mud','#c3a080'),lime=material('mud-light','#ddbc98');
+      rect(14,12,36,37,clay,1.8,true);
+      rect(16,14,32,31,lime,1);
+      rect(19,17,26,25,clay,.75);
+      for(const x of [20,25,39,44])rect(x,44,1.7,4,t('wood'),.65);
+      rect(28,45,8,8,t('wood'),1,true);
+      rect(30,47,4,4,voidFill,.7);
+      rect(25,40,14,7,t('accent'),1,true);
+      line('M28,40v7M32,40v7M36,40v7',.55,.7);
+      rect(37,20,6,7,lime,.9);
+      rect(38,21,4,4,voidFill,.55);
+      line('M21,25h4m3,4h6m-12,8h5m12,-3h4',.55,.55);
+      return;
     }
-    roof(27.5,45,9,6,{kind,porch:true});
-    rect(30.5,51,3,1.7,voidFill,.45);
+    house(14,11,36,37,{kind:biome==='coastal'?'thatch':'local'});
+    if(biome==='desert') {
+      rect(28,47,8,4,t('accent'),.7);
+      line('M30,47v4m4,-4v4',.55);
+    }
+  }
+
+  function tent() {
+    // Six staked corners, canvas stretched over a ridge pole and an open fly.
+    const cloth=material('reed-light','#c9bea4'),shade=material('reed','#a99c83');
+    const hem=tile, stripe=t('wall');
+    const rim=[[22,15],[42,15],[51,31],[42,47],[22,47],[13,31]];
+    const pegs=[[19,10],[45,10],[55,31],[45,52],[19,52],[9,31]];
+    for(const [i,[x,y]] of pegs.entries()) {
+      line('M'+rim[i].join(',')+'L'+x+','+y,1.3);
+      rect(x-.8,y-.8,1.6,1.6,t('wood'),.55,true);
+    }
+    shape(poly(rim),shade,2.2);
+    const left=[27,30],right=[37,30];
+    const faces=[
+      [rim[0],rim[1],right,left], [rim[1],rim[2],right], [rim[2],rim[3],right],
+      [rim[3],rim[4],left,right], [rim[4],rim[5],left], [rim[5],rim[0],left],
+    ];
+    for(const [i,axis] of [90,150,30].entries()) {
+      const lit=i===2?i+3:i, dark=i===2?i:i+3;
+      body+='<g data-roof-axis="'+axis+'">'+path(poly(faces[lit]),stripe,.9,'data-roof-face="negative"')
+        +path(poly(faces[dark]),cloth,.9,'data-roof-face="positive"')+'</g>';
+    }
+    body+=path('M22,15H42L51,31L42,47H22L13,31ZM23,17L15.4,31L23,45H41L48.6,31L41,17Z',hem,.4,'fill-rule="evenodd"');
+    line('M29,30L26,15M35,30L38,15M27,30L18,23M37,30L46,23M27,30L18,39M37,30L46,39',.8,.68);
+    rect(26,29,12,2,t('wood'),.75);
+    shape('M26,47L32,33L38,47V51H26Z',voidFill,.9);
+    body+=path('M32,32L23,47L27,49ZM32,32L41,47L37,49Z',hem,1);
+    line('M28,50H36M28,48H36',.6,.85);
   }
   function belfry(x,y,s=10) {
     rect(x,y,s,s,t('wall'),1.2,true);
@@ -187,7 +208,8 @@ export function drawVillage(id, variant = 0) {
   else if(base==='sm-house-large-tiled')cottage(8,13,48,33,'slate');
   else if(base==='sm-longhouse')cottage(6,20,52,23);
   else if(base==='sm-boathouse')cottage(7,20,50,22,'local',true);
-  else if(base.startsWith('sm-hut'))hut(base==='sm-hut-mud'?'mud':'thatch',base==='sm-hut-round');
+  else if(base==='sm-tent')tent();
+  else if(base.startsWith('sm-hut'))hut();
   else if(base==='sm-inn') {
     // A rural lodging house with an open stable yard, not an urban perimeter block.
     house(7,11,50,24,{kind:biome==='temperate'?'tile':'local',entry:false});

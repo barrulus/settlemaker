@@ -64,10 +64,9 @@ export function sizeFor(
  * governs only the REPORTED bearingDeg used to orient the glyph on render —
  * the geometric seating offset below always uses the lot's true bearing,
  * because the building still physically sits at the front of ITS lot even
- * when the glyph drawn there is not rotated to match (a round hut has no
- * front to turn).
+ * when the glyph drawn there is not rotated to match.
  *
- * - 'invariant': never rotated — round huts would visibly wobble otherwise.
+ * - 'invariant': never rotated.
  * - 'snap-cardinal': axis-locked interior linework shears off-axis, so snap
  *   the lot's bearing to the nearest 90 degrees.
  * - 'free' / 'locked': the normal case — face the lane, exactly as seated.
@@ -92,8 +91,7 @@ export function renderBearingFor(
   if (rotation === 'snap-cardinal') return wrapDeg(Math.round((lotBearingDeg + 180) / 90) * 90);
   // Gate 5.3's organic seating applies ONLY to genuinely free rotation.
   // `locked` means the artwork's orientation is not ours to vary, and
-  // `invariant`/`snap-cardinal` were already exempt above -- so a round hut
-  // or a cardinal-snapped landmark is untouched by any of this.
+  // `invariant`/`snap-cardinal` were already exempt above.
   if (rotation !== 'free') return wrapDeg(lotBearingDeg + 180);
   return wrapDeg(lotBearingDeg + 180 + (gableOn ? 90 : 0) + jitterDeg);
 }

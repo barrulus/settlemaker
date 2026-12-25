@@ -49,9 +49,11 @@ add('sm-longhouse', 'Sawtooth factory', roof(8,22,48,20,'copper')
   + door(27,42,10), boxSil(7,21,50,25));
 add('sm-hut-straw', 'Prefab cabin', roof(14,15,36,35) + glass(19,20,17,12)
   + fan(43,24,3) + pipe('M21 40H41V35') + door(28,50), boxSil(13,14,38,39));
-add('sm-hut-round', 'Pressure dome home', circle(32,32,20,'copper',1.8)
-  + circle(32,32,16,'light',.8) + path('M17 26Q32 18 47 26M17 38Q32 46 47 38','none',.8)
-  + glass(24,25,16,14) + door(28,51), diskSil(32,32,21)+boxSil(27,49,10,5));
+add('sm-tent', 'Field shelter', path('M22 14H42L52 31L42 48H22L12 31Z','copper',1.6)
+  + path('M22 14H42L37 30H27ZM12 31L27 30L22 48ZM52 31L37 30L42 48Z','light',.9)
+  + path('M27 30L22 14M37 30L42 14M27 30L22 48M37 30L42 48','none',.85)
+  + rect(26,28,12,4,'brass') + door(28,47),
+  '<path d="M22 13H42L53 31L42 49H37V53H27V49H22L11 31Z" fill="currentColor"/>');
 add('sm-hut-mud', 'Service pod', roof(15,14,34,37,'copper') + circle(32,29,10,'light')
   + fan(32,29,7) + rect(22,43,20,4,'dark',0,.8) + door(28,51), boxSil(14,13,36,41));
 add('sm-inn', 'Transit hotel', path('M10 12H54V52H40V30H24V52H10Z','light',1.8)
@@ -170,7 +172,7 @@ const cityFamilies = {
   'castle-keep': 'sm-kit-keep', 'castle-hall': 'sm-longhouse',
   'castle-barracks': 'sm-longhouse', 'castle-chapel': 'sm-chapel',
   'palace-hall': 'sm-house-large-tiled', 'palace-wing': 'sm-longhouse',
-  'palace-gallery': 'sm-longhouse', 'palace-pavilion': 'sm-hut-round',
+  'palace-gallery': 'sm-longhouse', 'palace-pavilion': 'sm-house-tiled',
   'palace-gatehouse': 'sm-kit-gate', 'palace-chapel': 'sm-chapel',
 };
 for (const [id,meta] of Object.entries(manifest)) {
