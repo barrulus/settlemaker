@@ -1,3 +1,4 @@
+import { compoundGlyph } from '../../input/burg-group.js';
 import { assertWaterQuery } from '../water-boundary.js';
 import { frontageOffsetM } from '../cross-section.js';
 import { intrudesOnLane, renderBearingFor } from '../dwellings.js';
@@ -21,7 +22,7 @@ import { lotObb, obbOverlap, type Obb } from '../parcels/overlap.js';
 import { offsetPolyline } from '../parcels/strip.js';
 import type { Green, Lane, Lot, Site } from '../types.js';
 
-export type LandmarkKind = 'faith' | 'inn' | 'manor';
+export type LandmarkKind = keyof typeof LANDMARK_BAND;
 
 export interface Landmark {
   /** The reserved ground -- fronts a lane exactly like an ordinary lot,
@@ -38,7 +39,8 @@ export interface Landmark {
  * bearing jitter must not invalidate the site after its safety checks. */
 export function seatLandmark(landmark: Landmark): Building {
   const { lot, glyph, occupancy } = landmark;
-  const footprint = nominalFootprint(glyph), inward = bearingVector(lot.bearingDeg + 180);
+  const footprint: [number, number] = [lot.frontageM, lot.depthM];
+  const inward = bearingVector(lot.bearingDeg + 180);
   const offset = inkExtent(glyph, footprint).depth / 2 + 0.5;
   return {
     id: buildingId(lot.id), lotId: lot.id, glyph, footprint, occupancy,
@@ -77,6 +79,14 @@ function faithSpecFor(site: Site): LandmarkSpec {
  * village landmark policy excludes cathedrals even when a large village is explicitly selected).
  */
 function specsFor(site: Site): LandmarkSpec[] {
+  if (site.group) {
+    const occupancy = { fort: 36, monastery: 24, caravanserai: 16, trading_post: 6 }[site.group];
+    const main: LandmarkSpec = { kind: 'compound', glyph: resolveGlyphFor(site.biome, compoundGlyph(site.group)), minPop: 1, occupancy };
+    const supporting: LandmarkSpec[] = [];
+    if (site.flags.temple && site.group !== 'monastery') supporting.push(faithSpecFor(site));
+    if (site.group === 'trading_post') supporting.push({ kind: 'inn', glyph: resolveGlyphFor(site.biome, 'sm-inn'), minPop: 120, occupancy: 6 });
+    return [main, ...supporting];
+  }
   return [
     faithSpecFor(site),
     { kind: 'inn', glyph: resolveGlyphFor(site.biome, 'sm-inn'), minPop: 180, occupancy: 6 },
@@ -185,9 +195,11 @@ function claimId(kind: LandmarkKind, laneId: string, side: 1 | -1, ordinal: numb
  * enumeration is deterministic; lane IDs break ties, never decide priority. */
 function siteOne(
   spec: LandmarkSpec, lanesSorted: Lane[], green: Green, site: Site, builtRadiusM: number,
-  placed: Obb[],
+  placed: Obb[], scale = 1,
 ): Lot | null {
-  const [frontageM, depthM] = nominalFootprint(spec.glyph);
+  const [frontageM, depthM] = nominalFootprint(spec.glyph).map(m => m * scale);
+  const compound = spec.kind === 'compound';
+  const step = compound ? 3 : LANDMARK_SITE_STEP_M;
   const [lo, hi] = LANDMARK_BAND[spec.kind];
   const bandLoM = lo * builtRadiusM;
   const bandHiM = hi * builtRadiusM;
@@ -202,7 +214,7 @@ function siteOne(
       const edgeTotal = edgeAcc[edgeAcc.length - 1];
 
       let ordinal = 0;
-      for (let s = LANDMARK_SITE_STEP_M; s <= edgeTotal; s += LANDMARK_SITE_STEP_M, ordinal++) {
+      for (let s = step; s <= edgeTotal; s += step, ordinal++) {
         const { p, dirDeg } = sampleAt(edge, edgeAcc, s);
         const d = dist(p, green.centre);
         if (d < bandLoM || d > bandHiM) continue;
@@ -227,7 +239,8 @@ function siteOne(
         if (overlapsOtherLane(obb, lanesSorted, lane.id)) continue;
 
         const regional = isTrunk(lane.id);
-        const score = spec.kind === 'faith' ? dist(obb.center, green.centre)
+        const score = compound ? compoundScore(site, lane, d, builtRadiusM)
+          : spec.kind === 'faith' ? dist(obb.center, green.centre)
           : spec.kind === 'inn'
             ? (regional ? 0 : builtRadiusM * 4) + classRank(lane.type) * 2
             + Math.min(d * 0.6, Math.abs(d - builtRadiusM * 0.75))
@@ -238,7 +251,33 @@ function siteOne(
       }
     }
   }
-  return best?.lot ?? null;
+  if (best) return best.lot;
+  if (!compound) return null;
+
+  // A roadless burg can still face the green. Keep the approach radial and
+  // check the same reserved rectangle against shorelines and existing lanes.
+  const radius = Math.max(greenDrawnRadius(green), green.diameter / 2) + 1;
+  for (let n = 0; n < 36; n++) {
+    const angle = green.bearingDeg + n * 10;
+    const front = green.centre.add(bearingVector(angle).scale(radius));
+    const lot: Lot = { id: claimId('compound', 'green', 1, n), laneId: 'green', side: 1,
+      bearingDeg: (angle + 180) % 360, front, frontageM, depthM, score: 0 };
+    const obb = lotObb(lot);
+    if (overlapsWater(obb, site.water) || overlapsOtherLane(obb, lanesSorted, 'green')) continue;
+    if (!intrudesOnLane(seatLandmark({ ...spec, lot }), lanesSorted)) return lot;
+  }
+  return null;
+}
+
+function compoundScore(site: Site, lane: Lane, distance: number, radius: number): number {
+  const rank = classRank(lane.type);
+  const approach = isTrunk(lane.id) ? 0 : radius;
+  switch (site.group) {
+    case 'caravanserai': return approach + rank * 10 + Math.abs(distance - radius * .68);
+    case 'trading_post': return approach + rank * 4 + distance;
+    case 'monastery': return Math.abs(distance - radius * .55) - rank * 3;
+    default: return distance;
+  }
 }
 
 /** True for a landmark's own lot id (`landmark:<kind>:<laneId>:<R|L><n>`) --
@@ -293,7 +332,15 @@ export function siteLandmarks(
       );
       continue;
     }
-    const lot = siteOne(spec, lanesSorted, green, site, builtRadiusM, placed);
+    let lot: Lot | null = null;
+    let occupancy = spec.occupancy;
+    for (const scale of spec.kind === 'compound' ? [1, .8, .6] : [1]) {
+      lot = siteOne(spec, lanesSorted, green, site, builtRadiusM, placed, scale);
+      if (lot) {
+        occupancy = Math.round(spec.occupancy * scale * scale);
+        break;
+      }
+    }
     if (!lot) {
       diagnostics.push(
         `landmark ${spec.kind}: no site cleared band [${LANDMARK_BAND[spec.kind].join(', ')}]`
@@ -302,7 +349,7 @@ export function siteLandmarks(
       continue;
     }
     placed.push(lotObb(lot));
-    landmarks.push({ lot, glyph: spec.glyph, occupancy: spec.occupancy, kind: spec.kind });
+    landmarks.push({ lot, glyph: spec.glyph, occupancy, kind: spec.kind });
   }
 
   return { landmarks, diagnostics };

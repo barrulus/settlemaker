@@ -10,8 +10,7 @@ or later. Hosts still running 3.0.1 or older do not implement these additions.
 
 Use the [library API](api.md) when your application generates maps itself. Use a
 URL adapter when a host such as Azgaar's Fantasy Map Generator embeds a separately
-deployed renderer. There is no HTTP JSON generation endpoint or iframe result
-message protocol in this contract.
+deployed renderer. The optional Atlas exchange below requires a viewer with SVG export support.
 
 ## Endpoints and responsibility
 
@@ -192,6 +191,7 @@ https://settlemaker.com/fmg?name=Ashford&pop=300&seed=2&biome=temperate&plaza=1&
 
 | Parameter | Parsed meaning |
 | --- | --- |
+| `group` | Optional [burg group](api.md#special-burgs), equivalent to `burg.group` in the packed input. |
 | `name` | Name; default derived from seed/population if omitted. |
 | `pop` | Finite population; defaults to 300. |
 | `engine` | `auto` (default), `village` or `city`; saved as `burg.engine` in compressed inputs. Invalid values throw an `engine` error. |
@@ -289,3 +289,22 @@ can occur without a URL or GeoJSON version bump, so save the package/build versi
 with any cached preview or generated IDs.
 
 [Current generated fixtures and preview links](gallery.md) · [Input API](api.md)
+
+## Atlas SVG exchange
+
+On deployments supporting this exchange, keep the existing link and set
+`atlas=1` in its query, for example `/fmg?atlas=1#i=…`. Pass the full URL to
+a new iframe with a layout size. The survey lives in the fragment and never
+reaches the HTTP server. An HTTP fetch of this URL returns viewer HTML.
+
+1. Install a message listener, then navigate the frame. On load, send
+   `frame.contentWindow.postMessage({ type: 'settlemaker:export-svg' }, url.origin)`.
+2. Accept a reply only from that frame and the expected origin. The viewer
+   replies once with `{ type: 'settlemaker:svg', image }` after the plan and
+   artwork are ready. The image is an `image/svg+xml` Blob or null on failure.
+3. Decode a temporary object URL in an image, draw it at the desired resolution,
+   then revoke the URL. Clean up the listener and frame on success, failure
+   or timeout. FMG uses a 20 second timeout and embeds a 1,600 px wide JPEG.
+
+Ordinary previews stay interactive. This exchange uses browser messages and
+requires no cross-origin HTTP read permission.

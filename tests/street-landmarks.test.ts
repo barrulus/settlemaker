@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Point } from '../src/types/point.js';
+import { SPECIAL_BURG_GROUPS } from '../src/input/burg-group.js';
 import type { Site } from '../src/village/types.js';
 import { pointInPolygon } from '../src/geom/point-in-polygon.js';
 import { nearestOnSegment, overlapsWater } from '../src/generator/city-frontage.js';
@@ -104,6 +105,28 @@ describe('landmarks on occupied streets', () => {
     expect(plan.capacity).toBeGreaterThanOrEqual(site.population);
     expect(plan.capacity).toBeLessThan(site.population + 8);
   });
+  it.each(SPECIAL_BURG_GROUPS)('keeps the %s clear of water and occupied lots across settlement sizes', group => {
+    for (const [seed, population] of [[239, 1], [17, 95], [71, 799], [13, 8500]]) {
+      const site = village(population);
+      site.group = group;
+      site.flags.walls = population > 1000;
+      if (population === 1) site.routes = [];
+      const plan = planStreets(site, seed);
+      const primary = plan.landmarks.filter(l => l.primary);
+      expect(primary).toHaveLength(1);
+      expect(primary[0].kind).toBe(group);
+      const ring = outline(primary[0]);
+      expect(overlapsWater(new Polygon(ring), plan.water)).toBe(false);
+      expect(plan.unassigned).toBe(0);
+      for (const { lots } of plan.blocks) {
+        for (let i = 0; i < lots.length; i += 8) {
+          const lot = [0, 2, 4, 6].map(j => new Point(lots[i + j], lots[i + j + 1]));
+          if (!disjoint(ring, lot)) throw Error(`Overlapping home at population ${population}, seed ${seed}`);
+        }
+      }
+    }
+  });
+
   it('does not invent FMG features from population or capital status', () => {
     const site = village(42000);
     site.flags = {

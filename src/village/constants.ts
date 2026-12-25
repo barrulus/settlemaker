@@ -1464,7 +1464,8 @@ export const FRAME_PAD_M = 40;
  * out on a busier through road, the large house sits furthest out. Bands
  * deliberately overlap -- they are a preference, not a partition.
  */
-export const LANDMARK_BAND: Record<'faith' | 'inn' | 'manor', [number, number]> = {
+export const LANDMARK_BAND: Record<'faith' | 'inn' | 'manor' | 'compound', [number, number]> = {
+  compound: [0, 1.5],
   faith: [0, 0.8],
   inn: [0, 1.1],
   manor: [0.9, 2.0],

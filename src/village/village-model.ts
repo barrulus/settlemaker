@@ -156,7 +156,7 @@ export function generateVillage(
   // Reserve landmark frontage on the required network before housing growth.
   // Later streets must work around the inn and religious centre, not relocate
   // them to whichever residual lane happens to have room in that trial.
-  const reserved = siteLandmarks(site, green, lanes.filter(l => !isApron(l.id)), lotRadiusM, new SeededRandom(seed * 3571 + 90));
+  const reserved = siteLandmarks(site, green, site.group ? lanes : lanes.filter(l => !isApron(l.id)), lotRadiusM, new SeededRandom(seed * 3571 + 90));
   const reservedBuildings = reserved.landmarks.map(seatLandmark);
   diagnostics.push(...reserved.diagnostics);
   const placement = (trial: Lane[], collectTrace = false) => evaluatePlacement({

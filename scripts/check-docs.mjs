@@ -51,7 +51,7 @@ for (const page of pages) {
   }
 }
 assert.equal(SETTLEMAKER_VERSION, pkg.version);
-assert.equal(Object.keys(SKIN_SLOTS).length, 693);
+assert.equal(Object.keys(SKIN_SLOTS).length, 713);
 const gallery = JSON.parse(read('docs/examples/gallery/fixtures.json'));
 assert.equal(gallery.generatorVersion, pkg.version, 'Regenerate the gallery for this release');
 for (const fixture of gallery.fixtures) {

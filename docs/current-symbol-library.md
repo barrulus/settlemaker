@@ -1,12 +1,12 @@
 # Current symbol library
 
-SettleMaker 3.1 ships six default artwork collections containing **852 drawings**.
+Settlemaker ships six default artwork collections containing **872 drawings**.
 These are the current authoring and download sources, distinct from the runtime
 slots used by the generator and by portable skins.
 
 | Collection | Drawings | Contents | Manifest |
 | --- | ---: | --- | --- |
-| Village | 49 | Rural dwellings and village forms | [symbols.json](../symbols/village/symbols.json) |
+| Village | 69 | Rural dwellings, landmarks and special burg compounds | [symbols.json](../symbols/village/symbols.json) |
 | City | 170 | Urban buildings, religious forms and landmark kits | [symbols.json](../symbols/city/symbols.json) |
 | Infrastructure | 165 | Walls, gates, bridges, henges and supporting structures | [symbols.json](../symbols/infrastructure/symbols.json) |
 | Landscape | 372 | Flora, field textures and agricultural forms | [symbols.json](../symbols/landscape/symbols.json) |
@@ -24,7 +24,7 @@ places it or that a portable skin can add a new placement category.
 
 ## Runtime slots and portable skins
 
-The public `SKIN_SLOTS` catalogue contains **693 supported runtime slots**,
+The public `SKIN_SLOTS` catalogue contains **713 supported runtime slots**,
 including compatibility IDs. It provides each slot's view box, anchor, footprint,
 rotation, z-band and minimum scale. Use it as the exact contract when replacing
 engine artwork. For example, some native field slots use 32-unit art boxes even
@@ -50,8 +50,8 @@ shows actual public-API output rather than assembled catalogue illustrations.
 ## Copperline
 
 [Copperline](../symbols/copperline/README.md) is a separate, complete example skin.
-It maps 47 original drawings and shared variants across all 693 runtime slots,
-with industrial, steampunk and modern presets. It is not included in the 852
+It maps 51 original drawings and shared variants across all 713 runtime slots,
+with industrial, steampunk and modern presets. It is not included in the 872
 count for the six default collections.
 
 ## Source and licensing

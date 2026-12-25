@@ -1,11 +1,11 @@
 # Village building redraw
 
-49 new building and fortification drawings, each paired with a silhouette.
+69 building and fortification drawings, each paired with a silhouette.
 The library uses stable building IDs and the city kit’s pen style, with
 freestanding rural forms and materials.
 
 Scope is buildings only: houses, tiled homes, longhouses, huts, inns, chapels,
-the original cathedral and temple, boathouse, walls, gates, towers and keep.
+the original cathedral and temple, boathouse, walls, gates, towers and keep. The four special burg groups each have a dedicated compound in all five biomes.
 Flora, fields, greens, field boundaries, wells and the stone circle are not
 copied into this building library. The generator now uses these buildings with
 the separate landscape and infrastructure kits; see
@@ -20,12 +20,12 @@ show the current drawings at the same scale. `scenes.svg` shows the new building
 rural groups without adding any new flora or field artwork. PNG previews are
 provided for these sheets too.
 
-`symbols.svg` contains all 98 definitions. `individual/` holds the same 49
-drawings and 49 silhouettes as standalone SVGs. All are editable vector shapes,
+`symbols.svg` contains all 138 definitions. `individual/` holds the same 69
+drawings and 69 silhouettes as standalone SVGs. All are editable vector shapes,
 with no embedded raster images or external references.
 
 Regenerate with `node scripts/build-village-symbols.mjs`. Drawing functions and
-palettes live in `scripts/art/village-buildings.mjs`, and placement metadata in
+palettes live in `scripts/art/village-buildings.mjs` and `scripts/art/burg-groups.mjs`, and placement metadata in
 `scripts/art/village-footprints.json`; the builder creates the
 sprites, manifest, gallery and sheets. This document is maintained by hand.
 Refresh PNGs with `node scripts/render-symbol-previews.mjs` from the worktree.

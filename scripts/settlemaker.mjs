@@ -8,12 +8,12 @@ const { values } = parseArgs({ options: {
   population: { type:'string', default:'800' }, 'is-city': { type:'boolean', default:false },
   'core-population': { type:'string' }, walls: { type:'boolean', default:false },
   seed: { type:'string', default:'2' }, biome: { type:'string', default:'temperate' }, theme: { type:'string' },
-  name: { type:'string', default:'Settlement' }, out: { type:'string', default:'output/settlement' }, help: { type:'boolean' },
+  group: { type:'string' }, name: { type:'string', default:'Settlement' }, out: { type:'string', default:'output/settlement' }, help: { type:'boolean' },
 } });
 if (values.help) {
-  console.log('settlemaker --population 200000 --is-city --walls --core-population 10000 --out output/capital\n\nOmit --is-city for dispersed village development. Writes settlement.svg, settlement.geojson and residents.json into --out. All geometry uses local metres.');
+  console.log('settlemaker --population 200000 --is-city --walls --core-population 10000 --out output/capital\n\nUse --group fort, monastery, caravanserai or trading_post for a dedicated compound.\nOmit --is-city for dispersed village development. Writes settlement.svg, settlement.geojson and residents.json into --out. All geometry uses local metres.');
 } else {
-    const result=planSettlement({ name:values.name,population:Number(values.population),biome:values.biome,
+    const result=planSettlement({ name:values.name,group:values.group,population:Number(values.population),biome:values.biome,
       walls:values.walls,port:false,citadel:false,plaza:true,temple:true,shanty:false,capital:false,roadBearings:[20,145,270] },
     { seed:Number(values.seed),theme:values.theme,development:{preset:values['is-city']?'city':'village',
       ...(values['core-population']!==undefined?{corePopulation:Number(values['core-population'])}:{})} });

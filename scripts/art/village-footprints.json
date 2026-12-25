@@ -1339,6 +1339,586 @@
         "landmark"
       ],
       "minScale": 0.35
+    },
+    "sm-fort": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        38,
+        38
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "fort"
+      ],
+      "minScale": 0.35
+    },
+    "sm-fort--desert": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        38,
+        38
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "fort"
+      ],
+      "minScale": 0.35
+    },
+    "sm-fort--tundra": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        38,
+        38
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "fort"
+      ],
+      "minScale": 0.35
+    },
+    "sm-fort--tropical": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        38,
+        38
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "fort"
+      ],
+      "minScale": 0.35
+    },
+    "sm-fort--coastal": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        38,
+        38
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "fort"
+      ],
+      "minScale": 0.35
+    },
+    "sm-monastery": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        36,
+        36
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "monastery"
+      ],
+      "minScale": 0.35
+    },
+    "sm-monastery--desert": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        36,
+        36
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "monastery"
+      ],
+      "minScale": 0.35
+    },
+    "sm-monastery--tundra": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        36,
+        36
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "monastery"
+      ],
+      "minScale": 0.35
+    },
+    "sm-monastery--tropical": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        36,
+        36
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "monastery"
+      ],
+      "minScale": 0.35
+    },
+    "sm-monastery--coastal": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        36,
+        36
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "monastery"
+      ],
+      "minScale": 0.35
+    },
+    "sm-caravanserai": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        40,
+        40
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "caravanserai"
+      ],
+      "minScale": 0.35
+    },
+    "sm-caravanserai--desert": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        40,
+        40
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "caravanserai"
+      ],
+      "minScale": 0.35
+    },
+    "sm-caravanserai--tundra": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        40,
+        40
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "caravanserai"
+      ],
+      "minScale": 0.35
+    },
+    "sm-caravanserai--tropical": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        40,
+        40
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "caravanserai"
+      ],
+      "minScale": 0.35
+    },
+    "sm-caravanserai--coastal": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        40,
+        40
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "caravanserai"
+      ],
+      "minScale": 0.35
+    },
+    "sm-trading-post": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        29,
+        29
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "trading-post"
+      ],
+      "minScale": 0.35
+    },
+    "sm-trading-post--desert": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        29,
+        29
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "trading-post"
+      ],
+      "minScale": 0.35
+    },
+    "sm-trading-post--tundra": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        29,
+        29
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "trading-post"
+      ],
+      "minScale": 0.35
+    },
+    "sm-trading-post--tropical": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        29,
+        29
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "trading-post"
+      ],
+      "minScale": 0.35
+    },
+    "sm-trading-post--coastal": {
+      "cls": "fixed",
+      "viewBox": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "footprint": [
+        29,
+        29
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "rotation": "free",
+      "upVector": [
+        0,
+        -1
+      ],
+      "orientationHint": "entrance-to-street",
+      "zBand": "structure",
+      "tags": [
+        "compound",
+        "trading-post"
+      ],
+      "minScale": 0.35
     }
   }
 }

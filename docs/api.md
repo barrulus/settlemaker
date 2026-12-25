@@ -73,6 +73,7 @@ Azgaar map or database to use it.
 | --- | --- | --- |
 | `name` | `string` | Required; also used to derive the default seed. |
 | `population` | `number` | Required; drives the building budget and automatic planner selection. |
+| `group` | string | Optional FMG group name. See [special burgs](#special-burgs). |
 | `engine` | `'auto'`, `'village'`, `'city'` | Optional saved planner choice; default `auto`. |
 | `port` | `boolean` | Required; requests harbour/jetty infrastructure. Does not supply water. |
 | `waterfront` | `{ riverId?, shoreKind?, shoreFeatureId? }` | Optional FMG cell relationship authorizing inferred placement beside a river, ocean or lake, independently of port status. Supply the associated geometry. |
@@ -192,3 +193,22 @@ Check `metadata.schema === 'settlemaker/physical-plan'` and `schema_version === 
 - `createSkin`, `skinBiomeFor`, `SKIN_SLOTS`, `SKIN_TOKENS`: [skin authoring](skins.md).
 - URL codec and `parseSettlementUrl`: [URL integration](url-api.md).
 - SVG bounds and tile helpers: [tiling](geojson.md#tiling).
+
+## Special burgs
+
+Supply `burg.group` directly, for example `{ ...burg, group: 'fort' }`. The CLI accepts
+`--group fort`. The group is independent of population, engine selection and feature
+flags. Custom groups and ordinary names retain standard generation.
+
+| FMG group | Main structure | Base artwork |
+| --- | --- | --- |
+| `fort` | Keep, curtain wall, gatehouse and four watchtowers | `sm-fort` |
+| `monastery` | Cross church and enclosed herb garden | `sm-monastery` |
+| `caravanserai` | Lodging ranges with animal pens, troughs and a well | `sm-caravanserai` |
+| `trading_post` | Exchange hall, loading dock and market stalls | `sm-trading-post` |
+
+The street plan marks the main site with `primary: true` in `landmarks`. It first
+reserves a separate parcel, then tries smaller street frontages on crowded sites.
+The physical planner uses the canonical group as the main building's GeoJSON
+`kind`. A fort's curtain surrounds its own yard. The `walls` flag still controls
+the settlement perimeter. Both planners respect dry ground and available space.
