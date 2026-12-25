@@ -853,7 +853,8 @@ export function planStreets(
   } = network;
   const blocks: Block[] = [];
   const radius = Math.sqrt(population) * 2.6;
-  const step = blend(Math.max(36, Math.min(62, radius)), Math.min(183, 100 + radius * 0.085));
+  // Leave room for the principal courtyard even at hamlet populations.
+  const step = blend(Math.max(site.group ? 55 : 36, Math.min(62, radius)), Math.min(183, 100 + radius * 0.085));
   const phase = new SeededRandom(seed).float() * Math.PI * 2;
   const avenue = links.find((l) => l.bearingDeg != null);
   const heading = avenue
@@ -1203,7 +1204,8 @@ export function planStreets(
       reserveEstates(parcels, core, estates, population >= LARGE_CITY ? 73 : blend(37, 55));
       parcels.length = estates.length = 0;
     }
-    plots.sort((a, b) => Number(b.fortified) - Number(a.fortified) || a.score - b.score);
+    plots.sort((a, b) => (site.group ? Number(b.estate === site.group) - Number(a.estate === site.group) : 0)
+      || Number(b.fortified) - Number(a.fortified) || a.score - b.score);
     // Revisit infill as soon as one of its neighbouring streets opens.
     let next = 0;
     for (const plot of plots) {

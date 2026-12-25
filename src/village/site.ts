@@ -1,3 +1,4 @@
+import { specialBurgGroup } from '../input/burg-group.js';
 import { indexOwnedWater } from '../generator/water-index.js';
 import { bankMatcher, prepareMeasuredInput, checkMeasuredWater } from './water-context.js';
 import { Point } from '../types/point.js';
@@ -269,6 +270,7 @@ export function buildSite(input: AzgaarBurgInput, seed = 0, centre: 'fixed' | 'm
     ...(prepared.result ? { waterContextResult: prepared.result } : {}),
     ...(original.waterContext?.status === 'measured' ? { surveyRadiusM: original.waterContext.surveyRadiusM } : {}),
     freshwaterIrrigation: (input.rivers?.length ?? 0) > 0,
+    group: specialBurgGroup(input.group),
     population: input.population,
     // Normalised once, here, because every per-biome table downstream (theme,
     // dwelling deck, field deck, canopy deck, plot edges) is an exact-match

@@ -186,8 +186,8 @@ await writeFile('moon-village.svg', moonVillage.svg);
 ```
 
 For artwork replacement, `SKIN_SLOTS` supplies the supported IDs, view boxes,
-anchors and placement constraints. Skin format 1 exposes **693 runtime slots**.
-The downloadable default artwork contains **852 drawings**; catalogue drawings
+anchors and placement constraints. Skin format 1 exposes **713 runtime slots**.
+The downloadable default artwork contains **872 drawings**; catalogue drawings
 and runtime slots serve different purposes.
 
 <p align="center">

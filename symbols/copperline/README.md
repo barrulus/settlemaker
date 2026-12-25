@@ -2,8 +2,8 @@
 
 An original top-down SVG set for technologically advanced settlements. Flat roofs,
 solar glazing, turbines, pressure vessels, rooftop ventilation and copper pipes
-replace the bundled medieval architecture. All 693 runtime skin slots are covered, using
-47 distinct drawings and shared variants for the existing terrain biomes.
+replace the bundled medieval architecture. All 713 runtime skin slots are covered, using
+51 distinct drawings and shared variants for the existing terrain biomes.
 
 ![Copperline artwork contact sheet](preview.svg)
 

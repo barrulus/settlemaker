@@ -38,6 +38,8 @@ export interface AzgaarBurgInput {
   /** FMG cell adjacency is a settlement relationship, not a surveyed marker offset.
    * Explicitly permits local waterfront inference while retaining source identity. */
   waterfront?: { riverId?: string; shoreKind?: 'ocean' | 'lake'; shoreFeatureId?: string };
+  /** FMG burg group. Custom and ordinary names keep the standard layout. */
+  group?: string;
   name: string;
   population: number;
   /** Defaults to auto: village through 1000 people, city above it. */

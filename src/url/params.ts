@@ -81,7 +81,7 @@ export function sanitizeThemeOverrides(value: unknown): Partial<RenderTheme> {
 const FLAT_DATA_PARAMS = [
   'name', 'pop', 'seed', 'port', 'citadel', 'walls', 'plaza', 'temple',
   'shanty', 'capital', 'trade', 'oceanBearing', 'harbourSize', 'biome', 'urbanDensity', 'coreCapacity',
-  'roads', 'engine',
+  'roads', 'engine', 'group',
 ] as const;
 
 /**
@@ -221,6 +221,7 @@ export async function parseSettlementUrl(
     burg = {
       name,
       population: num(params, 'pop') ?? 300,
+      ...(params.has('group') ? { group: params.get('group')! } : {}),
       ...(params.has('engine') ? { engine: params.get('engine') as SettlementEngine } : {}),
       port: bool(params, 'port'),
       citadel: bool(params, 'citadel'),

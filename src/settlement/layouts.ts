@@ -21,6 +21,8 @@ import { inkExtent } from '../village/glyphs.js';
 import { roadCrossSection } from '../village/cross-section.js';
 import { villageWall, villageWallBoundary } from '../village/walls.js';
 import { riverPolygons } from '../village/rivers.js';
+import { compoundGlyph } from '../input/burg-group.js';
+import { resolveGlyphFor } from '../village/deck.js';
 import { buildSite } from '../village/site.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
 import type { Green, Site } from '../village/types.js';
@@ -177,6 +179,11 @@ export function blockLayout(input: AzgaarBurgInput, seed: number, profile: Devel
     oceanBearing: undefined, urbanDensity: input.population / target,
   }, seed);
   params.cityLayout = true;
+  if (site.group) {
+    params.civicGlyph = resolveGlyphFor(site.biome, compoundGlyph(site.group));
+    params.templeNeeded = true;
+    if (site.group === 'fort') params.citadelNeeded = false;
+  }
   // Physical street houses have a finer grain than the legacy city texture.
   // More households require more roofs, not larger merged roof symbols.
   params.textureScaleOverride = .3;
@@ -201,7 +208,8 @@ export function blockLayout(input: AzgaarBurgInput, seed: number, profile: Devel
   // retries become expensive, rather than introducing a population threshold.
   const compactScale = .8 * Math.sqrt(.5 * Math.max(.16, coreBuildings / Math.max(1, params.nCore - 2) / 30));
   const blend = physicalBlend(input.population);
-  const demandScale = compactScale + (physicalScale-compactScale)*blend;
+  // Even a forced city of a few residents needs one full civic lot.
+  const demandScale = Math.max(site.group ? .75 : 0, compactScale + (physicalScale-compactScale)*blend);
   // A constrained shore can divert growth all the way to oversized fringe
   // cells even before the suburb outgrows the core. Limit gross land too.
   const fringeHomes = estimate.fringeHomes ?? (supply.boundSuburbs ? estimate.outer : undefined);
@@ -315,6 +323,12 @@ export function blockLayout(input: AzgaarBurgInput, seed: number, profile: Devel
   }
   const plaza = (model.plaza?.ward?.publicSpace ?? model.plaza?.shape)?.vertices.map(p => new Point(p.x * k + offset.x, p.y * k + offset.y));
   const diagnostics = [...model.degradedFlags].map(f => `layout could not place ${f}`);
+  if (site.group) {
+    const main = scene.layers.symbols.find(s => s.id === params.civicGlyph);
+    const building = main && scene.layers.buildings.find(b => b.id === main.buildingId);
+    if (building) building.kind = site.group;
+    else diagnostics.push(`No suitable civic site for ${site.group}.`);
+  }
   if (canRecess) diagnostics.push(recessed
     ? 'Harbour basin recessed into the locally inferred shoreline.'
     : 'A recessed harbour basin could not fit this waterfront; retained the available shoreline infrastructure.');
@@ -363,7 +377,8 @@ export function frontageLayout(input: AzgaarBurgInput, seed: number, profile: De
     const ring = [[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([x,y]) => ({
       x: b.position.x + x*c - y*s, y: b.position.y + x*s + y*c,
     }));
-    L.buildings.push({ id: b.id, ring, kind: 'Craftsmen', landmark: b.occupancy === 0, glyphBacked: true });
+    const group = b.lotId.startsWith('landmark:compound:') ? village.site.group : undefined;
+    L.buildings.push({ id: b.id, ring, kind: group ?? 'Craftsmen', landmark: !!group || b.occupancy === 0, glyphBacked: true });
   }
   const green = village.green;
   const outline = green.outline ?? Array.from({ length: 32 }, (_, i) => new Point(green.centre.x + Math.cos(i * Math.PI / 16) * green.diameter / 2, green.centre.y + Math.sin(i * Math.PI / 16) * green.diameter / 2));

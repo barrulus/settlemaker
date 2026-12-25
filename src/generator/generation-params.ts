@@ -450,6 +450,8 @@ export interface GenerationParams {
   wallsNeeded: boolean;
   /** Whether to include a cathedral/temple in ward distribution */
   templeNeeded: boolean;
+  /** Main compound occupying the dedicated civic site in a special burg. */
+  civicGlyph?: string;
   /** Whether to increase slum proportion */
   shantyNeeded: boolean;
   /** Whether to increase administration wards */

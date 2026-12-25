@@ -1,3 +1,4 @@
+import { compoundGlyph, specialBurgGroup, type SpecialBurgGroup } from '../input/burg-group.js';
 import { Point } from '../types/point.js';
 import { boundsOfPoints, createBoundsIndex } from '../geom/bounds.js';
 import { pointInPolygon } from '../geom/point-in-polygon.js';
@@ -14,6 +15,10 @@ import type { Block } from './street-plan.js';
 // Painted extents in metres. The city kit's 64-unit viewBox spans 16 m.
 // Keep these few measurements here so planning doesn't load the SVG catalogue.
 const sizes = {
+  fort: [36, 36],
+  monastery: [33, 33],
+  caravanserai: [37, 37],
+  trading_post: [25, 24],
   chapel: [7.19, 13.69],
   church: [12.19, 14.19],
   cathedral: [42.57, 45.57],
@@ -29,12 +34,16 @@ const sizes = {
 } as const;
 
 // The study build resolves every planned slot against the current regional art.
-const symbolFor = (kind: string) => 'sm-city-' + kind;
+const symbolFor = (kind: string) => {
+  const group = specialBurgGroup(kind);
+  return group ? compoundGlyph(group) : 'sm-city-' + kind;
+};
 export const streetLandmarkSymbols = Object.keys(sizes).map(symbolFor);
 type Kind = keyof typeof sizes;
-export type Estate = 'castle-keep' | 'palace-hall' | 'cathedral';
+export type Estate = SpecialBurgGroup | 'castle-keep' | 'palace-hall' | 'cathedral';
 export const LARGE_CITY = 40000;
 export interface StreetLandmark {
+  primary?: true;
   /** Street at the end of the gate approach. */
   access?: Point;
   compound?: 'castle-bailey' | 'palace-open' | 'palace-court';
@@ -64,19 +73,24 @@ export function landmarkDemand(site: Site, { quays, shelter }: Streets, profile:
   // FMG controls the presence of each feature. Population selects its
   // form. The same requests drive both parcel reservation and infill.
   const estates: Estate[] = [];
-  if (flags.citadel) {
+  const group = site.group;
+  if (group) {
+    estates.push(group);
+    request(group, group === 'caravanserai' ? 'gate' : 'market');
+  }
+  if (flags.citadel && group !== 'fort') {
     const seat = pop >= LARGE_CITY ? 'palace-hall' : 'castle-keep';
     if (pop >= 450) estates.push(seat);
     request(seat, 'market');
   }
-  if (flags.temple) {
+  if (flags.temple && group !== 'monastery') {
     if (pop >= 10000) estates.push('cathedral');
     request(pop >= 10000 ? 'cathedral' : pop >= 900 ? 'temple-hall' : 'chapel', 'market');
     request('church', 'district', Math.floor(pop / 5200));
   }
-  if (pop >= 180 && (routes.length || flags.trade || pop >= 450)) request('inn', 'gate');
+  if (group !== 'caravanserai' && pop >= 180 && (routes.length || flags.trade || pop >= 450)) request('inn', 'gate');
   if (pop >= 400 && flags.port) request('warehouse', 'quay', quays.length);
-  if (flags.trade || (flags.plaza && pop >= 750)) request('market-hall', 'market');
+  if (group !== 'trading_post' && (flags.trade || (flags.plaza && pop >= 750))) request('market-hall', 'market');
   if (flags.capital || pop >= 1500) request('guildhall', 'market');
   if (pop >= 3500) request('bathhouse', 'market');
   // Count only prominent coaching inns and craft yards in the finder.
@@ -91,7 +105,7 @@ export function landmarkDemand(site: Site, { quays, shelter }: Streets, profile:
       r.focus === 'district' && pop > 30000 ? profile.edgeOccupancy + 1 : profile.centreOccupancy;
     // Broad frontages such as inns can displace four homes in each of two rows.
     // Narrow lots in the walled core can require five frontages per row.
-    const lots = sizes[r.kind][0] >= 14 ? (flags.walls ? 10 : 8) : 6;
+    const lots = specialBurgGroup(r.kind) ? 16 : sizes[r.kind][0] >= 14 ? (flags.walls ? 10 : 8) : 6;
     return total + lots * occupancy;
   }, pop);
   return { requests, target, estates };
@@ -275,8 +289,10 @@ export function reserveLandmarks(
     // A cathedral has its own close, at up to three times the
     // authored scale. Even a constrained close keeps the church hierarchy.
     const cathedral = kind === 'cathedral';
-    search: for (let height = cathedral ? sizes.cathedral[1] : 64; height >= 26; height -= 2) {
-      const width = cathedral ? (height * sizes.cathedral[0]) / sizes.cathedral[1] : height;
+    const group = specialBurgGroup(kind);
+    const [w, h] = cathedral || group ? sizes[kind] : [64, 64];
+    search: for (let height = h; height >= (group ? 16 : 26); height -= 2) {
+      const width = cathedral || group ? (height * w) / h : height;
       for (const { u, access } of choices) {
         const box = reservation(position, u, width, height);
         if (
@@ -285,7 +301,7 @@ export function reserveLandmarks(
           banks.some((s) => box.touches(s, 1))
         )
           continue;
-        const compound = cathedral
+        const compound = cathedral || group
           ? undefined
           : kind === 'castle-keep'
             ? 'castle-bailey'
@@ -294,6 +310,7 @@ export function reserveLandmarks(
               : 'palace-open';
         landmarks.push({
           kind,
+          ...(group ? { primary: true as const } : {}),
           compound,
           access,
           symbol: symbolFor(kind),
@@ -402,7 +419,7 @@ export function reserveLandmarks(
         if (kind === 'warehouse' && Point.distance(position, aim) >= 100) continue;
         const box = reservation(position, u, width, height);
         if (!box.inside(polygon)) continue;
-        const bounds = boundsOfPoints([position], 16);
+        const bounds = boundsOfPoints([position], Math.max(16, Math.hypot(width, height) / 2 + 4));
         if (obstaclesIndex.query(bounds).some((s) => box.touches(s, s.pad))) continue;
         if (edges.query(bounds).some((s) => box.touches(s, 1)) || inWater(position, water)) continue;
         const displaced = new Set<number>();
@@ -420,6 +437,7 @@ export function reserveLandmarks(
         occupied.add(block);
         landmarks.push({
           kind,
+          ...(specialBurgGroup(kind) ? { primary: true as const } : {}),
           symbol: symbolFor(kind),
           block,
           centre: position,
@@ -435,7 +453,7 @@ export function reserveLandmarks(
 
   for (const r of requests) {
     if (r.focus === 'quay' && allocated.has(r.index)) continue;
-    if (r.focus === 'market' && landmarks.some((l) => l.kind === r.kind)) continue;
+    if ((r.focus === 'market' || specialBurgGroup(r.kind)) && landmarks.some((l) => l.kind === r.kind)) continue;
     // No room for a cathedral close. A parish church can still serve the
     // centre without pretending a house-sized cathedral fits on the lot.
     const kind = r.kind === 'cathedral' ? 'church' : r.kind;
@@ -456,6 +474,10 @@ export function reserveLandmarks(
     }
     if (place(kind, candidates, target, r.focus === 'quay' ? 90 : r.focus === 'gate' ? 110 : Infinity))
       continue;
+    if (specialBurgGroup(kind)) {
+      for (const scale of [.85, .7, .55, .45, .35, .3]) if (place(kind, homes, target, Infinity, scale)) break;
+      continue;
+    }
     // Another entrance can have occupied frontages when the first opens
     // onto unbuilt land or crosses a river.
     if (r.focus === 'gate' && gates.slice(1).some((gate) => place(kind, homes, gate, 110))) continue;

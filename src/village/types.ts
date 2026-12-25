@@ -1,3 +1,4 @@
+import type { SpecialBurgGroup } from '../input/burg-group.js';
 import type { WaterContextResult } from '../input/water-context.js';
 import { Point } from '../types/point.js';
 import type { RouteType } from './route-class.js';
@@ -22,6 +23,7 @@ export interface SiteRoute {
 
 /** Pass 1 output. Everything in metres, origin at the burg centre. */
 export interface Site {
+  group?: SpecialBurgGroup;
   /** Exposed ocean/lake banks, excluding river banks and survey cuts. */
   shorelines?: Point[][];
   shoreWaterKind?: 'ocean' | 'lake';

@@ -101,6 +101,9 @@ export async function decodeBurgParam(value: string): Promise<{ burg: AzgaarBurg
       typeof burg.name !== 'string' || typeof burg.population !== 'number') {
     throw new UrlCodecError('shape', 'payload has no plausible burg (name + population required)');
   }
+  if (burg.group !== undefined && typeof burg.group !== 'string') {
+    throw new UrlCodecError('shape', 'burg.group must be a string');
+  }
   if (env.geometryEncoding !== undefined) {
     if (env.geometryEncoding !== 'xy-tuples') throw new UrlCodecError('shape', 'unsupported geometry encoding');
     const points = (value: unknown): Array<{ x: number; y: number }> => {

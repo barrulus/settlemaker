@@ -45,7 +45,7 @@ checks artwork slots, SVG fragments, aliases, and numeric values at runtime.
 
 For a complete technological set, use [Copperline](../symbols/copperline/README.md)
 ([JSON](examples/copperline.skin.json), [SVG preview](../symbols/copperline/preview.svg)).
-It replaces all 693 runtime slots and includes `industrial`, `steampunk`, and `modern`
+It replaces all 713 runtime slots and includes `industrial`, `steampunk`, and `modern`
 biome presets, all using the existing temperate terrain behaviour.
 
 ## Version 1 format

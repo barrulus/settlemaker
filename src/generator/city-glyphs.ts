@@ -138,6 +138,7 @@ export function placeCityGlyphs(model: Model): void {
   const metersPerUnit = cityMetersPerUnit(model);
   for (const patch of model.patches) if (patch.ward instanceof CommonWard) patch.ward.finalizeWellScale(metersPerUnit);
   const architecture = cityArchitecture(model.params.seed, model.params.biome);
+  if (model.params.civicGlyph) architecture.temple = model.params.civicGlyph;
   const templeMaxScale = architecture.temple.includes('cathedral') ? 1.75 : 1.25;
   const templeWard = model.patches.find(p => p.ward?.type === WardType.Cathedral)?.ward;
   if (templeWard && !templeWard.principalBuilding && templeWard.geometry.length) {

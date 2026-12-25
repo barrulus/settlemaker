@@ -76,6 +76,19 @@ add('sm-well', 'Public water pump', rect(17,17,30,30,'paving',3,.8) + circle(32,
 add('sm-boathouse--coastal', 'Dry dock workshop', roof(8,22,48,20,'dark') + glass(12,25,30,5)
   + path('M14 39V33H50V39','none',2,'brass') + [17,29,41].map(x=>rect(x,35,8,5,'copper',0,.6)).join(''), boxSil(7,21,50,22));
 
+// Dedicated industrial counterparts for the four rural compounds.
+add('sm-fort', 'Watch station', rect(7,7,50,50,'dark',3) + roof(13,13,38,36)
+  + [10,54].map(x => [10,54].map(y => circle(x,y,6,'copper')+fan(x,y,3)).join('')).join('')
+  + glass(19,20,26,16) + door(26,55,12), boxSil(5,5,54,54,3));
+add('sm-monastery', 'Cloister gardens', roof(7,9,50,46,'light') + rect(24,17,26,29,'green')
+  + glass(11,14,9,34) + pipe('M24 31H50M37 17V46') + fan(37,31,4) + door(28,55), boxSil(6,8,52,50));
+add('sm-caravanserai', 'Freight terminal', roof(5,5,54,54,'copper') + rect(15,15,34,34,'paving')
+  + [16,40].map(x => [17,27,37].map(y => roof(x,y,8,9,'steel')).join('')).join('')
+  + circle(32,32,5,'glass') + door(25,56,14), boxSil(4,4,56,56));
+add('sm-trading-post', 'Exchange depot', roof(6,9,52,24) + glass(10,13,32,16) + fan(50,20,5)
+  + [8,41].map(x => roof(x,37,15,16,'copper') + glass(x+3,40,9,10)).join('')
+  + door(27,33,10), boxSil(5,8,54,28)+boxSil(7,36,17,18)+boxSil(40,36,17,18));
+
 // Continuous barriers retain the kit's full 64-unit pitch.
 add('sm-kit-wall', 'Steel security barrier', rect(0,25,64,14,'light',0,1)
   + path('M0 29H64M0 35H64','none',1,'dark') + [8,24,40,56].map(x=>rect(x,24,3,16,'steel',0,.7)).join(''), boxSil(0,24,64,16,0));

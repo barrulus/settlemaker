@@ -1,3 +1,4 @@
+import { drawCompound } from './burg-groups.mjs';
 import { medievalHousing } from './medieval-housing.mjs';
 import { desertRoof } from './medieval-desert.mjs';
 import { tundraRoof } from './medieval-tundra.mjs';
@@ -179,7 +180,9 @@ export function drawVillage(id, variant = 0) {
     body+=path(poly([[x,y],[x+w,y+.25],[x+w-.2,y+3.6],[x-.3,y+3.3]]),t('wall'),.7);
     body+=path(poly([[x+.4,y+.6],[x+w-.5,y+.75],[x+w-.6,y+1.6],[x+.3,y+1.4]]),voidFill,0);
   }
-  if(base==='sm-house')cottage(12,15,40,31);
+  const compound=['sm-fort','sm-monastery','sm-caravanserai','sm-trading-post'].includes(base);
+  if(compound)drawCompound(base,{biome,t,rect,circle,line,roof,belfry,shape,voidFill,snow});
+  else if(base==='sm-house')cottage(12,15,40,31);
   else if(base==='sm-house-tiled')cottage(11,15,42,31,'tile');
   else if(base==='sm-house-large-tiled')cottage(8,13,48,33,'slate');
   else if(base==='sm-longhouse')cottage(6,20,52,23);
@@ -263,5 +266,5 @@ export function drawVillage(id, variant = 0) {
   const angle=base==='sm-cathedral'?90:base==='sm-chapel'&&!['desert','tropical'].includes(biome)?180:0;
   if(angle){body=`<g transform="rotate(${angle},32,32)">${body}</g>`;sil=`<g transform="rotate(${angle},32,32)">${sil}</g>`;}
   return {body:flattenRoofSections(`<g stroke-linejoin="round" stroke-linecap="round">${body}</g>`),sil:`<g stroke-linejoin="round" stroke-linecap="round">${sil}</g>`,biome,
-    family:base,category:base.includes('kit-')?'fortification':/chapel|cathedral|temple/.test(base)?'faith':'dwelling'};
+    family:base,category:compound?'compound':base.includes('kit-')?'fortification':/chapel|cathedral|temple/.test(base)?'faith':'dwelling'};
 }
