@@ -87,12 +87,10 @@
     "--sm-village-coastal-thatch-light": "#d4c7a6",
     "--sm-village-tundra-accent": "#8c7775",
     "--sm-village-tropical-accent": "#769788",
-    "--sm-yard": "#e6d8b4",
-    "--sm-basin": "#78aaa6",
-    "--sm-olive": "#8d9d68",
-    "--sm-leaf": "#697e55",
-    "--sm-linen": "#f5e5bf",
-    "--sm-awning": "#bd6953"
+    "--sm-yard": "#dfd3b3",
+    "--sm-paddy": "#a9c6c2",
+    "--sm-olive": "#7f9463",
+    "--sm-leaf": "#2f6b34"
   },
   "shadow": {
     "offset": [

@@ -1,8 +1,8 @@
 /** Small settlement compounds. Entrances face the bottom edge of the 64-unit sheet. */
 export function drawCompound(base, {biome, t, rect, circle, line, roof, belfry, shape, voidFill, snow}) {
   const wall=t('wall'), wood=t('wood'), light=t('light');
-  const paving='var(--sm-yard, #e6d8b4)', water='var(--sm-basin, #78aaa6)';
-  const red='var(--sm-awning, #bd6953)', linen='var(--sm-linen, #f5e5bf)';
+  const paving='var(--sm-yard, #dfd3b3)', water='var(--sm-paddy, #a9c6c2)';
+  const red='var(--sm-village-tile, #b78977)', linen='var(--sm-snow, #f2f6f8)';
   const wing=(x,y,w,h,kind='local')=>roof(x,y,w,h,{kind,porch:true});
   const well=(x,y,r)=>{
     circle(x,y,r,wall,1.2,true);
@@ -53,9 +53,9 @@ export function drawCompound(base, {biome, t, rect, circle, line, roof, belfry, 
     court(16,12,41,42);
     rect(25,19,25,26,wall,1.1,true);
     for(const x of [27,39])for(const y of [21,33]) {
-      rect(x,y,9,10,'var(--sm-olive, #8d9d68)',.65);
+      rect(x,y,9,10,'var(--sm-olive, #7f9463)',.65);
       for(let i=1;i<9;i+=2)line(`M${x+i},${y+1}v8`,.65,.55);
-      for(const j of [2,5,8])circle(x+4.5,y+j,1.1,'var(--sm-leaf, #697e55)',.45);
+      for(const j of [2,5,8])circle(x+4.5,y+j,1.1,'var(--sm-leaf, #2f6b34)',.45);
     }
     well(37.5,32,2.5);
     for(let i=21;i<46;i+=4) {
