@@ -20,11 +20,14 @@ export function reserveTempleHenge(
     points: [green.centre, new Point(green.centre.x + greenDrawnRadius(green), green.centre.y)] }];
   for (const lane of [...paths].sort((a, b) => a.id.localeCompare(b.id))) {
     const acc = arcLengths(lane.points);
-    for (let s = 0; s <= acc.at(-1)!; s += 6) {
+    // Beyond the last cottage, the lane end may be the only clear approach.
+    const extent = acc.at(-1)!;
+    for (let step = 0; step <= Math.ceil(extent / 6); step++) {
+      const s = Math.min(step * 6, extent);
       const q = sampleAt(lane.points, acc, s).p;
       if (dist(q, green.centre) > limit) continue;
       const a = sampleAt(lane.points, acc, Math.max(0, s - .5)).p;
-      const b = sampleAt(lane.points, acc, Math.min(acc.at(-1)!, s + .5)).p;
+      const b = sampleAt(lane.points, acc, Math.min(extent, s + .5)).p;
       const length = dist(a, b); if (length < 1e-6) continue;
       for (const side of [-1, 1]) for (const extra of [0, 8, 16]) {
         const offset = radius + lane.widthM / 2 + 3 + extra;
