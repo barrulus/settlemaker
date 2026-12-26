@@ -1,8 +1,9 @@
 import { SeededRandom } from '../utils/random.js';
 import type { CavePlan, Position } from './plan.js';
+import { caveSymbol, type CaveContents, type CaveSymbol } from './contents.js';
 import { boundaries } from './contours.js';
 
-export interface CaveRenderOptions {
+export interface CaveRenderOptions extends Partial<CaveContents> {
   /** Spacing in metres, or zero for a clean illustration. */
   grid?: number;
   numbers?: boolean;
@@ -159,6 +160,7 @@ function details(plan: CavePlan, c: Colours, rng: SeededRandom) {
       const x = room.x + Math.cos(a) * d,
         y = room.y + Math.sin(a) * d;
       if (!at(x, y) || !at(x - 1, y) || !at(x + 1, y) || !at(x, y + 1) || !at(x, y - 1)) continue;
+      if ([room.itemSite, room.creatureSite].some((p) => Math.hypot(p.x - x, p.y - y) < 2.55)) continue;
       if (placed.some((other) => Math.hypot(other.x - x, other.y - y) < 2.1)) continue;
       const s = 0.63 + rng.float() * 0.75;
       const tilt = plan.type === 'volcanic' ? rng.int(0, 60) : rng.int(-13, 14);
@@ -172,8 +174,23 @@ function details(plan: CavePlan, c: Colours, rng: SeededRandom) {
     <path clip-path="url(#lake)" d="${ripples}" stroke="#fff" opacity=".65" stroke-width=".07"/>`;
 }
 
+function contents(plan: CavePlan, { items, creatures }: Partial<CaveContents>) {
+  function mark(kind: CaveSymbol | null | undefined, site: Position) {
+    if (!kind) return '';
+    const art = caveSymbol(kind);
+    return `<g data-symbol="${kind}" transform="translate(${point(site.x, site.y)}) scale(.092)">
+      <title>${kind}</title><ellipse cx="1" cy="4" rx="13" ry="10" fill="#472f21" opacity=".2" stroke="none"/>${art}</g>`;
+  }
+  return plan.chambers
+    .map((room, i) => mark(items?.[i], room.itemSite) + mark(creatures?.[i], room.creatureSite))
+    .join('');
+}
+
 /** A self-contained vector illustration. ViewBox units are metres. */
-export function renderCave(plan: CavePlan, { grid = 0, numbers = false }: CaveRenderOptions = {}): string {
+export function renderCave(
+  plan: CavePlan,
+  { grid = 0, numbers = false, items, creatures }: CaveRenderOptions = {},
+): string {
   if (!Number.isFinite(grid) || grid < 0 || (grid > 0 && grid < 0.25))
     throw new RangeError('Grid spacing must be zero or at least 0.25 metres');
   const { width: w, height: h, entrance: e } = plan;
@@ -231,6 +248,7 @@ export function renderCave(plan: CavePlan, { grid = 0, numbers = false }: CaveRe
       <path d="M-3.45 0H.6M-.4 -.55L.62 0 -.4 .55" stroke="${c.light}" stroke-width=".51"/>
       <path d="M-3.45 0H.6M-.4 -.55L.62 0 -.4 .55" stroke-width=".25"/>
     </g>
+    ${contents(plan, { items, creatures })}
     ${labels}
   </g></svg>`;
 }

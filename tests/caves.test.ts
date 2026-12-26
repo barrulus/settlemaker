@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { planCave, renderCave, CAVE_TYPES, CAVE_SIZES, type CavePlan } from '../src/caves/index.js';
+import {
+  populateCave,
+  CAVE_ITEMS,
+  CAVE_CREATURES,
+  planCave,
+  renderCave,
+  CAVE_TYPES,
+  CAVE_SIZES,
+  type CavePlan,
+} from '../src/caves/index.js';
 import { boundaries } from '../src/caves/contours.js';
 
 function survey(plan: CavePlan) {
@@ -34,6 +43,27 @@ describe('caves', () => {
         const normal = planCave(options);
         const high = planCave({ ...options, water: 'flooded' });
         survey(high);
+        const { chambers, resolution: r } = high;
+        for (const c of chambers) {
+          for (const other of chambers) {
+            if (c === other) continue;
+            const separation = Math.hypot(c.x - other.x, c.y - other.y) - c.radius - other.radius;
+            expect(separation).toBeGreaterThanOrEqual(4.5 - 1e-6);
+          }
+          for (const p of [c.itemSite, c.creatureSite]) {
+            expect(Math.hypot(p.x - c.x, p.y - c.y)).toBeGreaterThan(2.5);
+            for (let j = -6; j <= 6; j++)
+              for (let i = -6; i <= 6; i++) {
+                const x = Math.floor(p.x * r) + i,
+                  y = Math.floor(p.y * r) + j;
+                if (
+                  Math.hypot((x + 0.5) / r - p.x, (y + 0.5) / r - p.y) < 1.49 &&
+                  high.cells[y * high.width * r + x] !== 1
+                )
+                  throw new Error('Artwork overlaps rock or water');
+              }
+          }
+        }
         expect(normal.cells.includes(2)).toBe(true);
         expect(dry.cells.includes(2)).toBe(false);
         expect(high.cells.every((v, k) => v > 0 === dry.cells[k] > 0 && v >= normal.cells[k])).toBe(true);
@@ -59,6 +89,25 @@ describe('caves', () => {
         .split('id="formations"')[1]
         .split('clip-path="url(#lake)"')[0];
     expect(rocks('dry')).toBe(rocks('flooded'));
+  });
+
+  it('populates independent layers and preserves the survey and illustration underneath', () => {
+    const plan = planCave({ seed: 381 });
+    const contents = populateCave(plan);
+    expect(populateCave(planCave({ seed: 381, water: 'flooded' }))).toEqual(contents);
+    const plain = renderCave(plan);
+    const loot = renderCave(plan, { items: contents.items });
+    const populated = renderCave(plan, contents);
+    for (const kind of CAVE_ITEMS) expect(loot).toContain('data-symbol="' + kind + '"');
+    for (const kind of CAVE_CREATURES) {
+      expect(loot).not.toContain('data-symbol="' + kind + '"');
+      expect(populated).toContain('data-symbol="' + kind + '"');
+    }
+    expect(plain).not.toContain('data-symbol=');
+    expect(plain.split('id="formations"')[1].split('</g>')[0]).toBe(
+      populated.split('id="formations"')[1].split('</g>')[0],
+    );
+    expect(renderCave(plan)).toBe(plain);
   });
 
   it('rejects invalid seeds and spacings', () => {

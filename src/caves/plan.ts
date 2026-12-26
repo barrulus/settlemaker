@@ -13,8 +13,12 @@ export interface Position {
   x: number;
   y: number;
 }
-export interface Chamber extends Position {
+interface Hall extends Position {
   radius: number;
+}
+export interface Chamber extends Hall {
+  itemSite: Position;
+  creatureSite: Position;
 }
 export interface CavePlan extends Required<CaveOptions> {
   width: number;
@@ -31,12 +35,12 @@ const distance = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // Choose well-separated centres without aligning the chambers to a lattice.
 function chambersFor(rng: SeededRandom, width: number, height: number, count: number) {
-  const rooms: Chamber[] = [];
+  const rooms: Hall[] = [];
   while (rooms.length < count) {
     let best = -Infinity;
-    let next: Chamber | undefined;
+    let next: Hall | undefined;
     for (let i = 0; i < 32; i++) {
-      const radius = 4.2 + 4 * rng.float();
+      const radius = 5.6 + 3.4 * rng.float();
       const x = radius + 5 + rng.float() * (width - 2 * radius - 10);
       const y = radius + 5 + rng.float() * (height - 2 * radius - 10);
       const score = Math.min(24, ...rooms.map((room) => distance(room, { x, y }) - room.radius)) + rng.float() * 3;
@@ -47,11 +51,39 @@ function chambersFor(rng: SeededRandom, width: number, height: number, count: nu
     }
     rooms.push(next!);
   }
+  // Leave a stretch of rock between the actual rims, including on the
+  // crowded side of a large cave. Move the centres before shrinking rooms.
+  for (let pass = 0; pass < 24; pass++) {
+    for (const a of rooms) {
+      for (const b of rooms) {
+        if (a === b) continue;
+        const d = distance(a, b);
+        const gap = d - a.radius - b.radius;
+        if (gap >= 5.5) continue;
+        const push = (5.5 - gap) / (2 * d);
+        a.x += (a.x - b.x) * push;
+        a.y += (a.y - b.y) * push;
+      }
+      const inset = a.radius + 3;
+      a.x = Math.max(inset + 4, Math.min(width - inset, a.x));
+      a.y = Math.max(inset, Math.min(height - inset, a.y));
+    }
+  }
+  for (const a of rooms) {
+    for (const b of rooms) {
+      if (a === b) continue;
+      const deficit = a.radius + b.radius + 4.5 - distance(a, b);
+      if (deficit > 0) {
+        a.radius -= deficit / 2;
+        b.radius -= deficit / 2;
+      }
+    }
+  }
   return rooms.sort((a, b) => a.x - b.x);
 }
 
 // Connect the nearest unvisited chamber, then restore a few short bypasses.
-function links(rooms: Chamber[], rng: SeededRandom) {
+function links(rooms: Hall[], rng: SeededRandom) {
   const pairs = rooms
     .flatMap((a, i) => rooms.slice(i + 1).map((b) => ({ a, b, length: distance(a, b) })))
     .sort((u, v) => u.length - v.length);
@@ -122,8 +154,8 @@ export function planCave({ seed, type = 'limestone', size = 'medium', water = 'p
     throw new RangeError('Unknown cave option');
   const rng = new SeededRandom(seed);
   const [width, height, count] = { small: [61, 44, 5], medium: [86, 60, 9], large: [119, 81, 17] }[size];
-  const chambers = chambersFor(rng, width, height, count);
-  const entrance = { x: 4, y: chambers[0].y };
+  const halls = chambersFor(rng, width, height, count);
+  const entrance = { x: 4, y: halls[0].y };
   const stride = width * resolution;
   const cells = new Uint8Array(stride * height * resolution);
   const field = new Float32Array(cells.length).fill(-100);
@@ -152,20 +184,34 @@ export function planCave({ seed, type = 'limestone', size = 'medium', water = 'p
       }
     }
   }
-  const routes = links(chambers, rng);
-  for (const c of chambers) {
+  const routes = links(halls, rng);
+  const chambers: Chamber[] = [];
+  for (const c of halls) {
     const azimuth = ice ? strike + rng.float() * 0.45 : rng.float() * tau;
-    carve(c, c.radius, ice ? 0.51 : lava ? 0.9 : 0.74, azimuth, 1.45);
+    carve(c, c.radius, ice ? 0.64 : lava ? 0.92 : 0.79, azimuth, 2.1);
+    // Reserve a dry shelf either side of the centre, clear of its number.
+    // The same shelves exist on an empty map, even at high water.
+    function shelf(side: number) {
+      const x = c.x + side * 2.65 * Math.cos(azimuth);
+      const y = c.y + side * 2.65 * Math.sin(azimuth);
+      carve({ x, y }, 1.5, 1, 0, 1.5);
+      return { x, y };
+    }
+    chambers.push({ ...c, itemSite: shelf(1), creatureSite: shelf(-1) });
     for (let i = 0; i < (lava ? 2 : 5); i++) {
       const a = ice ? azimuth + Math.PI * (i % 2) + rng.float() * 0.55 : rng.float() * tau;
       carve(
-        { x: c.x + c.radius * 0.67 * Math.cos(a), y: c.y + c.radius * 0.67 * Math.sin(a) },
-        c.radius * (0.28 + rng.float() * 0.31),
+        { x: c.x + c.radius * 0.61 * Math.cos(a), y: c.y + c.radius * 0.61 * Math.sin(a) },
+        c.radius * (0.27 + rng.float() * 0.19),
         0.7,
         a,
       );
     }
   }
+  // Tunnels get a smaller erosion amplitude. A large surface ripple at a
+  // tunnel mouth can otherwise erase the neck between neighbouring halls.
+  const hallDepth = field.slice();
+  field.fill(-100);
   function passage(a: Position, b: Position, entry = false) {
     const length = distance(a, b),
       angle = Math.atan2(b.y - a.y, b.x - a.x);
@@ -177,7 +223,9 @@ export function planCave({ seed, type = 'limestone', size = 'medium', water = 'p
       const swing = ice ? 1 - Math.abs(2 * t - 1) : Math.sin(t * Math.PI) * (0.7 + 0.55 * Math.sin(phase + 6 * t));
       const d = bend * swing;
       const p = { x: a.x + (b.x - a.x) * t - Math.sin(angle) * d, y: a.y + (b.y - a.y) * t + Math.cos(angle) * d };
-      carve(p, entry ? 1.65 : (lava ? 2.05 : 1.52) + 0.48 * Math.sin(phase + 11 * t), 1, 0, 0.94);
+      const throat = Math.min(t, 1 - t) * length;
+      const radius = (lava ? 1.29 : 1.05) + 0.23 * Math.sin(phase + 11 * t);
+      carve(p, entry ? 1.28 : Math.min(radius, 0.9 + 0.04 * Math.abs(throat - 6)), 1, 0, 0.78);
     }
   }
   passage(entrance, chambers[0], true);
@@ -190,11 +238,11 @@ export function planCave({ seed, type = 'limestone', size = 'medium', water = 'p
   for (let j = resolution * 2; j < (height - 2) * resolution; j++) {
     for (let i = resolution * 2; i < stride - 2 * resolution; i++) {
       const k = j * stride + i;
-      if (field[k] < -2.6) continue;
+      if (field[k] < -2.6 && hallDepth[k] < -2.6) continue;
       const x = (i + 0.5) / resolution,
         y = (j + 0.5) / resolution;
       const roughness = 1.35 * noise(x / 3, y / 3) + 0.68 * noise(x, y) + 0.29 * noise(x * 2.6, y * 2.6);
-      const depth = field[k] + roughness * (lava ? 0.67 : 1);
+      const depth = Math.max(hallDepth[k] + roughness * (lava ? 0.7 : 1), field[k] + roughness * 0.36);
       if (trail[k] < 0) cells[k] = 1;
       else if (depth > 0) {
         cells[k] = 1;

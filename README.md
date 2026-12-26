@@ -112,14 +112,17 @@ input, seed, package version and any skin alongside output you want to reproduce
 32-bit seed, geology and size give the same footprint at every water level.
 
 ```js
-import { planCave, renderCave } from 'settlemaker';
+import { planCave, renderCave, populateCave } from 'settlemaker';
 
 const cave = planCave({ seed: 381, type: 'limestone', size: 'medium', water: 'pools' });
-const svg = renderCave(cave, { grid: 1.5, numbers: true });
+const contents = populateCave(cave);
+contents.items[0] = 'chest';
+contents.creatures[0] = null;
+const svg = renderCave(cave, { grid: 1.5, numbers: true, ...contents });
 ```
 
 Choose `limestone`, `volcanic` or `glacial` geology. Sizes `small`, `medium` and
-`large` place 5, 9 and 17 chamber centres. Chambers can open into each other.
+`large` place 5, 9 and 17 chambers joined by narrower passages.
 The `dry`, `pools` and `flooded` settings keep a dry route to every centre.
 The planning example shows the defaults for all options except the required seed.
 
@@ -128,6 +131,12 @@ The plan uses metres, with the top left at the origin and y increasing downwards
 1 is dry floor and 2 is water. The SVG smooths the survey outlines. The optional
 grid spacing is in metres and numbers follow the order of `chambers`, starting
 at 1. Both overlays default to off.
+
+The optional `items` and `creatures` arrays follow the same order. Each
+chamber reserves a dry `itemSite` and `creatureSite`. Use `populateCave` to
+generate both arrays or supply your own entries from `CAVE_ITEMS` and
+`CAVE_CREATURES`. A null entry leaves that position empty. Omit either
+array from `renderCave` to hide that entire layer.
 
 ## Biomes, roads and water
 

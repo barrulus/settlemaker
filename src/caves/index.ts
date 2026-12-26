@@ -8,3 +8,4 @@ export {
   type Chamber,
 } from './plan.js';
 export { renderCave, type CaveRenderOptions } from './render.js';
+export * from './contents.js';
