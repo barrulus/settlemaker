@@ -106,6 +106,29 @@ input, seed, package version and any skin alongside output you want to reproduce
 [API and input reference](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/api.md)
 · [GeoJSON, scale and identity](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/geojson.md)
 
+## Cave maps
+
+`planCave` creates a single level with a western entrance. The same unsigned
+32-bit seed, geology and size give the same footprint at every water level.
+
+```js
+import { planCave, renderCave } from 'settlemaker';
+
+const cave = planCave({ seed: 381, type: 'limestone', size: 'medium', water: 'pools' });
+const svg = renderCave(cave, { grid: 1.5, numbers: true });
+```
+
+Choose `limestone`, `volcanic` or `glacial` geology. Sizes `small`, `medium` and
+`large` place 5, 9 and 17 chamber centres. Chambers can open into each other.
+The `dry`, `pools` and `flooded` settings keep a dry route to every centre.
+The planning example shows the defaults for all options except the required seed.
+
+The plan uses metres, with the top left at the origin and y increasing downwards.
+`cells` is a row-major survey with `width * resolution` columns, where 0 is rock,
+1 is dry floor and 2 is water. The SVG smooths the survey outlines. The optional
+grid spacing is in metres and numbers follow the order of `chambers`, starting
+at 1. Both overlays default to off.
+
 ## Biomes, roads and water
 
 The default artwork covers **temperate, desert, tundra, tropical and coastal**

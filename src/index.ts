@@ -70,3 +70,5 @@ export type { ParsedSettlementUrl } from './url/params.js';
 export { createSettlementSession, BUILD_INFO } from './output/session.js';
 export type { SettlementSession, SettlementSessionMetadata, SessionAppearance, SessionViewOptions } from './output/session.js';
 export type { GenerationStageTiming, GenerationTimingObserver } from './generator/timing.js';
+
+export * from './caves/index.js';
