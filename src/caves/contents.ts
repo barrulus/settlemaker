@@ -1,10 +1,20 @@
 import { SeededRandom } from '../utils/random.js';
-import type { CavePlan } from './plan.js';
+import type { UndergroundPlan } from './underground.js';
 
 export const CAVE_ITEMS = ['chest', 'campfire', 'supplies', 'bones'] as const;
 export const CAVE_CREATURES = ['bat', 'spider', 'snake', 'salamander'] as const;
-export type CaveItem = (typeof CAVE_ITEMS)[number];
-export type CaveCreature = (typeof CAVE_CREATURES)[number];
+export const UNDERGROUND_CONTENTS = {
+  cave: { items: CAVE_ITEMS, creatures: CAVE_CREATURES },
+  dungeon: { items: ['chest', 'key', 'shield', 'supplies'], creatures: ['rat', 'spider', 'slime', 'snake'] },
+  mine: {
+    items: ['pickaxe', 'lantern', 'supplies', 'campfire'],
+    creatures: ['bat', 'rat', 'beetle', 'salamander'],
+  },
+  crypt: { items: ['urn', 'relic', 'bones', 'chest'], creatures: ['ghost', 'spider', 'rat', 'bat'] },
+} as const;
+type Catalogue = (typeof UNDERGROUND_CONTENTS)[keyof typeof UNDERGROUND_CONTENTS];
+export type CaveItem = Catalogue['items'][number];
+export type CaveCreature = Catalogue['creatures'][number];
 export type CaveSymbol = CaveItem | CaveCreature;
 export interface CaveContents {
   /** One slot per chamber, in chamber number order. Null leaves a slot empty. */
@@ -24,17 +34,48 @@ function scatter<T>(rng: SeededRandom, count: number, choices: readonly T[], fra
 }
 
 /** Separate random streams keep the two layers independent of the terrain. */
-export function populateCave(plan: CavePlan): CaveContents {
+export function populateCave(plan: UndergroundPlan): CaveContents {
   const n = plan.chambers.length;
+  const choices = UNDERGROUND_CONTENTS[plan.kind];
   return {
-    items: scatter(new SeededRandom(plan.seed ^ 0x61cb), n, CAVE_ITEMS, 0.65),
-    creatures: scatter(new SeededRandom(plan.seed ^ 0x3417), n, CAVE_CREATURES, 0.55),
+    items: scatter(new SeededRandom(plan.seed ^ 0x61cb), n, choices.items, 0.65),
+    creatures: scatter(new SeededRandom(plan.seed ^ 0x3417), n, choices.creatures, 0.55),
   };
 }
 
 // Small ink drawings in a 32-unit square centred at the origin. The editor
 // swatches and the downloadable map use the very same vectors.
 const symbols: Record<CaveSymbol, string> = {
+  key: `<g transform="rotate(-42)"><path d="M-4-2H13V4H10V2H7V6H4V2H-4Z" fill="#e7a943"/>
+  <circle cx="-7" r="6.5" fill="#ffd669"/><circle cx="-7" r="3" fill="#644126"/>
+  <path d="M-10-3Q-7-6-4-3M1-.5H11" stroke="#fff5aa"/></g>`,
+  shield: `<path d="M-11-9L0-13 11-9Q12 6 0 13Q-12 6-11-9Z" fill="#d2a555"/>
+  <path d="M-8-7L0-10V10Q-9 4-8-7Z" fill="#8b3230"/><path d="M0-10L8-7Q9 4 0 10Z" fill="#f3dfb4"/>
+  <path d="M0-6L4-1 0 5-4-1Z" fill="#ecb74a"/>`,
+  pickaxe: `<path d="M-9 11L7-11" stroke-width="5.5"/><path d="M-9 11L7-11" stroke="#c37d3e" stroke-width="2.5"/>
+  <path d="M-8-13Q11-13 13 6L5-4 2-6Z" fill="#83999c"/><path d="M-5-12Q6-10 10 0" stroke="#dce2d5"/>`,
+  lantern: `<circle r="15" stroke="none" fill="#f9a922" opacity=".3"/><circle cy="-9" r="4.5" stroke-width="2"/>
+  <path d="M-7-6H7V9H-7Z" fill="#ffbd34"/><path d="M-3 6L0-4 3 6Z" stroke="none" fill="#fffaab"/>
+  <path d="M-4-9H4L9-5H-9ZM-7 7H7L9 11H-9Z" fill="#9d5b2b"/><path d="M-5-5L-4 7M5-5L4 7"/>`,
+  urn: `<path d="M-7-10H7L5-6C15-1 7 6 4 9L6 12H-6L-4 9C-7 6-15-1-5-6Z" fill="#b8643f"/>
+  <path d="M-8-3H8L9 2H-9Z" fill="#e4bb68"/><path d="M-6 0L-3-2 0 0 3-2 6 0M-6-7H6M-4 9H4"/>
+  <ellipse cy="-10" rx="7" ry="2" fill="#594239"/>`,
+  relic: `<path d="M-12 8L-14-7-6-1 0-11 6-1 14-7 12 8Z" fill="#eab04d"/>
+  <path d="M-11 4H11V9H-11Z" fill="#ffe390"/><path d="M0-4L4 1 0 6-4 1Z" fill="#b92738"/>
+  <circle cx="-8" cy="3" r="1.8" fill="#3a928e"/><circle cx="8" cy="3" r="1.8" fill="#3a928e"/>`,
+  rat: `<path d="M-6 4Q-15 3-12-6Q-10-11-4-10" stroke="#7a423e" stroke-width="2.1"/>
+  <path d="M-9 0C-7-10 2-9 7-3L14 4Q4 10-4 7Q-11 6-9 0Z" fill="#77645d"/>
+  <circle cx="2" cy="-4" r="4" fill="#d49b89"/><circle cx="7" cy="1" r="1.3" fill="#241916"/>
+  <path d="M10 4L13 9M6 4L9 10" stroke-width=".9"/>`,
+  slime: `<path d="M-13 6Q-12 2-9 0Q-9-10 0-11Q9-10 10 1Q18 6 10 10H-9Q-14 11-13 6Z" fill="#7caf50"/>
+  <path d="M-8 0Q-7-8 0-8" stroke="#d7f999" stroke-width="3"/>
+  <path d="M-3 0V3M5 0V3" stroke-width="3"/><path d="M0 5Q1 6 2 5"/>`,
+  ghost: `<path d="M-11 11Q-8 7-10 0C-14-18 12-17 10-2Q9 7 13 10L6 7 2 12-2 8-6 12-7 8Z" fill="#d7f4e9"/>
+  <path d="M-6-6Q-4-10 2-9" stroke="white" stroke-width="2"/>
+  <path d="M-4-3V0M4-3V0" stroke-width="3.5"/><ellipse cy="4" rx="1.7" ry="2" fill="#31474b"/>`,
+  beetle: `<path d="M-5-6L-10-7-12-11M5-6L10-7 12-11M-7 0H-12L-14-2M7 0H12L14-2M-6 6L-10 8-11 12M6 6L10 8 11 12" stroke-width="2.2"/>
+  <ellipse cy="2" rx="8" ry="10" fill="#2c7d71"/><path d="M0-4V12M-4-8L-6-12M4-8L6-12"/>
+  <path d="M-6-5Q0-16 6-5Q0 0-6-5Z" fill="#24363c"/><path d="M-5 1V5M4 0V4" stroke="#b3d379" stroke-width="2"/>`,
   chest: `<rect x="-12" y="-10" width="24" height="20" rx="3" fill="#884529"/>
     <path fill="#c87534" d="M-12 0V-6Q-12-10-7-10H7Q12-10 12-6V0Z"/>
     <path d="M-10-6H10M-10 5H10" stroke="#efb65c"/>

@@ -20,7 +20,10 @@ export interface Chamber extends Hall {
   itemSite: Position;
   creatureSite: Position;
 }
-export interface CavePlan extends Required<CaveOptions> {
+export interface CavePlan extends Required<CaveOptions>, Survey {
+  kind: 'cave';
+}
+export interface Survey {
   width: number;
   height: number;
   entrance: Position;
@@ -29,7 +32,7 @@ export interface CavePlan extends Required<CaveOptions> {
   cells: Uint8Array;
   resolution: number;
 }
-const resolution = 4;
+export const resolution = 4;
 const tau = Math.PI * 2;
 const distance = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -257,5 +260,5 @@ export function planCave({ seed, type = 'limestone', size = 'medium', water = 'p
   const fill = basins.length * (water === 'flooded' ? 0.56 : 0.2);
   for (let i = 0; i < fill; i++) cells[basins[i]] = 2;
   connected(cells, stride, Math.floor(entrance.y * resolution) * stride + Math.floor(entrance.x * resolution));
-  return { seed, type, size, water, width, height, resolution, cells, entrance, chambers };
+  return { kind: 'cave', seed, type, size, water, width, height, resolution, cells, entrance, chambers };
 }

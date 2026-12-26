@@ -1,14 +1,44 @@
 import { SeededRandom } from '../utils/random.js';
 import type { CavePlan, Position } from './plan.js';
 import { caveSymbol, type CaveContents, type CaveSymbol } from './contents.js';
+import { constructionDefs, drawConstruction } from './architecture.js';
+import type { UndergroundPlan } from './underground.js';
 import { boundaries } from './contours.js';
 
 export interface CaveRenderOptions extends Partial<CaveContents> {
   /** Spacing in metres, or zero for a clean illustration. */
   grid?: number;
   numbers?: boolean;
+  furnishings?: boolean;
 }
 const palettes = {
+  dungeon: {
+    paper: '#dfd3ba',
+    ink: '#3d3027',
+    stone: '#85705c',
+    light: '#fff1ce',
+    shade: '#c9ac84',
+    water: '#47858b',
+    shoal: '#afdfd8',
+  },
+  crypt: {
+    paper: '#c5cdc0',
+    ink: '#333a36',
+    stone: '#69796e',
+    light: '#f5edd5',
+    shade: '#9aa797',
+    water: '#47858b',
+    shoal: '#afdfd8',
+  },
+  mine: {
+    paper: '#d5bfa3',
+    ink: '#382c27',
+    stone: '#816045',
+    light: '#f5d8a5',
+    shade: '#b5885a',
+    water: '#47858b',
+    shoal: '#afdfd8',
+  },
   limestone: {
     paper: '#e5dac1',
     ink: '#43382d',
@@ -174,7 +204,7 @@ function details(plan: CavePlan, c: Colours, rng: SeededRandom) {
     <path clip-path="url(#lake)" d="${ripples}" stroke="#fff" opacity=".65" stroke-width=".07"/>`;
 }
 
-function contents(plan: CavePlan, { items, creatures }: Partial<CaveContents>) {
+function contents(plan: UndergroundPlan, { items, creatures }: Partial<CaveContents>) {
   function mark(kind: CaveSymbol | null | undefined, site: Position) {
     if (!kind) return '';
     const art = caveSymbol(kind);
@@ -187,15 +217,20 @@ function contents(plan: CavePlan, { items, creatures }: Partial<CaveContents>) {
 }
 
 /** A self-contained vector illustration. ViewBox units are metres. */
-export function renderCave(
-  plan: CavePlan,
-  { grid = 0, numbers = false, items, creatures }: CaveRenderOptions = {},
+export function renderCave(plan: CavePlan, options: CaveRenderOptions = {}): string {
+  return renderUnderground(plan, options);
+}
+
+export function renderUnderground(
+  plan: UndergroundPlan,
+  { grid = 0, numbers = false, items, creatures, furnishings = true }: CaveRenderOptions = {},
 ): string {
   if (!Number.isFinite(grid) || grid < 0 || (grid > 0 && grid < 0.25))
     throw new RangeError('Grid spacing must be zero or at least 0.25 metres');
   const { width: w, height: h, entrance: e } = plan;
-  const c = palettes[plan.type];
-  const rings = boundaries(plan, 1);
+  const c = palettes[plan.kind === 'cave' ? plan.type : plan.kind];
+  const built = plan.kind === 'dungeon' || plan.kind === 'crypt';
+  const rings = boundaries(plan, 1, built);
   const floor = outline(rings),
     water = outline(boundaries(plan, 2));
   const frame = `M0 0H${w}V${h}H0Z`;
@@ -208,8 +243,9 @@ export function renderCave(
         )
         .join('')
     : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 20}" height="${h * 20}" role="img" aria-label="${plan.type} cave, seed ${plan.seed}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 20}" height="${h * 20}" role="img" aria-label="${plan.kind === 'cave' ? plan.type + ' cave' : plan.kind}, seed ${plan.seed}">
   <defs>
+    ${plan.kind === 'cave' ? '' : constructionDefs(plan.kind)}
     <path id="rim" d="${floor}" fill-rule="evenodd" clip-rule="evenodd"/>
     <path id="pool" d="${water}" fill-rule="evenodd" clip-rule="evenodd"/>
     <clipPath id="excavation"><use href="#rim"/></clipPath>
@@ -226,7 +262,14 @@ export function renderCave(
     <g clip-path="url(#rock)">
       <use href="#rim" stroke="${c.stone}" stroke-width="4.5" opacity=".22"/>
       <use href="#rim" stroke="${c.stone}" stroke-width="2.1" opacity=".53"/>
-      ${hatching(rings, rng)}
+      ${
+        built
+          ? `<use href="#rim" stroke="url(#masonry)" stroke-width="4.4"/>
+         <use href="#rim" stroke="${c.ink}" stroke-width="1.8"/>
+         <use href="#rim" stroke="${c.stone}" stroke-width="1.49"/>
+         <use href="#rim" stroke="${c.ink}" stroke-dasharray=".085 1.22" stroke-width="1.55"/>`
+          : hatching(rings, rng)
+      }
     </g>
     <use href="#rim" fill="${c.light}" stroke-width=".25"/>
     <g clip-path="url(#excavation)">
@@ -239,7 +282,7 @@ export function renderCave(
         <use href="#pool" stroke="${c.shoal}" stroke-width="1.32"/>
         <use href="#pool" stroke="white" stroke-width=".4" opacity=".77"/>
       </g>
-      ${details(plan, c, rng)}
+      ${plan.kind === 'cave' ? details(plan, c, rng) : drawConstruction(plan, furnishings)}
     </g>
     <use href="#rim" stroke-width=".17"/>
     <rect width="100%" height="100%" stroke="none" fill="url(#grain)"/>

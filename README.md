@@ -138,6 +138,30 @@ generate both arrays or supply your own entries from `CAVE_ITEMS` and
 `CAVE_CREATURES`. A null entry leaves that position empty. Omit either
 array from `renderCave` to hide that entire layer.
 
+## Dungeons, mines and crypts
+
+Use `planUnderground` to choose a dungeon, mine, crypt or natural cave.
+The same seed and settings produce the same layout. All maps are single
+levels. Stairs and hoists mark features within a level.
+
+```ts
+import { planUnderground, renderUnderground, populateCave } from 'settlemaker';
+
+const plan = planUnderground({ kind: 'mine', seed: 381, size: 'medium', loops: true });
+const svg = renderUnderground(plan, {
+  ...populateCave(plan),
+  numbers: true,
+  furnishings: true,
+});
+```
+
+Dungeons join purpose-built rooms with corridors. Mines branch from a cart
+track, and crypts arrange burial chambers along a central aisle. For these
+three dry layouts, set `loops: false` to omit extra passages or render with
+`furnishings: false` to hide room artwork. The item and creature catalogues
+are available in `UNDERGROUND_CONTENTS[plan.kind]`. Use `kind: 'cave'` for
+natural geology and water options.
+
 ## Biomes, roads and water
 
 The default artwork covers **temperate, desert, tundra, tropical and coastal**

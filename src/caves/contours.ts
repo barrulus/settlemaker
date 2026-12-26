@@ -1,8 +1,8 @@
-import type { CavePlan, Position } from './plan.js';
+import type { Survey, Position } from './plan.js';
 
 /** Follow the cell faces with floor (or water) on the right. At a diagonal
  * contact take the right turn so two pools never become a figure of eight. */
-export function boundaries(plan: CavePlan, level: 1 | 2): Position[][] {
+export function boundaries(plan: Survey, level: 1 | 2, masonry = false): Position[][] {
   const { cells, width, resolution } = plan;
   const stride = width * resolution;
   const edges = new Map<number, number[]>();
@@ -37,6 +37,17 @@ export function boundaries(plan: CavePlan, level: 1 | 2): Position[][] {
       // rounding the entire wall into a single smooth spline.
       const n = ring.length;
       if (n < 10) continue;
+      if (masonry) {
+        // Keep right angles crisp. Only turns need a vertex on a straight wall.
+        rings.push(
+          ring.filter((p, i) => {
+            const a = ring[(i + n - 1) % n],
+              b = ring[(i + 1) % n];
+            return a.x !== b.x && a.y !== b.y;
+          }),
+        );
+        continue;
+      }
       const smoothed: Position[] = [];
       for (let i = 0; i < n; i += 2) {
         const a = ring[(i + n - 1) % n],
