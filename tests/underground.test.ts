@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   planCave,
+  symbolScale,
+  isBuilding,
   renderCave,
   planUnderground,
   renderUnderground,
@@ -13,6 +15,7 @@ import {
 function checkRoutes(p: UndergroundPlan) {
   const { cells, width, resolution: r } = p;
   const stride = width * r;
+  const radius = 1.48 * symbolScale(p.kind);
   const at = (c: { x: number; y: number }) => Math.floor(c.x * r) + stride * Math.floor(c.y * r);
   const pending = [at(p.entrance)];
   const visited = new Uint8Array(cells.length);
@@ -33,7 +36,7 @@ function checkRoutes(p: UndergroundPlan) {
       expect(visited[at(site)]).toBe(1);
       for (let k = 0; k < 16; k++) {
         const a = (k * Math.PI) / 8;
-        if (!visited[at({ x: site.x + 1.48 * Math.cos(a), y: site.y + 1.48 * Math.sin(a) })])
+        if (!visited[at({ x: site.x + radius * Math.cos(a), y: site.y + radius * Math.sin(a) })])
           throw new Error('Symbol overlaps a wall');
       }
     }
@@ -41,7 +44,7 @@ function checkRoutes(p: UndergroundPlan) {
 }
 
 describe('underground surveys', () => {
-  for (const kind of ['dungeon', 'mine', 'crypt'] as const) {
+  for (const kind of ['dungeon', 'mine', 'crypt', 'house', 'castle'] as const) {
     it(kind + ' stays connected with and without side routes', () => {
       for (const size of CAVE_SIZES)
         for (const seed of [0, 1, 7, 63, 381, 17621, 4294967295]) {
@@ -55,7 +58,7 @@ describe('underground surveys', () => {
         }
     });
     it(kind + ' renders deterministic artwork, including its own contents', () => {
-      const options = { kind, seed: 63 };
+      const options = { kind, seed: 63, size: 'large' as const };
       const plan = planUnderground(options);
       const contents = populateCave(plan);
       const svg = renderUnderground(plan, contents);
@@ -63,6 +66,8 @@ describe('underground surveys', () => {
       expect(svg).not.toMatch(/NaN|Infinity|undefined|href="[^#]/);
       for (const name of [...UNDERGROUND_CONTENTS[kind].items, ...UNDERGROUND_CONTENTS[kind].creatures])
         expect(svg).toContain('data-symbol="' + name + '"');
+      const ids = new Set([...svg.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]));
+      for (const ref of svg.matchAll(/href="#([^"]+)"/g)) expect(ids.has(ref[1]), ref[1]).toBe(true);
       const plain = renderUnderground(plan, { furnishings: false });
       expect(plain).not.toContain('data-symbol=');
       expect(plain).not.toContain('<title>');
@@ -79,8 +84,8 @@ describe('underground surveys', () => {
 });
 
 describe('linked levels', () => {
-  for (const kind of ['dungeon', 'mine'] as const) {
-    it(kind + ' has aligned, reciprocal routes from the entrance to the bottom', () => {
+  for (const kind of ['dungeon', 'mine', 'house', 'castle'] as const) {
+    it(kind + ' has aligned, reciprocal routes between every floor', () => {
       for (const size of CAVE_SIZES) {
         const options = { kind, seed: 381, size, levels: 5 };
         const floors = Array.from({ length: 5 }, (_, i) => planUnderground({ ...options, level: i + 1 }));
@@ -100,7 +105,10 @@ describe('linked levels', () => {
             expect(
               p.cells[Math.floor(y * p.resolution) * p.width * p.resolution + Math.floor(x * p.resolution)],
             ).toBe(1);
-            expect(other.cells.some((v, i) => v !== p.cells[i])).toBe(true);
+            if (isBuilding(kind)) {
+              expect(svg).toContain(`aria-label="${to > p.level ? 'Up' : 'Down'} to level ${to}"`);
+              expect(other.chambers.map((c) => c.use)).not.toEqual(p.chambers.map((c) => c.use));
+            } else expect(other.cells.some((v, i) => v !== p.cells[i])).toBe(true);
           }
         }
         const flat = planUnderground({ ...options, levels: 1 });
@@ -151,5 +159,39 @@ describe('linked levels', () => {
         p.cells.some((cell, i) => cell > basic.cells[i] && depth(i / p.width / p.resolution ** 2) > 30),
       ).toBe(true);
     }
+  });
+});
+
+describe('building interiors', () => {
+  it('keeps the courtyard below a hollow upper gallery and aligns all four towers', () => {
+    const ground = planUnderground({ kind: 'castle', seed: 381 });
+    const above = planUnderground({ kind: 'castle', seed: 381, level: 2 });
+    if (ground.kind !== 'castle' || above.kind !== 'castle') throw new Error('Expected castle');
+    const centre =
+      ((ground.height / 2) * ground.resolution * ground.width + ground.width / 2) * ground.resolution;
+    expect(ground.cells[centre]).toBe(1);
+    expect(above.cells[centre]).toBe(0);
+    expect(ground.chambers.filter((c) => c.shape === 'round')).toHaveLength(4);
+    expect(above.chambers.filter((c) => c.shape === 'round')).toEqual(
+      ground.chambers.filter((c) => c.shape === 'round'),
+    );
+    expect(ground.chambers.map((c) => c.use)).toContain('Gatehouse');
+    expect(above.chambers.map((c) => c.use)).toContain('Throne room');
+  });
+  it('keeps the entrance at ground level and private rooms upstairs', () => {
+    const house = planUnderground({ kind: 'house', seed: 781 });
+    const upper = planUnderground({ kind: 'house', seed: 781, level: 2 });
+    if (house.kind !== 'house' || upper.kind !== 'house') throw new Error('Expected house');
+    expect(house.chambers.map((c) => c.use)).toEqual(
+      expect.arrayContaining(['Kitchen', 'Dining room', 'Entrance hall']),
+    );
+    expect(upper.chambers.map((c) => c.use)).toEqual(expect.arrayContaining(['Landing', 'Bedroom']));
+    expect(house.fittings.filter((f) => f.kind === 'window').length).toBeGreaterThan(4);
+    expect(
+      upper.cells[
+        Math.floor(house.entrance.y * house.resolution) * house.width * house.resolution +
+          house.entrance.x * house.resolution
+      ],
+    ).toBe(0);
   });
 });

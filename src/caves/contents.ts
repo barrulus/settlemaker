@@ -4,6 +4,8 @@ import type { UndergroundPlan } from './underground.js';
 export const CAVE_ITEMS = ['chest', 'campfire', 'supplies', 'bones'] as const;
 export const CAVE_CREATURES = ['bat', 'spider', 'snake', 'salamander'] as const;
 export const UNDERGROUND_CONTENTS = {
+  house: { items: ['book', 'lantern', 'key', 'supplies'], creatures: ['cat', 'dog', 'rat', 'spider'] },
+  castle: { items: ['shield', 'chest', 'key', 'relic'], creatures: ['guard', 'dog', 'rat', 'ghost'] },
   cave: { items: CAVE_ITEMS, creatures: CAVE_CREATURES },
   dungeon: { items: ['chest', 'key', 'shield', 'supplies'], creatures: ['rat', 'spider', 'slime', 'snake'] },
   mine: {
@@ -47,6 +49,17 @@ export function populateCave(plan: UndergroundPlan): CaveContents {
 // Small ink drawings in a 32-unit square centred at the origin. The editor
 // swatches and the downloadable map use the very same vectors.
 const symbols: Record<CaveSymbol, string> = {
+  book: `<g transform="rotate(-16)"><rect x="-9" y="-11" width="18" height="23" rx="2" fill="#784b32"/><path d="M-7 7H9V10H-7Z" fill="#fff1cb"/><rect x="-9" y="-12" width="18" height="20" rx="2" fill="#a73e31"/><path d="M-5-12V8M-2-2L2-7 6-2 2 3Z" stroke="#efc878"/></g>`,
+  cat: `<path d="M5 10Q16 7 12-6" stroke-width="5"/><path d="M5 10Q16 7 12-6" stroke="#e49643" stroke-width="2.4"/>
+    <ellipse cy="4" rx="7" ry="9" fill="#db8637"/><path d="M-9-2L-9-13-3-9H3L9-13 9-2Q0 9-9-2Z" fill="#f5b355"/>
+    <path d="M-5-5V-3M5-5V-3M-1-1H1M-8-1L-13-2M8-1L13-2"/><path d="M-3 6H3L2 11H-2Z" fill="#fff2cc" stroke="none"/>`,
+  dog: `<path d="M4 10Q13 10 12 2" stroke-width="4"/><ellipse cy="4" rx="7.5" ry="9" fill="#a46842"/>
+    <path d="M-7 3H7V6H-7Z" fill="#b93823"/><ellipse cy="-4" rx="9" ry="8" fill="#dda066"/>
+    <path d="M-6-11Q-14-10-12 0Q-9 3-6-11ZM6-11Q14-10 12 0Q9 3 6-11Z" fill="#663f2a"/>
+    <ellipse cy=".5" rx="5" ry="3.5" fill="#fff0cd"/><path d="M-4-6V-5M4-6V-5M-1-1H1" stroke-width="2.5"/>`,
+  guard: `<path d="M-9 12L-7 0H6L9 12Z" fill="#a63f2e"/><path d="M-7-3H7V4L0 8-7 4Z" fill="#788895"/>
+    <path d="M-9-3Q-9-12 0-12Q9-12 9-3V-1H-9Z" fill="#c4cfd0"/><path d="M0-12V6M-7 1H7" stroke-width="2.4"/>
+    <path d="M-2-12H2V-1H-2Z" fill="#e7ae48"/><path d="M-10 4L-5 2 0 4Q0 11-5 13Q-10 11-10 4Z" fill="#365875"/><path d="M-5 4V10M-8 6H-2" stroke="#ffcf70"/>`,
   key: `<g transform="rotate(-42)"><path d="M-4-2H13V4H10V2H7V6H4V2H-4Z" fill="#e7a943"/>
   <circle cx="-7" r="6.5" fill="#ffd669"/><circle cx="-7" r="3" fill="#644126"/>
   <path d="M-10-3Q-7-6-4-3M1-.5H11" stroke="#fff5aa"/></g>`,

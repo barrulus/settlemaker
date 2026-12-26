@@ -1,3 +1,4 @@
+import { isBuilding, symbolScale } from './underground.js';
 import type { BuiltPlan, BuiltRoom, Fitting } from './underground.js';
 import { SeededRandom } from '../utils/random.js';
 
@@ -55,6 +56,14 @@ export function constructionDefs(kind: BuiltPlan['kind']) {
     <path d="M-.43-.12L0-.59 .43-.12 0 .31Z" fill="#e4b258"/>
     ${icon('torch', -1.36, -0.12)}${icon('torch', 1.36, -0.12)}
   </g>`
+  }${
+    isBuilding(kind) || mine
+      ? ` <g id="barrel" stroke-width=".11">
+  <circle cx=".1" cy=".16" r=".91" fill="#5c4231"/><circle r=".9" fill="#ae7042"/><circle r=".68" fill="#dcaa6e"/>
+  <path d="M-.61-.25H.61M-.62 .22H.62" stroke-width=".07"/>
+ </g>
+`
+      : ''
   }`;
 }
 
@@ -64,10 +73,6 @@ function mineDefs() {
   <path d="M-.69 .43L-.9-.84-.34-.58-.04 .24ZM.16 .29L.57-.8 1-.49 .69 .51Z" fill="#df8739"/>
   <path d="M-.3 .23L-.49-.9 .02-1.34 .41-.72 .31 .45Z" fill="#f7bf4f"/>
   <path d="M.02-1.34L.12-.58-.3 .23-.49-.9Z" fill="#fff2a4"/>
- </g>
- <g id="barrel" stroke-width=".11">
-  <circle cx=".1" cy=".16" r=".91" fill="#5c4231"/><circle r=".9" fill="#ae7042"/><circle r=".68" fill="#dcaa6e"/>
-  <path d="M-.61-.25H.61M-.62 .22H.62" stroke-width=".07"/>
  </g>
  <g id="shaft" stroke-width=".12">
    <rect x="-1.9" y="-1.5" width="3.8" height="3" fill="#a2653e"/>
@@ -194,6 +199,8 @@ function fitting(f: Fitting) {
   const post = `<path d="M-.26-1.72H.26V1.72H-.26Z" fill="#ab6a34" stroke-width=".12"/>
   <path d="M-.08-1.65V1.65" stroke="#e5ae6c" stroke-width=".08"/>`;
   switch (f.kind) {
+    case 'window':
+      return '';
     case 'pillar':
       return icon('column', 0, 0);
     case 'support':
@@ -261,12 +268,12 @@ export function drawConstruction(plan: BuiltPlan, furnished: boolean) {
 export function drawLevelLinks(plan: BuiltPlan) {
   return plan.links
     .map(({ x, y, to, kind }) => {
-      const up = to < plan.level;
+      const up = isBuilding(plan.kind) ? to > plan.level : to < plan.level;
       const artwork =
         kind === 'stairs'
           ? group(-1.45, 0, stairs(), up ? 180 : 0)
           : group(-1.45, 0, '<g transform="scale(.76)"><use href="#shaft"/></g>');
-      return `<g transform="translate(${x} ${y})" data-level="${to}" aria-label="${up ? 'Up' : 'Down'} to level ${to}" stroke-width=".13">
+      return `<g transform="translate(${x} ${y}) scale(${symbolScale(plan.kind)})" data-level="${to}" aria-label="${up ? 'Up' : 'Down'} to level ${to}" stroke-width=".13">
       <rect x="-3.15" y="-1.45" width="6.3" height="2.9" rx=".45" fill="${up ? '#2f5b59' : '#833e26'}" stroke="#ffe7b1"/>
       ${artwork}
       <path transform="translate(.82 0) scale(1 ${up ? 1 : -1})" d="M0 .73V-.73M-.46-.21L0-.78 .46-.21" stroke="#fff1cc" stroke-width=".25"/>

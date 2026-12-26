@@ -170,6 +170,27 @@ three dry layouts, set `loops: false` to omit extra passages or render with
 are available in `UNDERGROUND_CONTENTS[plan.kind]`. Use `kind: 'cave'` for
 natural geology and water options.
 
+## Houses and castles
+
+The same API supports buildings. Level 1 is the ground floor and increasing
+numbers go upstairs. Houses default to two floors and castles to three.
+Choose one to five with `levels`. Each stair has a return link at the same
+coordinates on the adjoining floor.
+
+```ts
+import { planUnderground, renderUnderground, populateCave } from 'settlemaker';
+
+const house = planUnderground({ kind: 'house', seed: 381 });
+const gallery = planUnderground({ kind: 'castle', seed: 381, level: 2 });
+const home = renderUnderground(house, populateCave(house));
+const upper = renderUnderground(gallery, { numbers: true });
+```
+
+Use `loops: false` to omit extra doors. The castle courtyard remains visible
+from the upper galleries. Only the ground floor contains walkable courtyard
+cells. `UNDERGROUND_CONTENTS.house` includes pets and household items, and
+`UNDERGROUND_CONTENTS.castle` includes guards and heraldic equipment.
+
 ## Biomes, roads and water
 
 The default artwork covers **temperate, desert, tundra, tropical and coastal**

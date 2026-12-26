@@ -2,7 +2,8 @@ import { SeededRandom } from '../utils/random.js';
 import type { CavePlan, Position } from './plan.js';
 import { caveSymbol, type CaveContents, type CaveSymbol } from './contents.js';
 import { constructionDefs, drawConstruction, drawLevelLinks } from './architecture.js';
-import type { UndergroundPlan } from './underground.js';
+import { drawBuilding, interiorDefs } from './interiors.js';
+import { isBuilding, symbolScale, type UndergroundPlan } from './underground.js';
 import { boundaries } from './contours.js';
 
 export interface CaveRenderOptions extends Partial<CaveContents> {
@@ -12,6 +13,24 @@ export interface CaveRenderOptions extends Partial<CaveContents> {
   furnishings?: boolean;
 }
 const palettes = {
+  house: {
+    paper: '#d7d7b6',
+    ink: '#412d24',
+    stone: '#aa8556',
+    light: '#fff0cd',
+    shade: '#bb8343',
+    water: '#47858b',
+    shoal: '#afdfd8',
+  },
+  castle: {
+    paper: '#c5ceae',
+    ink: '#38302b',
+    stone: '#82776a',
+    light: '#fdf0cc',
+    shade: '#a18d73',
+    water: '#47858b',
+    shoal: '#afdfd8',
+  },
   dungeon: {
     paper: '#dfd3ba',
     ink: '#3d3027',
@@ -210,7 +229,7 @@ function contents(plan: UndergroundPlan, { items, creatures }: Partial<CaveConte
   function mark(kind: CaveSymbol | null | undefined, site: Position) {
     if (!kind) return '';
     const art = caveSymbol(kind);
-    return `<g data-symbol="${kind}" transform="translate(${point(site.x, site.y)}) scale(.092)">
+    return `<g data-symbol="${kind}" transform="translate(${point(site.x, site.y)}) scale(${0.092 * symbolScale(plan.kind)})">
       <title>${kind}</title><ellipse cx="1" cy="4" rx="13" ry="10" fill="#472f21" opacity=".2" stroke="none"/>${art}</g>`;
   }
   return plan.chambers
@@ -231,7 +250,8 @@ export function renderUnderground(
     throw new RangeError('Grid spacing must be zero or at least 0.25 metres');
   const { width: w, height: h, entrance: e } = plan;
   const c = palettes[plan.kind === 'cave' ? plan.type : plan.kind];
-  const built = plan.kind === 'dungeon' || plan.kind === 'crypt';
+  const building = isBuilding(plan.kind);
+  const built = building || plan.kind === 'dungeon' || plan.kind === 'crypt';
   const rings = boundaries(plan, 1, built);
   const floor = outline(rings),
     water = outline(boundaries(plan, 2));
@@ -241,13 +261,14 @@ export function renderUnderground(
     ? plan.chambers
         .map(
           (room, i) =>
-            `<g transform="translate(${point(room.x, room.y)})"><circle r="1.04" fill="${c.ink}" stroke="${c.light}" stroke-width=".12"/><text y=".4" font-family="Georgia,serif" text-anchor="middle" font-weight="bold" font-size="1.24" fill="${c.light}" stroke="none">${i + 1}</text></g>`,
+            `<g transform="translate(${point(room.x, room.y)}) scale(${symbolScale(plan.kind)})"><circle r="1.04" fill="${c.ink}" stroke="${c.light}" stroke-width=".12"/><text transform="scale(.1)" y="4" font-family="Georgia,serif" text-anchor="middle" font-weight="bold" font-size="12.4" fill="${c.light}" stroke="none">${i + 1}</text></g>`,
         )
         .join('')
     : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 20}" height="${h * 20}" role="img" aria-label="${plan.kind === 'cave' ? plan.type + ' cave' : plan.kind + ', level ' + plan.level + ' of ' + plan.levels}, seed ${plan.seed}">
   <defs>
     ${plan.kind === 'cave' ? '' : constructionDefs(plan.kind)}
+    ${building ? interiorDefs() : ''}
     <path id="rim" d="${floor}" fill-rule="evenodd" clip-rule="evenodd"/>
     <path id="pool" d="${water}" fill-rule="evenodd" clip-rule="evenodd"/>
     <clipPath id="excavation"><use href="#rim"/></clipPath>
@@ -261,7 +282,10 @@ export function renderUnderground(
   </defs>
   <rect width="100%" height="100%" fill="${c.paper}"/>
   <g stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="${c.ink}">
-    <g clip-path="url(#rock)">
+    ${
+      plan.kind !== 'cave' && building
+        ? drawBuilding(plan, furnishings)
+        : `<g clip-path="url(#rock)">
       <use href="#rim" stroke="${c.stone}" stroke-width="4.5" opacity=".22"/>
       <use href="#rim" stroke="${c.stone}" stroke-width="2.1" opacity=".53"/>
       ${
@@ -286,11 +310,12 @@ export function renderUnderground(
       </g>
       ${plan.kind === 'cave' ? details(plan, c, rng) : drawConstruction(plan, furnishings)}
     </g>
-    <use href="#rim" stroke-width=".17"/>
+    <use href="#rim" stroke-width=".17"/>`
+    }
     <rect width="100%" height="100%" stroke="none" fill="url(#grain)"/>
     ${grid ? '<use href="#rim" fill="url(#squares)" stroke="none" opacity=".58"/>' : ''}
     ${
-      plan.kind !== 'cave' && plan.level > 1
+      building || (plan.kind !== 'cave' && plan.level > 1)
         ? ''
         : `<g transform="translate(${point(e.x, e.y)})">
       <path d="M-3.45 0H.6M-.4 -.55L.62 0 -.4 .55" stroke="${c.light}" stroke-width=".51"/>

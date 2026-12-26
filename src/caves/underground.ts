@@ -1,8 +1,9 @@
+import { house, castle } from './buildings.js';
+import { survey, excavate, fitting, room, point } from './construction.js';
 import { SeededRandom } from '../utils/random.js';
 import {
   CAVE_SIZES,
   planCave,
-  resolution,
   type Survey,
   type Position,
   type CavePlan,
@@ -10,22 +11,46 @@ import {
   type Chamber,
 } from './plan.js';
 
-export const UNDERGROUND_KINDS = ['cave', 'dungeon', 'mine', 'crypt'] as const;
+export const UNDERGROUND_KINDS = ['cave', 'dungeon', 'mine', 'crypt', 'house', 'castle'] as const;
 export type UndergroundKind = (typeof UNDERGROUND_KINDS)[number];
 export const MAX_LEVELS = 5;
 export function defaultLevels(kind: UndergroundKind) {
-  return kind === 'dungeon' || kind === 'mine' ? 3 : 1;
+  if (kind === 'house') return 2;
+  return kind === 'dungeon' || kind === 'mine' || kind === 'castle' ? 3 : 1;
+}
+
+export function isBuilding(kind: UndergroundKind) {
+  return kind === 'house' || kind === 'castle';
+}
+
+/** Scale all tokens and their hit targets to the size of the rooms. */
+export function symbolScale(kind: UndergroundKind) {
+  return kind === 'house' ? 0.42 : kind === 'castle' ? 0.68 : 1;
 }
 
 export interface UndergroundOptions extends CaveOptions {
   kind?: UndergroundKind;
   /** Side connections in addition to the routes required for access. */
   loops?: boolean;
-  /** One-based floor, counting downwards from the surface. */
+  /** One-based floor, counting from ground level, upwards inside buildings. */
   level?: number;
   levels?: number;
 }
 export type RoomUse =
+  | 'Entrance hall'
+  | 'Landing'
+  | 'Kitchen'
+  | 'Dining room'
+  | 'Parlour'
+  | 'Bedroom'
+  | 'Study'
+  | 'Pantry'
+  | 'Nursery'
+  | 'Watchtower'
+  | 'Armoury'
+  | 'Gatehouse'
+  | 'Courtyard'
+  | 'Throne room'
   | 'Guardroom'
   | 'Vault'
   | 'Library'
@@ -48,10 +73,10 @@ export interface BuiltRoom extends Chamber {
   halfWidth: number;
   halfHeight: number;
   use: RoomUse;
-  shape: 'square' | 'octagon' | 'rock';
+  shape: 'square' | 'octagon' | 'rock' | 'round';
 }
 export interface Fitting extends Position {
-  kind: 'door' | 'gate' | 'support' | 'cart' | 'pillar';
+  kind: 'door' | 'gate' | 'support' | 'cart' | 'pillar' | 'window';
   angle: number;
 }
 export interface LevelLink extends Position {
@@ -70,75 +95,8 @@ export interface BuiltPlan extends Survey {
   links: LevelLink[];
 }
 export type UndergroundPlan = CavePlan | BuiltPlan;
-const point = (x: number, y: number) => ({ x, y });
 const length = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.y - b.y);
 const choose = <T>(rng: SeededRandom, list: T[]) => list[rng.int(0, list.length)];
-
-function survey(
-  kind: BuiltPlan['kind'],
-  seed: number,
-  size: BuiltPlan['size'],
-  width: number,
-  height: number,
-  level = 1,
-  levels = 1,
-): BuiltPlan {
-  return {
-    kind,
-    seed,
-    size,
-    width,
-    height,
-    resolution,
-    entrance: point(4, height / 2),
-    chambers: [],
-    fittings: [],
-    rails: [],
-    level,
-    levels,
-    links: [],
-    cells: new Uint8Array(width * height * resolution ** 2),
-  };
-}
-
-function excavate(p: BuiltPlan, centre: Position, w: number, h: number, cut = 0) {
-  const r = p.resolution;
-  for (let j = Math.floor((centre.y - h) * r); j < (centre.y + h) * r; j++) {
-    const y = Math.abs((j + 0.5) / r - centre.y);
-    for (let i = Math.floor((centre.x - w) * r); i < (centre.x + w) * r; i++) {
-      const x = Math.abs((i + 0.5) / r - centre.x);
-      if (x <= w && y <= h && x + y <= w + h - cut) p.cells[j * p.width * r + i] = 1;
-    }
-  }
-}
-
-function room(
-  p: BuiltPlan,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  use: RoomUse,
-  shape: BuiltRoom['shape'] = 'square',
-) {
-  const c: BuiltRoom = {
-    x,
-    y,
-    radius: Math.hypot(w, h),
-    halfWidth: w,
-    halfHeight: h,
-    shape,
-    use,
-    itemSite: point(x - 2.75, y),
-    creatureSite: point(x + 2.75, y),
-  };
-  p.chambers.push(c);
-  excavate(p, c, w, h, shape === 'square' ? 0 : Math.min(w, h) * 0.53);
-  return c;
-}
-function fitting(p: BuiltPlan, kind: Fitting['kind'], x: number, y: number, angle = 0) {
-  p.fittings.push({ kind, x, y, angle });
-}
 
 /** A passage is dug one axis at a time. Fittings sit on the actual wall
  * crossings so a stepped corridor can never leave a door out in the rock. */
@@ -503,6 +461,8 @@ export function planUnderground({
   )
     throw new RangeError('Invalid underground map options');
   if (kind === 'cave') return planCave({ seed, size, ...options });
+  if (kind === 'house') return house(seed, size, loops, level, levels);
+  if (kind === 'castle') return castle(seed, size, loops, level, levels);
   if (kind === 'crypt') return crypt(seed, size, loops);
   if (kind === 'mine') return mine(seed, size, loops, level, levels);
   // Recreate the stair chain from the seed, including on a direct link to a
