@@ -141,13 +141,14 @@ array from `renderCave` to hide that entire layer.
 ## Dungeons, mines and crypts
 
 Use `planUnderground` to choose a dungeon, mine, crypt or natural cave.
-The same seed and settings produce the same layout. All maps are single
-levels. Stairs and hoists mark features within a level.
+The same seed and settings produce the same layout. Dungeons and mines
+default to three levels and accept one to five. Caves and crypts have one.
+Count levels downwards from 1 at the surface.
 
 ```ts
 import { planUnderground, renderUnderground, populateCave } from 'settlemaker';
 
-const plan = planUnderground({ kind: 'mine', seed: 381, size: 'medium', loops: true });
+const plan = planUnderground({ kind: 'mine', seed: 381, size: 'medium', loops: true, level: 2, levels: 3 });
 const svg = renderUnderground(plan, {
   ...populateCave(plan),
   numbers: true,
@@ -155,8 +156,15 @@ const svg = renderUnderground(plan, {
 });
 ```
 
+Each call returns one floor. On built maps, `plan.links` contains the
+coordinates, type and destination (`to`) for each stair or hoist. Request the
+same options with `level` set to that destination for the matching landing.
+Only the top floor has an exterior entrance. Stairs and hoists stay visible
+when furnishings are hidden. Single-level maps have no vertical links.
+
 Dungeons join purpose-built rooms with corridors. Mines branch from a cart
-track, and crypts arrange burial chambers along a central aisle. For these
+track into winding headings and crosscuts. Crypts have two burial galleries
+leading to the mausoleum and an optional central aisle. For these
 three dry layouts, set `loops: false` to omit extra passages or render with
 `furnishings: false` to hide room artwork. The item and creature catalogues
 are available in `UNDERGROUND_CONTENTS[plan.kind]`. Use `kind: 'cave'` for

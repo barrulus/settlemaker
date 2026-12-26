@@ -1,7 +1,7 @@
 import { SeededRandom } from '../utils/random.js';
 import type { CavePlan, Position } from './plan.js';
 import { caveSymbol, type CaveContents, type CaveSymbol } from './contents.js';
-import { constructionDefs, drawConstruction } from './architecture.js';
+import { constructionDefs, drawConstruction, drawLevelLinks } from './architecture.js';
 import type { UndergroundPlan } from './underground.js';
 import { boundaries } from './contours.js';
 
@@ -72,7 +72,9 @@ const f = (n: number) => Number(n.toFixed(2));
 const point = (x: number, y: number) => `${f(x)} ${f(y)}`;
 
 function outline(rings: Position[][]) {
-  return rings.map((ring) => ring.map(({ x, y }, i) => `${i ? 'L' : 'M'}${point(x, y)}`).join('') + 'Z').join('');
+  return rings
+    .map((ring) => ring.map(({ x, y }, i) => `${i ? 'L' : 'M'}${point(x, y)}`).join('') + 'Z')
+    .join('');
 }
 
 // Each pen stroke follows the wall normal. Pairs of short and long strokes
@@ -243,7 +245,7 @@ export function renderUnderground(
         )
         .join('')
     : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 20}" height="${h * 20}" role="img" aria-label="${plan.kind === 'cave' ? plan.type + ' cave' : plan.kind}, seed ${plan.seed}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 20}" height="${h * 20}" role="img" aria-label="${plan.kind === 'cave' ? plan.type + ' cave' : plan.kind + ', level ' + plan.level + ' of ' + plan.levels}, seed ${plan.seed}">
   <defs>
     ${plan.kind === 'cave' ? '' : constructionDefs(plan.kind)}
     <path id="rim" d="${floor}" fill-rule="evenodd" clip-rule="evenodd"/>
@@ -287,11 +289,16 @@ export function renderUnderground(
     <use href="#rim" stroke-width=".17"/>
     <rect width="100%" height="100%" stroke="none" fill="url(#grain)"/>
     ${grid ? '<use href="#rim" fill="url(#squares)" stroke="none" opacity=".58"/>' : ''}
-    <g transform="translate(${point(e.x, e.y)})">
+    ${
+      plan.kind !== 'cave' && plan.level > 1
+        ? ''
+        : `<g transform="translate(${point(e.x, e.y)})">
       <path d="M-3.45 0H.6M-.4 -.55L.62 0 -.4 .55" stroke="${c.light}" stroke-width=".51"/>
       <path d="M-3.45 0H.6M-.4 -.55L.62 0 -.4 .55" stroke-width=".25"/>
-    </g>
+    </g>`
+    }
     ${contents(plan, { items, creatures })}
     ${labels}
+    ${plan.kind === 'cave' ? '' : drawLevelLinks(plan)}
   </g></svg>`;
 }

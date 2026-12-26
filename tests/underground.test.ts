@@ -77,3 +77,79 @@ describe('underground surveys', () => {
     expect(() => planUnderground({ kind: 'invalid' as 'mine', seed: 6 })).toThrow();
   });
 });
+
+describe('linked levels', () => {
+  for (const kind of ['dungeon', 'mine'] as const) {
+    it(kind + ' has aligned, reciprocal routes from the entrance to the bottom', () => {
+      for (const size of CAVE_SIZES) {
+        const options = { kind, seed: 381, size, levels: 5 };
+        const floors = Array.from({ length: 5 }, (_, i) => planUnderground({ ...options, level: i + 1 }));
+        for (const p of floors) {
+          if (p.kind === 'cave') throw new Error('Expected built plan');
+          checkRoutes(p);
+          expect(p.links.map((l) => l.to).sort()).toEqual(
+            [p.level - 1, p.level + 1].filter((n) => n >= 1 && n <= 5),
+          );
+          const svg = renderUnderground(p, { furnishings: false });
+          for (const { x, y, to, kind: via } of p.links) {
+            const other = floors[to - 1];
+            if (other.kind === 'cave') throw new Error('Expected built plan');
+            expect(other.links).toContainEqual({ x, y, to: p.level, kind: via });
+            if (to < p.level) expect(p.entrance).toEqual({ x, y });
+            expect(svg).toContain('data-level="' + to + '"');
+            expect(
+              p.cells[Math.floor(y * p.resolution) * p.width * p.resolution + Math.floor(x * p.resolution)],
+            ).toBe(1);
+            expect(other.cells.some((v, i) => v !== p.cells[i])).toBe(true);
+          }
+        }
+        const flat = planUnderground({ ...options, levels: 1 });
+        if (flat.kind === 'cave') throw new Error('Expected built plan');
+        expect(flat.links).toEqual([]);
+        expect(flat.chambers.some((r) => r.use === 'Hoist' || r.use === 'Stairwell')).toBe(false);
+        expect(flat.cells.every((v, i) => v === floors[0].cells[i])).toBe(true);
+      }
+    });
+  }
+  it('rejects undefined floors and depth outside the supported range', () => {
+    for (const [level, levels] of [
+      [0, 3],
+      [2, 1],
+      [1, 6],
+      [1.5, 3],
+      [1, 2.5],
+    ])
+      expect(() => planUnderground({ kind: 'mine', seed: 1, level, levels })).toThrow();
+    expect(() => planUnderground({ kind: 'cave', seed: 1, levels: 2 })).toThrow();
+  });
+  it('gives crypts two independent approaches and a third via the optional aisle', () => {
+    for (const loops of [false, true]) {
+      const p = planUnderground({ kind: 'crypt', seed: 20, loops });
+      if (p.kind !== 'crypt') throw new Error('Expected crypt');
+      const apse = p.chambers.at(-1)!;
+      const gates = p.fittings.filter((f) => f.kind === 'gate' && f.x >= apse.x - apse.halfWidth);
+      expect(gates.length).toBe(loops ? 3 : 2);
+      // Either gallery can be sealed without cutting off the mausoleum.
+      for (const dir of [-1, 1]) {
+        const copy = p.cells.slice();
+        const stride = p.width * p.resolution;
+        for (let i = 0; i < copy.length; i++)
+          if ((Math.floor(i / stride) / p.resolution - apse.y) * dir > 2) copy[i] = 0;
+        checkRoutes({ ...p, cells: copy, chambers: [apse] });
+      }
+    }
+  });
+  it('adds crosscuts between deep workings without adding track', () => {
+    const p = planUnderground({ kind: 'mine', seed: 381, size: 'large' });
+    const basic = planUnderground({ kind: 'mine', seed: 381, size: 'large', loops: false });
+    if (p.kind !== 'mine' || basic.kind !== 'mine') throw new Error('Expected mine');
+    expect(p.rails).toEqual(basic.rails);
+    for (const dir of [-1, 1]) {
+      const depth = (y: number) => dir * (y - p.height / 2);
+      expect(p.chambers.filter((c) => depth(c.y) > 35)).toHaveLength(5);
+      expect(
+        p.cells.some((cell, i) => cell > basic.cells[i] && depth(i / p.width / p.resolution ** 2) > 30),
+      ).toBe(true);
+    }
+  });
+});

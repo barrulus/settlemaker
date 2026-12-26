@@ -37,9 +37,10 @@ function scatter<T>(rng: SeededRandom, count: number, choices: readonly T[], fra
 export function populateCave(plan: UndergroundPlan): CaveContents {
   const n = plan.chambers.length;
   const choices = UNDERGROUND_CONTENTS[plan.kind];
+  const seed = plan.kind === 'cave' ? plan.seed : plan.seed ^ Math.imul(plan.level - 1, 0x9e3779b9);
   return {
-    items: scatter(new SeededRandom(plan.seed ^ 0x61cb), n, choices.items, 0.65),
-    creatures: scatter(new SeededRandom(plan.seed ^ 0x3417), n, choices.creatures, 0.55),
+    items: scatter(new SeededRandom(seed ^ 0x61cb), n, choices.items, 0.65),
+    creatures: scatter(new SeededRandom(seed ^ 0x3417), n, choices.creatures, 0.55),
   };
 }
 

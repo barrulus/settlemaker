@@ -12,10 +12,18 @@ import {
 
 export const UNDERGROUND_KINDS = ['cave', 'dungeon', 'mine', 'crypt'] as const;
 export type UndergroundKind = (typeof UNDERGROUND_KINDS)[number];
+export const MAX_LEVELS = 5;
+export function defaultLevels(kind: UndergroundKind) {
+  return kind === 'dungeon' || kind === 'mine' ? 3 : 1;
+}
+
 export interface UndergroundOptions extends CaveOptions {
   kind?: UndergroundKind;
   /** Side connections in addition to the routes required for access. */
   loops?: boolean;
+  /** One-based floor, counting downwards from the surface. */
+  level?: number;
+  levels?: number;
 }
 export type RoomUse =
   | 'Guardroom'
@@ -43,8 +51,12 @@ export interface BuiltRoom extends Chamber {
   shape: 'square' | 'octagon' | 'rock';
 }
 export interface Fitting extends Position {
-  kind: 'door' | 'gate' | 'support' | 'stairs' | 'cart' | 'pillar';
+  kind: 'door' | 'gate' | 'support' | 'cart' | 'pillar';
   angle: number;
+}
+export interface LevelLink extends Position {
+  to: number;
+  kind: 'stairs' | 'hoist';
 }
 export interface BuiltPlan extends Survey {
   kind: Exclude<UndergroundKind, 'cave'>;
@@ -53,6 +65,9 @@ export interface BuiltPlan extends Survey {
   chambers: BuiltRoom[];
   fittings: Fitting[];
   rails: Position[][];
+  level: number;
+  levels: number;
+  links: LevelLink[];
 }
 export type UndergroundPlan = CavePlan | BuiltPlan;
 const point = (x: number, y: number) => ({ x, y });
@@ -65,6 +80,8 @@ function survey(
   size: BuiltPlan['size'],
   width: number,
   height: number,
+  level = 1,
+  levels = 1,
 ): BuiltPlan {
   return {
     kind,
@@ -77,6 +94,9 @@ function survey(
     chambers: [],
     fittings: [],
     rails: [],
+    level,
+    levels,
+    links: [],
     cells: new Uint8Array(width * height * resolution ** 2),
   };
 }
@@ -148,20 +168,43 @@ function connect(p: BuiltPlan, a: BuiltRoom, b: BuiltRoom, horizontal: boolean) 
   }
 }
 
-function dungeon(seed: number, size: BuiltPlan['size'], loops: boolean) {
-  const rng = new SeededRandom(seed);
+// Keep the public seed constant. Adding a deeper level never rerolls the floors above it.
+function floorSeed(seed: number, level: number) {
+  return seed ^ Math.imul(level - 1, 0x9e3779b9);
+}
+
+function link(p: BuiltPlan, r: BuiltRoom, to: number) {
+  const mine = p.kind === 'mine';
+  r.use = mine ? 'Hoist' : 'Stairwell';
+  const y = r.y + (r.y < p.height / 2 ? -3.35 : 3.35);
+  p.links.push({ x: r.x, y, to, kind: mine ? 'hoist' : 'stairs' });
+  if (to < p.level) p.entrance = point(r.x, y);
+}
+
+function dungeon(
+  seed: number,
+  size: BuiltPlan['size'],
+  loops: boolean,
+  level: number,
+  levels: number,
+  landing?: BuiltRoom,
+) {
+  const rng = new SeededRandom(floorSeed(seed, level));
   const [cols, rows, count] = { small: [3, 2, 5], medium: [4, 3, 9], large: [5, 4, 17] }[size];
-  const p = survey('dungeon', seed, size, cols * 22 + 8, rows * 20 + 4);
+  const p = survey('dungeon', seed, size, cols * 22 + 8, rows * 20 + 4, level, levels);
   // Grow a connected subset of rooms. The west entrance and the stairs in
   // the farthest room are chosen before any extra connections are added.
   const nodes = new Map<number, BuiltRoom>();
   const links = new Set<number>();
   const adjacent = (i: number) =>
     [i - 1, i + 1, i - cols, i + cols].filter(
-      (j) => j >= 0 && j < cols * rows && (Math.floor(i / cols) === Math.floor(j / cols) || i % cols === j % cols),
+      (j) =>
+        j >= 0 && j < cols * rows && (Math.floor(i / cols) === Math.floor(j / cols) || i % cols === j % cols),
     );
   const roles: RoomUse[] = ['Great hall', 'Vault', 'Barracks', 'Library', 'Cell block', 'Sanctum', 'Storeroom'];
-  const first = rng.int(0, rows) * cols;
+  const first = landing
+    ? Math.round((landing.y - 12) / 20) * cols + Math.round((landing.x - 17) / 22)
+    : rng.int(0, rows) * cols;
   function add(id: number, use: RoomUse) {
     const x = 17 + 22 * (id % cols) + rng.int(-2, 3);
     const y = 12 + 20 * Math.floor(id / cols) + rng.int(-1, 2);
@@ -173,9 +216,7 @@ function dungeon(seed: number, size: BuiltPlan['size'], loops: boolean) {
       wide ? 8 : rng.int(6, 9),
       wide ? 7 : rng.int(5, 8),
       use,
-      wide || use === 'Sanctum' || (rng.bool(0.2) && use !== 'Cell block' && use !== 'Barracks')
-        ? 'octagon'
-        : 'square',
+      wide || use === 'Sanctum' || (rng.bool(0.2) && use === 'Guardroom') ? 'octagon' : 'square',
     );
     nodes.set(id, r);
     return r;
@@ -188,11 +229,17 @@ function dungeon(seed: number, size: BuiltPlan['size'], loops: boolean) {
     links.add(key);
     connect(p, nodes.get(a)!, nodes.get(b)!, b - a === 1);
   }
-  const start = add(first, 'Guardroom');
-  p.entrance.y = start.y;
-  hall(p, [p.entrance, start]);
-  fitting(p, 'stairs', 5, start.y);
-  fitting(p, 'door', start.x - start.halfWidth, start.y);
+  let start: BuiltRoom;
+  if (landing) {
+    start = room(p, landing.x, landing.y, landing.halfWidth, landing.halfHeight, 'Stairwell', landing.shape);
+    nodes.set(first, start);
+    link(p, start, level - 1);
+  } else {
+    start = add(first, 'Guardroom');
+    p.entrance.y = start.y;
+    hall(p, [p.entrance, start]);
+    fitting(p, 'door', start.x - start.halfWidth, start.y);
+  }
   while (nodes.size < count) {
     const frontier = [...nodes.keys()].flatMap((i) =>
       adjacent(i)
@@ -219,12 +266,21 @@ function dungeon(seed: number, size: BuiltPlan['size'], loops: boolean) {
     const role = roles[pos];
     roles.splice(pos, 1);
     if (!roles.length)
-      roles.push('Library', 'Great hall', 'Storeroom', 'Barracks', 'Guardroom', 'Vault', 'Cell block', 'Sanctum');
+      roles.push(
+        'Library',
+        'Great hall',
+        'Storeroom',
+        'Barracks',
+        'Guardroom',
+        'Vault',
+        'Cell block',
+        'Sanctum',
+      );
     add(j, role);
     join(i, j);
   }
   const last = p.chambers.reduce((a, b) => (length(start, a) > length(start, b) ? a : b));
-  last.use = 'Stairwell';
+  if (level < levels) link(p, last, level + 1);
   if (loops) {
     const extras = [...nodes.keys()].flatMap((i) =>
       adjacent(i)
@@ -236,7 +292,7 @@ function dungeon(seed: number, size: BuiltPlan['size'], loops: boolean) {
       join(i, j);
     }
   }
-  return p;
+  return { plan: p, landing: last };
 }
 
 function crypt(seed: number, size: BuiltPlan['size'], loops: boolean) {
@@ -246,8 +302,11 @@ function crypt(seed: number, size: BuiltPlan['size'], loops: boolean) {
   p.entrance.x = 6;
   const y = p.entrance.y;
   const apse = point(p.width - 13, y);
-  hall(p, [p.entrance, apse], 2.75);
-  fitting(p, 'stairs', 7, y);
+  // The procession splits at the vestibule. Both galleries reach the
+  // mausoleum independently, even without the optional cross passages.
+  const fork = point(17, y);
+  hall(p, [p.entrance, fork], 2);
+  const cross = rng.int(1, bays);
   const previous: BuiltRoom[] = [];
   for (let i = 0; i < bays; i++) {
     const x = 17 + 20 * i;
@@ -258,32 +317,49 @@ function crypt(seed: number, size: BuiltPlan['size'], loops: boolean) {
     for (const [side, dir] of [-1, 1].entries()) {
       const use: RoomUse = i === bays - 1 ? 'Chapel' : rng.bool(0.6) ? 'Burial vault' : 'Ossuary';
       const r = room(p, x, y + dir * dy, w, h, use, octagon ? 'octagon' : 'square');
-      hall(p, [point(x, y), r]);
-      fitting(p, 'gate', x, r.y - dir * h, 90);
-      fitting(p, 'pillar', x - 5, y + dir * 2);
-      fitting(p, 'pillar', x + 5, y + dir * 2);
-      if (loops && previous[side] && (i % 2 === 1 || i === bays - 1)) connect(p, previous[side], r, true);
+      if (previous[side]) connect(p, previous[side], r, true);
+      if (i === 0 || (loops && (i === cross || (i !== bays - 1 && i % 2 === 0)))) {
+        hall(p, [point(x, y), r], 1.75);
+        fitting(p, 'gate', x, r.y - dir * h, 90);
+        for (const dx of [-1, 1]) fitting(p, 'pillar', x + dx * 1.1, y + dir * 3);
+      }
+      if (i === bays - 1) {
+        hall(p, [r, point(apse.x, r.y), apse]);
+        fitting(p, 'door', x + w, r.y);
+        fitting(p, 'gate', apse.x, y + dir * 10, 90);
+      }
       previous[side] = r;
     }
   }
   room(p, apse.x, apse.y, 9, 10, 'Mausoleum', 'octagon');
-  fitting(p, 'gate', apse.x - 9, y);
+  if (loops) {
+    // A direct funeral aisle stops at a third gate.
+    hall(p, [fork, apse], 2.75);
+    fitting(p, 'gate', apse.x - 9, y);
+    for (let i = 0; i < bays; i++)
+      for (const side of [-1, 1]) {
+        fitting(p, 'pillar', 22 + 20 * i, y + side * 2);
+        fitting(p, 'pillar', 28 + 20 * i, y + side * 2);
+      }
+  }
   return p;
 }
 
-/** A haulage drift follows a shallow grade. Each side working is reached
- * from a station on the drift and ends in a cluster of rough rock cuts. */
-function mine(seed: number, size: BuiltPlan['size'], loops: boolean) {
-  const rng = new SeededRandom(seed);
+/** Keep the rail grade gentle. Beyond the stations, fan out into staggered
+ * workings, blind prospecting cuts and winding crosscuts between ore faces. */
+function mine(seed: number, size: BuiltPlan['size'], loops: boolean, level: number, levels: number) {
+  const localSeed = floorSeed(seed, level);
+  const rng = new SeededRandom(localSeed);
   const bays = { small: 2, medium: 4, large: 6 }[size];
-  const p = survey('mine', seed, size, 23 * bays + 24, 72);
-  const drift = [p.entrance];
+  const p = survey('mine', seed, size, 28 * bays + 24, 108, level, levels);
+  const centre = p.height / 2;
+  const drift: Position[] = level === 1 ? [p.entrance] : [];
   const sides: BuiltRoom[][] = [[], []];
   const phase = rng.float() * Math.PI * 2;
-  const sideLinks: [Position, Position][] = [];
-  const tool = new SeededRandom(seed ^ 0x1563);
+  const sideLinks: Position[][] = [];
+  const tool = new SeededRandom(localSeed ^ 0x1563);
   function tunnel(a: Position, b: Position, radius: number) {
-    const n = Math.ceil(length(a, b) * 2);
+    const n = Math.max(1, Math.ceil(length(a, b) * 2));
     for (let i = 0; i <= n; i++) {
       const t = i / n,
         x = a.x + (b.x - a.x) * t,
@@ -309,35 +385,59 @@ function mine(seed: number, size: BuiltPlan['size'], loops: boolean) {
     }
     return r;
   }
+  function winding(a: Position, b: Position) {
+    const steps = Math.max(3, Math.round(length(a, b) / 6));
+    const points = [a];
+    for (let i = 1; i < steps; i++) {
+      points.push(
+        point(
+          a.x + ((b.x - a.x) * i) / steps + rng.int(-2, 3),
+          a.y + ((b.y - a.y) * i) / steps + rng.int(-2, 3),
+        ),
+      );
+    }
+    return [...points, b];
+  }
+  function dig(path: Position[], radius = 1.3) {
+    for (let i = 1; i < path.length; i++) tunnel(path[i - 1], path[i], radius);
+  }
   for (let i = 0; i < bays; i++) {
-    const x = 16 + i * 23;
-    const y = 36 + Math.round(4 * Math.sin(i * 1.6 + phase));
+    const x = 18 + i * 28;
+    const y = centre + Math.round(4 * Math.sin(i * 1.6 + phase));
     const station = point(x, y);
     drift.push(station);
     for (const [side, dir] of [-1, 1].entries()) {
+      // The two lift sites alternate at opposite ends of the drift. Reserve
+      // both locations even on a single level so adding depth keeps room IDs.
+      const west = i === 0 && side === 0,
+        east = i === bays - 1 && side === 1;
+      const anchor = west || east;
       const r = working(
-        x + rng.int(-4, 5),
-        y + dir * rng.int(15, 24),
-        i === 0 && side === 0 ? 'Workshop' : i === bays - 1 && side === 1 ? 'Hoist' : 'Ore face',
+        anchor ? x : x + rng.int(-5, 6),
+        centre + dir * (anchor ? 20 : rng.int(16, 24)),
+        west ? 'Workshop' : 'Ore face',
       );
-      const elbow = point(x + rng.int(-4, 5), y + dir * 8);
-      tunnel(station, elbow, 1.45);
-      tunnel(elbow, r, 1.45);
-      if (r.use === 'Hoist' || r.use === 'Workshop') {
-        const end = point(elbow.x + (r.x - elbow.x) * 0.44, elbow.y + (r.y - elbow.y) * 0.44);
+      if (anchor) {
+        const to = (level % 2 === 1 ? east : west) ? level + 1 : level - 1;
+        if (to >= 1 && to <= levels) link(p, r, to);
+      }
+      const elbow = point(x + rng.int(-4, 5), y + dir * 7);
+      dig([station, elbow, r], 1.45);
+      if (anchor) {
+        const end = point(elbow.x + (r.x - elbow.x) * 0.4, elbow.y + (r.y - elbow.y) * 0.4);
         p.rails.push([station, elbow, end]);
       }
-      const angle = (Math.atan2(elbow.y - y, elbow.x - x) * 180) / Math.PI;
-      fitting(p, 'support', (x + elbow.x) / 2, (y + elbow.y) / 2, angle);
-      const previous = sides[side].at(-1);
-      if (previous && i % 2 === side) {
-        const mid = point((previous.x + r.x) / 2, (previous.y + r.y) / 2 + dir * 3);
-        sideLinks.push([previous, mid], [mid, r]);
-      }
+      fitting(
+        p,
+        'support',
+        (x + elbow.x) / 2,
+        (y + elbow.y) / 2,
+        (Math.atan2(elbow.y - y, elbow.x - x) * 180) / Math.PI,
+      );
       sides[side].push(r);
     }
   }
-  const end = working(p.width - 11, 36, 'Loading bay');
+  const end = working(p.width - 11, centre, 'Loading bay');
   end.itemSite = point(end.x, end.y - 2.75);
   end.creatureSite = point(end.x, end.y + 2.75);
   drift.push(point(end.x - 2, end.y));
@@ -349,7 +449,32 @@ function mine(seed: number, size: BuiltPlan['size'], loops: boolean) {
     for (const t of [0.33, 0.72]) fitting(p, 'support', a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, angle);
     if (i % 2 === 0) fitting(p, 'cart', (a.x + b.x) / 2, (a.y + b.y) / 2, angle);
   }
-  if (loops) for (const [a, b] of sideLinks) tunnel(a, b, 1.15);
+  for (const [side, dir] of [-1, 1].entries()) {
+    const near = sides[side];
+    let previous: BuiltRoom | undefined;
+    for (let i = 1; i < bays; i++) {
+      const a = near[i - 1],
+        b = near[i];
+      const far = working(4 + 28 * i + rng.int(-4, 5), centre + dir * rng.int(37, 44), 'Ore face');
+      const [from, other] = rng.bool() ? [a, b] : [b, a];
+      // Split before reaching the outer chamber. One heading follows the
+      // seam to a dead end. Some seams run on to the next mining district.
+      const junction = point(from.x + rng.int(-4, 5), centre + dir * rng.int(29, 33));
+      dig(winding(from, junction));
+      dig(winding(junction, far));
+      const heading = from === a ? -1 : 1;
+      const tip = point(
+        Math.max(5, Math.min(p.width - 5, junction.x + heading * rng.int(6, 11))),
+        centre + dir * rng.int(36, 46),
+      );
+      dig(winding(junction, tip), 1.05);
+      if (previous && rng.bool(0.55)) sideLinks.push(winding(previous, far));
+      sideLinks.push(winding(far, other));
+      if ((i + side) % 2 === 0 || rng.bool(0.3)) sideLinks.push(winding(a, b));
+      previous = far;
+    }
+  }
+  if (loops) for (const path of sideLinks) dig(path, 1.15);
   p.rails.push(drift);
   return p;
 }
@@ -359,9 +484,17 @@ export function planUnderground({
   size = 'medium',
   seed,
   loops = true,
+  level = 1,
+  levels = defaultLevels(kind),
   ...options
 }: UndergroundOptions): UndergroundPlan {
   if (
+    !Number.isInteger(level) ||
+    !Number.isInteger(levels) ||
+    level < 1 ||
+    level > levels ||
+    levels > MAX_LEVELS ||
+    (levels > 1 && defaultLevels(kind) === 1) ||
     !CAVE_SIZES.includes(size) ||
     !UNDERGROUND_KINDS.includes(kind) ||
     !Number.isSafeInteger(seed) ||
@@ -371,6 +504,11 @@ export function planUnderground({
     throw new RangeError('Invalid underground map options');
   if (kind === 'cave') return planCave({ seed, size, ...options });
   if (kind === 'crypt') return crypt(seed, size, loops);
-  if (kind === 'mine') return mine(seed, size, loops);
-  return dungeon(seed, size, loops);
+  if (kind === 'mine') return mine(seed, size, loops, level, levels);
+  // Recreate the stair chain from the seed, including on a direct link to a
+  // lower level. Only the requested survey needs its extra corridors.
+  let floor = dungeon(seed, size, loops && level === 1, 1, levels);
+  for (let depth = 2; depth <= level; depth++)
+    floor = dungeon(seed, size, loops && level === depth, depth, levels, floor.landing);
+  return floor.plan;
 }

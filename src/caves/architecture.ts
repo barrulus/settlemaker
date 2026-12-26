@@ -1,7 +1,8 @@
 import type { BuiltPlan, BuiltRoom, Fitting } from './underground.js';
 import { SeededRandom } from '../utils/random.js';
 
-const repeat = (n: number, draw: (i: number) => string) => Array.from({ length: n }, (_, i) => draw(i)).join('');
+const repeat = (n: number, draw: (i: number) => string) =>
+  Array.from({ length: n }, (_, i) => draw(i)).join('');
 const f = (n: number) => Number(n.toFixed(2));
 const group = (x: number, y: number, body: string, angle = 0) =>
   `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(angle)})">${body}</g>`;
@@ -96,8 +97,8 @@ function furnishings(r: BuiltRoom, plan: BuiltPlan) {
   const wall = doorway(-1) && !doorway(1) ? 1 : -1;
   const shift = doorway(wall) ? w * 0.51 : 0;
   const onWall = (asset: string) => group(shift, wall * (h - 1.65), asset, wall > 0 ? 180 : 0);
-  const pillars = both((s) => both((t) => icon('column', s * (w - 2.1), t * (h - 2.15))));
-  const tombs = both((s) => both((t) => icon('sarcophagus', s * (w - 2.65), t * (h - 2.5), t > 0 ? 180 : 0)));
+  const pillars = both((s) => both((t) => icon('column', s * (w - 2.8), t * (h - 2.65))));
+  const tombs = both((s) => both((t) => icon('sarcophagus', s * (w - 2.85), t * (h - 2.7), t > 0 ? 180 : 0)));
   const table = `<g stroke-width=".11"><rect x="-2" y="-.95" width="4" height="1.9" fill="#a96c40"/>
    <path d="M-2-.46H2M-2 .4H2" stroke="#693c23"/><path d="M-1.2-.7L.55-.48 .3 .64-1.4 .33Z" fill="#ffebb7"/>
    <path d="M-1 .06L-.6-.26-.48 .16 .04-.21" stroke="#a15037"/><circle cx="1.24" r=".36" fill="#e9bd77"/></g>`;
@@ -139,13 +140,13 @@ function furnishings(r: BuiltRoom, plan: BuiltPlan) {
     case 'Guardroom':
       return onWall(table) + both((s) => icon('torch', s * 3.2, -wall * (h - 1.65)));
     case 'Stairwell':
-      return onWall(stairs()) + both((s) => icon('column', s * (w - 2.25), -wall * (h - 2)));
+      return both((s) => icon('column', s * (w - 2.85), (r.y < plan.height / 2 ? 1 : -1) * (h - 2.55)));
     case 'Sanctum':
     case 'Chapel':
       return (
         rug(1.65, h - 1.4, r.use === 'Chapel' ? '#476e69' : '#813947') +
         onWall(icon('altar', 0, 0)) +
-        both((s) => icon('column', s * (w - 2.25), -wall * (h - 2)))
+        both((s) => icon('column', s * (w - 2.85), -wall * (h - 2.55)))
       );
     case 'Storeroom':
     case 'Workshop':
@@ -163,24 +164,24 @@ function furnishings(r: BuiltRoom, plan: BuiltPlan) {
       return (
         rug(3, h - 1.4, '#396562') +
         pillars +
-        icon('altar', 0, top) +
-        both((s) => icon('sarcophagus', 0, s * 4.2, s > 0 ? 180 : 0))
+        icon('altar', w - 2, 0, 90) +
+        both((s) => both((t) => icon('sarcophagus', t * 3.6, s * 4.5, s > 0 ? 180 : 0)))
       );
     case 'Burial vault':
       return tombs;
     case 'Ossuary':
       return (
-        both((s) => both((t) => icon('sarcophagus', s * (w - 2.3), t * (h - 2.3), 90))) +
+        both((s) => both((t) => icon('sarcophagus', s * (w - 3.2), t * (h - 2.3), 90))) +
         onWall(icon('torch', 0, 0))
       );
     case 'Hoist':
-      return icon('shaft', 0, bottom) + both((s) => icon('barrel', s * 3, top));
+      return both((s) => icon('barrel', s * 2.6, r.y < plan.height / 2 ? h - 2 : 2 - h));
     case 'Loading bay':
       return both((s) => icon('barrel', 3.35, s * 1.85)) + icon('ore', 3.1, 0);
     case 'Ore face':
       return (
-        both((s) => icon('ore', s * 1.32, r.y < plan.entrance.y ? top : bottom, s * 18)) +
-        icon('ore', w - 1, r.y < plan.entrance.y ? bottom : top, 143)
+        both((s) => icon('ore', s * 1.32, r.y < plan.height / 2 ? top : bottom, s * 18)) +
+        icon('ore', w - 2.6, r.y < plan.height / 2 ? h - 2 : 2 - h, 143)
       );
   }
 }
@@ -195,8 +196,6 @@ function fitting(f: Fitting) {
   switch (f.kind) {
     case 'pillar':
       return icon('column', 0, 0);
-    case 'stairs':
-      return stairs();
     case 'support':
       return (
         post +
@@ -250,9 +249,29 @@ export function drawConstruction(plan: BuiltPlan, furnished: boolean) {
   }
   return `<g stroke-width=".12">
    ${plan.kind === 'mine' ? `<path d="${scree}" fill="#a28364" opacity=".45" stroke-width=".07"/>` : '<use href="#rim" fill="url(#courses)" stroke="none"/>'}
-   ${plan.kind === 'crypt' ? `<path d="M9 27.3H${plan.width - 22}M9 30.7H${plan.width - 22}" stroke="#887950" stroke-dasharray=".62 .34" stroke-width=".17"/>` : ''}
+   ${plan.kind === 'crypt' && plan.fittings.some((f) => f.kind === 'gate' && f.y === plan.height / 2) ? `<path d="M17 27.3H${plan.width - 22}M17 30.7H${plan.width - 22}" stroke="#887950" stroke-dasharray=".62 .34" stroke-width=".17"/>` : ''}
    ${rail(plan)}
    ${plan.fittings.map((f) => group(f.x, f.y, fitting(f), f.angle)).join('')}
    ${furnished ? plan.chambers.map((r) => group(r.x, r.y, `<title>${r.use}</title>${furnishings(r, plan)}`)).join('') : ''}
  </g>`;
+}
+
+// These are structural features. Keep them visible on unfurnished maps,
+// and in the exported SVG, with the destination printed beside the flight.
+export function drawLevelLinks(plan: BuiltPlan) {
+  return plan.links
+    .map(({ x, y, to, kind }) => {
+      const up = to < plan.level;
+      const artwork =
+        kind === 'stairs'
+          ? group(-1.45, 0, stairs(), up ? 180 : 0)
+          : group(-1.45, 0, '<g transform="scale(.76)"><use href="#shaft"/></g>');
+      return `<g transform="translate(${x} ${y})" data-level="${to}" aria-label="${up ? 'Up' : 'Down'} to level ${to}" stroke-width=".13">
+      <rect x="-3.15" y="-1.45" width="6.3" height="2.9" rx=".45" fill="${up ? '#2f5b59' : '#833e26'}" stroke="#ffe7b1"/>
+      ${artwork}
+      <path transform="translate(.82 0) scale(1 ${up ? 1 : -1})" d="M0 .73V-.73M-.46-.21L0-.78 .46-.21" stroke="#fff1cc" stroke-width=".25"/>
+      <text x="2.1" y=".65" fill="#fff4d8" stroke="none" font-family="sans-serif" font-weight="bold" font-size="1.8" text-anchor="middle">${to}</text>
+    </g>`;
+    })
+    .join('');
 }
