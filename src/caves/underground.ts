@@ -47,8 +47,12 @@ export type RoomUse =
   | 'Pantry'
   | 'Nursery'
   | 'Watchtower'
+  | 'Stair tower'
+  | 'Strongroom'
+  | 'Wardrobe'
   | 'Armoury'
   | 'Gatehouse'
+  | 'Guard post'
   | 'Courtyard'
   | 'Throne room'
   | 'Guardroom'
@@ -83,7 +87,15 @@ export interface LevelLink extends Position {
   to: number;
   kind: 'stairs' | 'hoist';
 }
+export interface Roof extends Position {
+  halfWidth: number;
+  halfHeight: number;
+  round: boolean;
+}
 export interface BuiltPlan extends Survey {
+  /** The lower silhouette stays visible, but never contributes walkable cells. */
+  roofs?: Roof[];
+  court?: { outline: Position[]; centre: Position; depth: number; gate: Position };
   kind: Exclude<UndergroundKind, 'cave'>;
   seed: number;
   size: NonNullable<CaveOptions['size']>;

@@ -92,15 +92,18 @@ describe('linked levels', () => {
         for (const p of floors) {
           if (p.kind === 'cave') throw new Error('Expected built plan');
           checkRoutes(p);
-          expect(p.links.map((l) => l.to).sort()).toEqual(
+          expect([...new Set(p.links.map((l) => l.to))].sort()).toEqual(
             [p.level - 1, p.level + 1].filter((n) => n >= 1 && n <= 5),
           );
           const svg = renderUnderground(p, { furnishings: false });
+          if (p.level > 1) {
+            const landing = p.links.find((l) => l.to === p.level - 1)!;
+            expect(p.entrance).toEqual({ x: landing.x, y: landing.y });
+          }
           for (const { x, y, to, kind: via } of p.links) {
             const other = floors[to - 1];
             if (other.kind === 'cave') throw new Error('Expected built plan');
             expect(other.links).toContainEqual({ x, y, to: p.level, kind: via });
-            if (to < p.level) expect(p.entrance).toEqual({ x, y });
             expect(svg).toContain('data-level="' + to + '"');
             expect(
               p.cells[Math.floor(y * p.resolution) * p.width * p.resolution + Math.floor(x * p.resolution)],
@@ -163,21 +166,67 @@ describe('linked levels', () => {
 });
 
 describe('building interiors', () => {
-  it('keeps the courtyard below a hollow upper gallery and aligns all four towers', () => {
+  it('keeps the court open to the sky and the gatehouse at ground level', () => {
     const ground = planUnderground({ kind: 'castle', seed: 381 });
     const above = planUnderground({ kind: 'castle', seed: 381, level: 2 });
     if (ground.kind !== 'castle' || above.kind !== 'castle') throw new Error('Expected castle');
-    const centre =
-      ((ground.height / 2) * ground.resolution * ground.width + ground.width / 2) * ground.resolution;
+    const c = ground.court!.centre;
+    const centre = (c.y * ground.width * ground.resolution + c.x) * ground.resolution;
     expect(ground.cells[centre]).toBe(1);
     expect(above.cells[centre]).toBe(0);
-    expect(ground.chambers.filter((c) => c.shape === 'round')).toHaveLength(4);
-    expect(above.chambers.filter((c) => c.shape === 'round')).toEqual(
-      ground.chambers.filter((c) => c.shape === 'round'),
-    );
-    expect(ground.chambers.map((c) => c.use)).toContain('Gatehouse');
-    expect(above.chambers.map((c) => c.use)).toContain('Throne room');
+    expect(ground.chambers.filter((r) => r.use === 'Guard post')).toHaveLength(2);
+    expect(above.chambers.some((r) => r.use === 'Gatehouse')).toBe(false);
+    expect(above.chambers.some((r) => r.use === 'Throne room')).toBe(true);
   });
+
+  it.each(['castle', 'house'] as const)(
+    'carries each %s staircase through all storeys and steps the roof back',
+    (kind) => {
+      const silhouettes = new Set<string>();
+      for (let seed = 0; seed < 16; seed++) {
+        const options = { kind, seed, levels: 5, size: 'large' as const };
+        const base = planUnderground(options);
+        if (base.kind === 'cave') throw new Error();
+        const shafts = base.links.map(({ x, y }) => ({ x, y }));
+        const box = base.chambers.map((c) => [c.x, c.y, c.halfWidth, c.halfHeight]);
+        silhouettes.add(JSON.stringify(box));
+        if (kind === 'house') {
+          const horizontal = base.chambers.map((c) => [c.x - c.halfWidth, c.x + c.halfWidth]);
+          expect(new Set(horizontal.map((pair) => pair.join(','))).size).toBe(3);
+          expect(new Set(base.chambers.map((c) => c.y - c.halfHeight)).size).toBe(3);
+        }
+        let previous = base;
+        for (let level = 2; level <= 5; level++) {
+          const p = planUnderground({ ...options, level });
+          if (p.kind === 'cave') throw new Error();
+          expect(p.cells.every((v, i) => !v || previous.cells[i] === 1)).toBe(true);
+          expect(p.links).toHaveLength(shafts.length * (level === 5 ? 1 : 2));
+          for (const shaft of shafts) {
+            const targets = p.links.filter((l) => l.x === shaft.x && l.y === shaft.y).map((l) => l.to);
+            expect(targets).toEqual(level === 5 ? [4] : [level - 1, level + 1]);
+            if (kind === 'castle')
+              expect(
+                p.chambers.some(
+                  (r) =>
+                    r.shape === 'round' &&
+                    r.use === 'Stair tower' &&
+                    Math.hypot(r.x - shaft.x, r.y - shaft.y) < r.halfWidth,
+                ),
+              ).toBe(true);
+          }
+          for (const roof of p.roofs!)
+            expect(
+              p.cells[
+                Math.floor(roof.y * p.resolution) * p.width * p.resolution + Math.floor(roof.x * p.resolution)
+              ],
+            ).toBe(0);
+          previous = p;
+        }
+        expect(previous.chambers.length).toBeLessThan(base.chambers.length);
+      }
+      expect(silhouettes.size).toBeGreaterThan(6);
+    },
+  );
   it('keeps the entrance at ground level and private rooms upstairs', () => {
     const house = planUnderground({ kind: 'house', seed: 781 });
     const upper = planUnderground({ kind: 'house', seed: 781, level: 2 });

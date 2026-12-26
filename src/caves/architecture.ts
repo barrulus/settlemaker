@@ -263,12 +263,45 @@ export function drawConstruction(plan: BuiltPlan, furnished: boolean) {
  </g>`;
 }
 
+// A single stair is drawn once per shaft. Intermediate landings have two
+// destinations, with a separate hit area on each half of the flight.
+function buildingStairs(plan: BuiltPlan) {
+  const spiral = `<circle r="1.78" fill="#463b32" stroke="#40332a"/>
+    ${repeat(14, (i) => `<path transform="rotate(${i * 24})" d="M0 0L0-1.62A1.62 1.62 0 0 1 .66-1.48Z" stroke="#544a3b" stroke-width=".077" fill="#fff4d8" fill-opacity="${f(0.33 + i * 0.05)}"/>`)}
+    <circle r=".36" fill="#baab91"/><circle r=".18" fill="#f6edcc"/>`;
+  const wood = `<rect x="-1.96" y="-1.48" width="3.92" height="2.96" rx=".08" fill="#805030"/>
+    ${repeat(9, (i) => `<path d="M${f(i * 0.42 - 1.89)}-1.39h.4v2.78h-.4Z" stroke-width=".065" fill="#ffe5b7" fill-opacity="${f(0.36 + i * 0.072)}"/>`)}
+    <path d="M-1.95 0H1.95" stroke-width=".16"/>`;
+  const shafts = plan.links.filter((a, i, links) => links.findIndex((b) => a.x === b.x && a.y === b.y) === i);
+  return shafts
+    .map(({ x, y }) => {
+      const links = plan.links.filter((l) => l.x === x && l.y === y);
+      const buttons = links
+        .map(({ to }) => {
+          const up = to > plan.level;
+          const mid = links.length === 1 ? 0 : up ? -0.88 : 0.88;
+          const half = links.length === 1 ? 1.72 : 0.84;
+          return `<g data-level="${to}" aria-label="${up ? 'Up' : 'Down'} to level ${to}" transform="translate(0 ${mid})">
+        <rect x=".48" y="-${half}" width="3.42" height="${2 * half}" rx=".22" fill="${up ? '#245c56' : '#883d23'}" stroke="#ffe8b0"/>
+        <path transform="translate(1.36 0) scale(1 ${up ? 1 : -1})" d="M0 .53V-.53M-.42-.06L0-.56 .42-.06" stroke="#fff6d0" stroke-width=".23"/>
+        <text transform="translate(2.8 .52) scale(.1)" font-size="15" font-family="sans-serif" text-anchor="middle" font-weight="bold" fill="#fff5db" stroke="none">${to}</text>
+        <path d="M-4 -${half}H3.9V${half}H-4Z" fill="transparent" stroke="none"/>
+      </g>`;
+        })
+        .join('');
+      return `<g transform="translate(${x} ${y}) scale(${symbolScale(plan.kind)})" stroke-width=".13">
+      ${group(-1.65, 0, plan.kind === 'castle' ? spiral : wood)}${buttons}</g>`;
+    })
+    .join('');
+}
+
 // These are structural features. Keep them visible on unfurnished maps,
 // and in the exported SVG, with the destination printed beside the flight.
 export function drawLevelLinks(plan: BuiltPlan) {
+  if (isBuilding(plan.kind)) return buildingStairs(plan);
   return plan.links
     .map(({ x, y, to, kind }) => {
-      const up = isBuilding(plan.kind) ? to > plan.level : to < plan.level;
+      const up = to < plan.level;
       const artwork =
         kind === 'stairs'
           ? group(-1.45, 0, stairs(), up ? 180 : 0)

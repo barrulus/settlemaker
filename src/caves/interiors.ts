@@ -1,4 +1,4 @@
-import type { BuiltPlan, BuiltRoom } from './underground.js';
+import type { BuiltPlan, BuiltRoom, Roof } from './underground.js';
 import { SeededRandom } from '../utils/random.js';
 
 const n = (x: number) => Number(x.toFixed(3));
@@ -10,7 +10,11 @@ const use = (name: string, x: number, y: number, scale = 1, angle = 0) =>
   place(x, y, `<use href="#${name}"/>`, scale, angle);
 
 export function interiorDefs() {
-  return `<pattern id="boards" width="3.6" height="1.2" patternUnits="userSpaceOnUse">
+  return `<pattern id="shingles" width="1.2" height=".8" patternUnits="userSpaceOnUse">
+    <path d="M0 0H1.2M0 .4H1.2M0 .8H1.2M.27 0V.4M.87 .4V.8" stroke="#4d382c" stroke-width=".04" opacity=".48"/>
+    <path d="M0 .06H1.2M0 .46H1.2" stroke="#ffe4b0" stroke-width=".05" opacity=".42"/>
+  </pattern>
+  <pattern id="boards" width="3.6" height="1.2" patternUnits="userSpaceOnUse">
     <rect width="3.6" height="1.2" fill="#e7b977"/>
     <path d="M0 0H3.6V.3H0Z M1 .6H3.6V.9H1Z" fill="#ffe2a3" opacity=".5"/>
     <path d="M0 .015H3.6M0 .3H3.6M0 .6H3.6M0 .9H3.6M.45 0V.3M2.8 .3V.6M1 .6V.9M2 .9V1.2" stroke="#915b32" opacity=".57" stroke-width=".026"/>
@@ -121,12 +125,17 @@ function furniture(c: BuiltRoom, p: BuiltPlan) {
   switch (c.use) {
     case 'Entrance hall':
     case 'Landing':
-      return (
-        rug(0.88, h - 0.47, true) + both((d) => pot(2.14 * d, north)) + use('settee', -1.99, h - 1.16, 0.75, 90)
-      );
+      return rug(0.88, h - 0.47, true) + both((d) => pot(2.24 * d, north)) + pot(-2.14, south);
     case 'Dining room':
       return rug(1.28, 1.76) + use('supper', 0, 0, 1.05, 90) + pot(2, north) + pot(-2, north);
     case 'Kitchen':
+      if (castle && h > 4)
+        return (
+          use('hearth', -2, north + 0.38, 1.25) +
+          use('supper', 2, 2.7, 1.1) +
+          both((d) => use('barrel', w - 1.1, north + 1.54 + d * 0.86, 0.82)) +
+          use('desk', -2, south - 0.48, 1.2, 180)
+        );
       return (
         use('hearth', 0, north) +
         use('supper', clearX(1, 1.06), south - 0.22, 0.67) +
@@ -160,6 +169,15 @@ function furniture(c: BuiltRoom, p: BuiltPlan) {
     }
     case 'Study':
     case 'Library':
+      if (castle && w > 4 && h > 4)
+        return (
+          rug(2.35, 1.9, true) +
+          both(
+            (d) =>
+              both((t) => use('bookcase', d * (w - 2.12), t * (h - 0.8), 0.95)) +
+              use('desk', d * 2.82, d * 2.9, 1, d === 1 ? 180 : 0),
+          )
+        );
       return (
         rug(1.03, 1.1) +
         shelf(north) +
@@ -169,12 +187,35 @@ function furniture(c: BuiltRoom, p: BuiltPlan) {
     case 'Pantry':
     case 'Storeroom':
     case 'Workshop':
+      if (castle && h > 4 && w > 4)
+        return both(
+          (d) =>
+            both(
+              (t) =>
+                use('barrel', d * (w - 1.2), t * (h - 1.14), 0.85) +
+                use('barrel', d * (w - 2.9), t * (h - 1.18), 0.81),
+            ) +
+            use('bookcase', d * (w - 0.8), -2.18, 0.76, 90) +
+            use('desk', d * (w - 1.25), 2, 1, d * 90),
+        );
       return both(
         (d) =>
           use('barrel', outer, d * (h - 0.81), 0.7) +
           use('barrel', outer - side * 1.16, d * (h - 0.67), 0.53) +
           use('bookcase', inner, d * (h - 0.48), 0.57),
       );
+    case 'Strongroom':
+    case 'Wardrobe': {
+      const art =
+        c.use === 'Wardrobe'
+          ? use('bookcase', 0, 0, 0.8)
+          : `<rect x="-1.04" y="-.69" width="2.08" height="1.38" rx=".1" fill="#87522c"/>
+        <path d="M-.72-.65V.65M.72-.65V.65M-1 0H1" stroke="#dba948" stroke-width=".19"/>
+        <rect x="-.2" y="-.14" width=".4" height=".4" fill="#f2c654"/>`;
+      return both((d) => place(w > h ? d * 4.13 : 0, w > h ? 0 : d * 4.13, art, 1, w > h ? 90 : 0));
+    }
+    case 'Stair tower':
+      return both((d) => use('torch', 3.4 * d, 1.98, 0.87)) + use('column', 0, 3.31, 0.93);
     case 'Watchtower':
       return (
         both((d) => use('torch', 3.54 * d, c.y < p.height / 2 ? -1.92 : 1.92, 0.85)) +
@@ -182,20 +223,23 @@ function furniture(c: BuiltRoom, p: BuiltPlan) {
         use('barrel', -1.55, c.y < p.height / 2 ? 3.21 : -3.21, 0.63)
       );
     case 'Courtyard':
-      return garden(w, h);
+      return '';
     case 'Great hall':
     case 'Throne room':
       return (
-        rug(1.85, h - 0.24) +
+        rug(2.3, h - 0.24) +
+        both(
+          (d) => both((t) => use('column', d * 3.5, t * 3.72, 1.08)) + use('supper', d * 6.25, 1.5, 1.35, 90),
+        ) +
         both(
           (d) => use('supper', d * (w - 1.42), -1.59, 0.86, 90) + use('standard', d * (w - 1.35), 1.99, 0.78),
         ) +
         (c.use === 'Throne room' ? use('chair', 0, north + 0.66, 2.1) : use('hearth', 0, north, 1.15))
       );
     case 'Gatehouse':
-      return both(
-        (d) => both((t) => use('column', d * 2.45, t * 2.46, 1.16)) + use('standard', d * (w - 1), -2.5),
-      );
+      return both((d) => both((t) => use('torch', d * 1.42, t * 3.75, 0.77)));
+    case 'Guard post':
+      return use('standard', 0, 3.9, 0.84) + use('rack', 0, -4.1, 0.65);
     case 'Chapel':
       return (
         rug(1.4, h - 0.25, true) +
@@ -222,20 +266,95 @@ function furniture(c: BuiltRoom, p: BuiltPlan) {
 
 function garden(w: number, h: number) {
   let garden = use('well', -w * 0.46, 0, 1.18);
-  for (const d of [-1, 1])
-    for (const t of [-1, 1]) {
-      const x = d * (w - 4.4),
-        y = t * (h - 3.92);
-      garden += place(
-        x,
-        y,
-        `<rect x="-3" y="-1.16" width="6" height="2.32" rx=".29" fill="#9a916a"/>
+  for (const d of [-1, 1]) {
+    const x = d * (w - 4.4),
+      y = 3.92 - h;
+    garden += place(
+      x,
+      y,
+      `<rect x="-3" y="-1.16" width="6" height="2.32" rx=".29" fill="#9a916a"/>
       <rect x="-2.75" y="-.92" width="5.5" height="1.84" rx=".22" fill="#697542"/>
       ${repeat(6, (i) => use('bush', i * 0.85 - 2.18, i % 2 ? 0.29 : -0.29, 0.72, i * 40))}
       ${repeat(8, (i) => `<circle cx="${i * 0.6 - 2.13}" cy="${(i % 3) * 0.41 - 0.36}" r=".12" fill="${i % 2 ? '#fcda77' : '#ef8867'}" stroke="none"/>`)}`,
-      );
-    }
+    );
+  }
   return garden;
+}
+
+// Roofs are a separate layer. No covered room participates in picking,
+// content placement or the walkable grid on this floor.
+function roof(r: Roof, castle: boolean): string {
+  if (!r.round && r.halfWidth > r.halfHeight)
+    return place(
+      r.x,
+      r.y,
+      roof({ ...r, x: 0, y: 0, halfWidth: r.halfHeight, halfHeight: r.halfWidth }, castle),
+      1,
+      90,
+    );
+  const w = r.halfWidth + (castle ? 0.45 : 0.25),
+    h = r.halfHeight + (castle ? 0.45 : 0.25);
+  if (r.round) {
+    const spire = repeat(16, (i) =>
+      place(
+        0,
+        0,
+        `<path d="M0 0L0-6.2A6.2 6.2 0 0 1 2.38-5.73Z" fill="${i < 6 ? '#647887' : i < 10 ? '#586573' : '#8996a0'}" stroke-width=".08"/>`,
+        1,
+        i * 22.5,
+      ),
+    );
+    return place(
+      r.x,
+      r.y,
+      `<circle r="6.45" fill="#585650"/>${spire}
+      ${repeat(8, (i) => `<circle r="${0.74 * (1 + i)}" stroke="#455568" stroke-width=".07" opacity=".64"/>`)}
+      <circle r=".57" fill="#c09758"/>`,
+    );
+  }
+  const end = w - h;
+  const outline = `M-${w} -${h}H${w}V${h}H-${w}Z`;
+  const ridge = `M0 ${end}V${-end}`;
+  return place(
+    r.x,
+    r.y,
+    `<path d="${outline}" fill="#a8634b" stroke-width=".19"/>
+    <path d="M-${w} -${h}H${w}L0 ${end}Z" fill="#d6966f"/>
+    <path d="M${w} -${h}V${h}L0 ${-end}V${end}Z" fill="#92523f"/>
+    <path d="M-${w} -${h}V${h}L0 ${-end}V${end}Z" fill="#c47d5f"/>
+    <path d="${outline}" fill="url(#shingles)"/>
+    <path d="M-${w} -${h}L0 ${end} ${w} -${h}M-${w} ${h}L0 ${-end} ${w} ${h}${ridge}" stroke="#734832" stroke-width=".26"/>
+    <path d="${ridge}" stroke="#f2b178" stroke-width=".12"/>`,
+  );
+}
+
+function bailey(p: BuiltPlan, furnished: boolean) {
+  if (!p.court) return '';
+  const { outline, centre, depth, gate } = p.court;
+  const edge = 'M' + outline.map((q) => q.x + ' ' + q.y).join('L') + 'Z';
+  const path = `M${centre.x} ${outline[0].y}V${centre.y - 2}L${gate.x} ${centre.y + 2}V${centre.y + depth / 2}`;
+  return `<path d="${edge}" fill="url(#court)" stroke="none"/>
+    <path d="${path}" stroke="#a79475" stroke-width="3.2"/>
+    <path d="${path}" stroke="#ece1c5" stroke-width="2.93"/>
+    ${furnished ? place(centre.x, centre.y, garden(11.6, depth / 2)) : ''}`;
+}
+
+function curtain(p: BuiltPlan) {
+  if (!p.court) return '';
+  const corners = p.court.outline;
+  // Draw the sloping parapets through the exact survey vertices.
+  const runs = [1, 3, 5, 7]
+    .map((i) => {
+      const a = corners[i],
+        b = corners[(i + 1) % corners.length];
+      return `M${a.x} ${a.y}L${b.x} ${b.y}`;
+    })
+    .join('');
+  return `<g opacity="${p.level === 1 ? 1 : 0.56}">
+    <path d="${runs}" stroke-width="1.25"/>
+    <path d="${runs}" stroke="#988e7d" stroke-width="1"/>
+    <path d="${runs}" stroke="#ded1b2" stroke-width=".84" stroke-dasharray=".91 .42"/>
+  </g>`;
 }
 
 function yard(p: BuiltPlan, furnished: boolean) {
@@ -251,32 +370,43 @@ function yard(p: BuiltPlan, furnished: boolean) {
       const y = 2 + (h - 4) * rng.float();
       leaves += use('bush', x, y, size, 0.1 + i * 70) + use('bush', x + d * 0.42, y + size * 0.78, size * 0.62);
     }
-    leaves += use('bush', w / 2 + d * (castle ? 5 : 2.77), h - (castle ? 1.9 : 1.28), size * 1.19);
+    leaves += use(
+      'bush',
+      (p.court?.gate.x ?? w / 2) + d * (castle ? 5 : 2.77),
+      h - (castle ? 1.9 : 1.28),
+      size * 1.19,
+    );
   }
   const approach =
     p.level === 1
       ? place(
-          w / 2,
+          p.court?.gate.x ?? w / 2,
           h,
           `<path d="M-1.32 0V-4H1.32V0" fill="url(#court)" stroke="#907960"/>
     ${repeat(3, (i) => `<rect x="-1.18" y="${-1.38 - 0.33 * i}" width="2.36" height=".32" fill="#f4e2be"/>`)}`,
           castle ? 1.55 : 1,
         )
       : '';
-  const courtW = p.width / 2 - 14,
-    courtH = p.height / 2 - 14;
-  const below =
-    castle && p.level > 1
-      ? place(
-          p.width / 2,
-          p.height / 2,
-          `<g opacity=".52">
-    <rect x="-${courtW}" y="-${courtH}" width="${2 * courtW}" height="${2 * courtH}" fill="url(#court)" stroke="none"/>
-    ${furnished ? garden(courtW, courtH) : ''}</g>
-    <rect x="-${courtW}" y="-${courtH}" width="${2 * courtW}" height="${2 * courtH}" fill="#453e28" opacity=".17"/>`,
-        )
-      : '';
-  return `<g stroke-width=".066">${below}${approach}${leaves}</g>`;
+  const below = p.level > 1 ? bailey(p, furnished) : '';
+  // Adjacent ranges share a ridge on the same roof plane.
+  const runs: Roof[] = [];
+  for (const section of [...(p.roofs ?? [])].sort((a, b) => a.y - b.y || a.x - b.x)) {
+    const prev = runs.at(-1);
+    if (
+      prev &&
+      !prev.round &&
+      !section.round &&
+      prev.y === section.y &&
+      prev.x + prev.halfWidth + 1 === section.x - section.halfWidth
+    ) {
+      prev.x += section.halfWidth + 0.5;
+      prev.halfWidth += section.halfWidth + 0.5;
+    } else runs.push({ ...section });
+  }
+  const roofs = runs.map((r) => roof(r, castle)).join('');
+  return `<g stroke-width="${castle ? 0.13 : 0.066}">${approach}${leaves}
+    <g opacity=".62">${below}</g><g opacity=".83">${roofs}</g>
+  </g>`;
 }
 
 export function drawBuilding(p: BuiltPlan, furnished: boolean) {
@@ -299,15 +429,9 @@ export function drawBuilding(p: BuiltPlan, furnished: boolean) {
       );
     }
     const tiles = c.use === 'Kitchen' || c.use === 'Pantry' || c.use === 'Chapel';
-    if (tiles || c.use === 'Courtyard')
-      finish += `<rect x="${c.x - w}" y="${c.y - h}" width="${w * 2}" height="${h * 2}" fill="url(#${tiles ? 'tiles' : 'court'})" stroke="none"/>`;
-    if (c.use === 'Courtyard')
-      finish += place(
-        c.x,
-        c.y,
-        `<path d="M-1.65 -${h}V${h} M1.65 -${h}V${h}" stroke="#857957" stroke-width=".18" stroke-dasharray=".73 .1"/>
-      <path d="M0 -${h}V${h}" stroke="#f5e8ce" stroke-width="3" opacity=".4"/>`,
-      );
+    if (tiles)
+      finish += `<rect x="${c.x - w}" y="${c.y - h}" width="${w * 2}" height="${h * 2}" fill="url(#tiles)" stroke="none"/>`;
+    if (c.use === 'Courtyard') finish += bailey(p, furnished);
     if (furnished) equipment += place(c.x, c.y, `<title>${c.use}</title>${furniture(c, p)}`);
   }
   const fixtures = p.fittings
@@ -347,6 +471,7 @@ export function drawBuilding(p: BuiltPlan, furnished: boolean) {
       <use href="#rim" stroke-width="${castle ? 0.45 : 0.22}" stroke="#442e22" opacity=".25"/>
       ${equipment}
     </g>
+    ${curtain(p)}
     ${fixtures}
   </g>`;
 }

@@ -181,14 +181,22 @@ coordinates on the adjoining floor.
 import { planUnderground, renderUnderground, populateCave } from 'settlemaker';
 
 const house = planUnderground({ kind: 'house', seed: 381 });
-const gallery = planUnderground({ kind: 'castle', seed: 381, level: 2 });
+const keep = planUnderground({ kind: 'castle', seed: 381, level: 2 });
 const home = renderUnderground(house, populateCave(house));
-const upper = renderUnderground(gallery, { numbers: true });
+const upper = renderUnderground(keep, { numbers: true });
 ```
 
-Use `loops: false` to omit extra doors. The castle courtyard remains visible
-from the upper galleries. Only the ground floor contains walkable courtyard
-cells. `UNDERGROUND_CONTENTS.house` includes pets and household items, and
+A house has a rectangular ground floor and a staircase in the hall. Castle
+stairs run continuously inside round towers. On intermediate floors the up
+and down links share coordinates. Large castles can have two stair towers.
+Use `loops: false` to omit extra doors.
+
+The chosen floor count sets the height of the main building. Lower wings
+end independently. Their roofs and the courtyard below are visible on upper
+floors and excluded from the walkable survey. `plan.roofs` describes those
+roof sections and `plan.court?.outline` gives the castle courtyard boundary.
+
+`UNDERGROUND_CONTENTS.house` includes pets and household items, and
 `UNDERGROUND_CONTENTS.castle` includes guards and heraldic equipment.
 
 ## Biomes, roads and water
