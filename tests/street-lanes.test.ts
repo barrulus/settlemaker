@@ -54,6 +54,14 @@ describe('lane ends beside a main road', () => {
     const plot = { polygon: box(-2, 0, 2.1, 2) };
     expect([...joinLanes(short, side, [plot], [], dry)]).toEqual([...short, 2, 0, 5, 4, 0]);
   });
+  it('continues at an angle when the perpendicular would cross the last garden', () => {
+    const input = Float32Array.of(2, -5, 20, 0, 10);
+    const lot = { polygon: box(-3, 2, 3.5, 3) };
+    const street = [{ a, b, course: [a, b] }];
+    expect([...joinLanes(input, street, [lot], [], dry)]).toEqual([...input, 2, 0, 10, 5, 0]);
+    const wall = [{ a: new Point(1, 4), b: new Point(7, 4) }];
+    expect(joinLanes(input, street, [lot], wall, dry)).toBe(input);
+  });
   it('respects gardens, walls, banks, bridge decks and existing junctions', () => {
     const lot = box(-3, 8, 6, 4);
     expect(joinLanes(lane, roads, [{ polygon: lot }], [], dry)).toBe(lane);

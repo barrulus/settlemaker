@@ -118,13 +118,13 @@ export function joinLanes(
   // on both sides, so a lone row never acquires a perimeter road.
   const span = 36;
   type End = { a: Point; forward: Point; line: number };
-  type Gap = Segment & { length: number; corridor: boolean };
+  type Gap = Segment & { length: number; turn: boolean; corridor: boolean };
   const grid = new Map<number, End[]>();
   const joins: Gap[] = [];
-  function propose(a: Point, b: Point, length: number, corridor = false) {
+  function propose(a: Point, b: Point, length: number, corridor = false, turn = false) {
     const blocked = (s: Segment) => near(s.a, s.b, a, b, 2.2);
     if (walls.some(blocked) || edges.query(boundsOfPoints([a, b], 2.2)).some(blocked)) return;
-    joins.push({ a, b, length, corridor });
+    joins.push({ a, b, length, corridor, turn });
   }
   let trimmed = lanes;
   for (const end of ends.values()) {
@@ -160,6 +160,14 @@ export function joinLanes(
     }
     let b: Point | undefined,
       gap = reach;
+    // Try the existing heading, then a turn of at most eight degrees
+    // either way around a narrow plot corner. Only one can be selected.
+    const bends = [0, 0.14, -0.14].map((turn) => ({
+      turn,
+      ray: forward.add(forward.rotate90().scale(turn)).norm(),
+      run: 18,
+      hit: undefined as Point | undefined,
+    }));
     const junctions = new Set<Point>();
     for (const road of roads.query(boundsOfPoints([a], reach))) {
       const q = nearestOnSegment(a, road.a, road.b);
@@ -168,12 +176,32 @@ export function joinLanes(
         gap = d;
         b = q;
       }
+      // At an oblique junction the perpendicular shortcut can cut across
+      // the last garden. Retain the first crossing straight ahead as a
+      // fallback, subject to the same lot, bank and wall checks below.
+      const tangent = road.b.subtract(road.a);
+      const span = tangent.length;
+      for (const bend of bends) {
+        const { ray } = bend;
+        const det = ray.x * tangent.y - ray.y * tangent.x;
+        if (Math.abs(det) <= 0.55 * span) continue;
+        const delta = road.a.subtract(a);
+        const along = (delta.x * tangent.y - delta.y * tangent.x) / det;
+        const t = (delta.x * ray.y - delta.y * ray.x) / det;
+        if (along > 0 && along < bend.run && t >= 0 && t <= 1) {
+          bend.hit = road.a.add(tangent.scale(t));
+          bend.run = along;
+        }
+      }
       if (road.start) junctions.add(road.a);
       if (road.last) junctions.add(road.b);
     }
     // The main road covers the final metre. Never send a second
     // connector back across the road when the lane already reaches it.
     if (gap < 2.2) continue;
+    for (const { hit, run, turn } of bends) {
+      if (hit && run > gap + 0.1) propose(a, hit, run, false, turn !== 0);
+    }
     for (const side of local.query(boundsOfPoints([a], 5))) {
       if (side.line === line) continue;
       const q = nearestOnSegment(a, side.a, side.b);
@@ -209,8 +237,7 @@ export function joinLanes(
     grid.get(cell)!.push({ a, forward, line });
   }
   if (!joins.length) return trimmed;
-  // The innermost verge is 1.05 m before bending. Check the passage
-  // against the final plot polygons. Their fills mask the stroke edges.
+  // Keep the wheel tracks clear of the final plot polygons.
   const clearance = 0.8;
   const index = createBoundsIndex(
     joins.map((value) => ({
@@ -223,7 +250,14 @@ export function joinLanes(
   for (const { polygon } of blocks) {
     for (const gap of index.query(boundsOfPoints(polygon))) {
       if (!clear.has(gap)) continue;
-      if (obstructs(polygon, gap.a, gap.b, clearance)) {
+      // A bent lane sometimes already starts within 80 cm of its own
+      // plot. Permit that pinch only within the first metre, moving away
+      // from the plot. Never cross the plot itself, even at the junction.
+      if (obstructs(polygon, gap.a, gap.b, clearance) && (
+        !gap.turn || gap.length <= 1 ||
+        obstructs(polygon, gap.a, gap.b, 0.65) ||
+        obstructs(polygon, gap.a.add(gap.b.subtract(gap.a).norm(1)), gap.b, clearance)
+      )) {
         clear.delete(gap);
         continue;
       }
@@ -236,11 +270,11 @@ export function joinLanes(
       sides.set(gap, mask);
     }
   }
-  // Prefer the shortest connection in each direction. Several close
-  // corners should form one junction, not tiny triangles of asphalt.
+  // Use turns as a last resort. Keep only the shortest connection in
+  // each direction so nearby corners form a single junction.
   const chosen: Segment[] = [];
   const exits = new Map<Point, Point[]>();
-  for (const gap of [...clear].sort((a, b) => a.length - b.length)) {
+  for (const gap of [...clear].sort((a, b) => Number(a.turn) - Number(b.turn) || a.length - b.length)) {
     if (gap.corridor && sides.get(gap) !== 3) continue;
     const { a, b } = gap;
     const dir = b.subtract(a).norm();

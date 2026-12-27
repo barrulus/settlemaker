@@ -150,6 +150,10 @@ describe('ports on generated coasts', () => {
         Point.distance(end, nearestOnSegment(end, street[i], q)) < 0.1));
       expect(touching.length).toBeGreaterThanOrEqual(2);
     }
+    // The garden west of the temple blocks the perpendicular route.
+    expect(streets.some(street =>
+      Point.distance(street[0], new Point(222.11, -8.09)) < 0.25 &&
+      Point.distance(street.at(-1)!, new Point(230.72, -19.89)) < 0.25)).toBe(true);
     expect(streets.some(street =>
       Point.distance(street[0], new Point(263, 3)) < 0.2 &&
       Point.distance(street.at(-1)!, plan.core) < 0.01)).toBe(true);
