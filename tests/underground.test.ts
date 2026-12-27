@@ -78,7 +78,7 @@ describe('underground surveys', () => {
       const contents = populateCave(plan);
       const svg = renderUnderground(plan, contents);
       expect(svg).toEqual(renderUnderground(planUnderground(options), contents));
-      expect(svg).not.toMatch(/NaN|Infinity|undefined|href="[^#]/);
+      expect(svg).not.toMatch(/NaN|Infinity|undefined|href="(?!#|data:image\/png;base64,[A-Za-z0-9+/]+=*")/);
       for (const name of [...UNDERGROUND_CONTENTS[kind].items, ...UNDERGROUND_CONTENTS[kind].creatures])
         expect(svg).toContain('data-symbol="' + name + '"');
       const ids = new Set([...svg.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]));
@@ -135,11 +135,11 @@ describe('ruined structures', () => {
       const ids = new Set([...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
       for (const ref of svg.matchAll(/href="#([^"]+)"/g)) expect(ids.has(ref[1]), ref[1]).toBe(true);
       if (kind === 'crypt') {
-        expect(svg).toContain('href="#broken-tomb"');
-        expect(svg).toContain('href="#split-altar"');
+        expect(svg).toContain('href="#s-broken-tomb"');
+        expect(svg).toContain('href="#s-split-altar"');
         const plain = renderUnderground(plan, { condition: 'ruined', furnishings: false });
-        expect(plain).not.toContain('href="#broken-tomb"');
-      } else expect(svg).not.toContain('id="broken-tomb"');
+        expect(plain).not.toContain('href="#s-broken-tomb"');
+      } else expect(svg).not.toContain('id="s-broken-tomb"');
     }
   });
 

@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {readFileSync,existsSync} from 'node:fs';
 import {ARTWORK_GLYPHS,ARTWORK_MANIFEST} from '../src/assets/artwork.js';
 
-const collections=['village','city','infrastructure','landscape','greens','markers'];
+const collections=['village','city','infrastructure','landscape','greens','markers','plans'];
 describe('current downloadable symbol library',()=>{
   it('retires both old source collections',()=>{
     expect(existsSync('symbols/batch001')).toBe(false);

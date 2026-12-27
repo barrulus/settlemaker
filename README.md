@@ -337,7 +337,7 @@ await writeFile('moon-village.svg', moonVillage.svg);
 
 For artwork replacement, `SKIN_SLOTS` supplies the supported IDs, view boxes,
 anchors and placement constraints. Skin format 1 exposes **713 runtime slots**.
-The downloadable default artwork contains **872 drawings**; catalogue drawings
+The downloadable default artwork contains **1,277 drawings**; catalogue drawings
 and runtime slots serve different purposes.
 
 <p align="center">
@@ -380,7 +380,7 @@ The engine is **GPL-3.0-only**. See
 [NOTICE](https://github.com/barrulus/settlemaker/blob/v5.0.0/NOTICE) for the terms,
 upstream attribution and dependency notices.
 
-The six default artwork collections are distributed under **CC BY 4.0 with a
+The seven default artwork collections are distributed under **CC BY 4.0 with a
 rendered-output exception**, described in
 [symbols/LICENSE](https://github.com/barrulus/settlemaker/blob/v5.0.0/symbols/LICENSE).
 Their [credits](https://github.com/barrulus/settlemaker/blob/v5.0.0/symbols/CREDITS)

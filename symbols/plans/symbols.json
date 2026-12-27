@@ -1,0 +1,6764 @@
+{
+  "symbols": {
+    "sm-plan-limestone--temperate": {
+      "label": "Limestone",
+      "category": "caverns",
+      "biome": "temperate",
+      "tags": [
+        "Caverns",
+        "limestone",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-limestone--desert": {
+      "label": "Limestone",
+      "category": "caverns",
+      "biome": "desert",
+      "tags": [
+        "Caverns",
+        "limestone",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-limestone--tundra": {
+      "label": "Limestone",
+      "category": "caverns",
+      "biome": "tundra",
+      "tags": [
+        "Caverns",
+        "limestone",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-limestone--tropical": {
+      "label": "Limestone",
+      "category": "caverns",
+      "biome": "tropical",
+      "tags": [
+        "Caverns",
+        "limestone",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-limestone--coastal": {
+      "label": "Limestone",
+      "category": "caverns",
+      "biome": "coastal",
+      "tags": [
+        "Caverns",
+        "limestone",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-basalt--temperate": {
+      "label": "Basalt",
+      "category": "caverns",
+      "biome": "temperate",
+      "tags": [
+        "Caverns",
+        "basalt",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-basalt--desert": {
+      "label": "Basalt",
+      "category": "caverns",
+      "biome": "desert",
+      "tags": [
+        "Caverns",
+        "basalt",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-basalt--tundra": {
+      "label": "Basalt",
+      "category": "caverns",
+      "biome": "tundra",
+      "tags": [
+        "Caverns",
+        "basalt",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-basalt--tropical": {
+      "label": "Basalt",
+      "category": "caverns",
+      "biome": "tropical",
+      "tags": [
+        "Caverns",
+        "basalt",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-basalt--coastal": {
+      "label": "Basalt",
+      "category": "caverns",
+      "biome": "coastal",
+      "tags": [
+        "Caverns",
+        "basalt",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ice--temperate": {
+      "label": "Ice",
+      "category": "caverns",
+      "biome": "temperate",
+      "tags": [
+        "Caverns",
+        "ice",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ice--desert": {
+      "label": "Ice",
+      "category": "caverns",
+      "biome": "desert",
+      "tags": [
+        "Caverns",
+        "ice",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ice--tundra": {
+      "label": "Ice",
+      "category": "caverns",
+      "biome": "tundra",
+      "tags": [
+        "Caverns",
+        "ice",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ice--tropical": {
+      "label": "Ice",
+      "category": "caverns",
+      "biome": "tropical",
+      "tags": [
+        "Caverns",
+        "ice",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ice--coastal": {
+      "label": "Ice",
+      "category": "caverns",
+      "biome": "coastal",
+      "tags": [
+        "Caverns",
+        "ice",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-scree--temperate": {
+      "label": "Scree",
+      "category": "caverns",
+      "biome": "temperate",
+      "tags": [
+        "Caverns",
+        "scree",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-scree--desert": {
+      "label": "Scree",
+      "category": "caverns",
+      "biome": "desert",
+      "tags": [
+        "Caverns",
+        "scree",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-scree--tundra": {
+      "label": "Scree",
+      "category": "caverns",
+      "biome": "tundra",
+      "tags": [
+        "Caverns",
+        "scree",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-scree--tropical": {
+      "label": "Scree",
+      "category": "caverns",
+      "biome": "tropical",
+      "tags": [
+        "Caverns",
+        "scree",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-scree--coastal": {
+      "label": "Scree",
+      "category": "caverns",
+      "biome": "coastal",
+      "tags": [
+        "Caverns",
+        "scree",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-moss--temperate": {
+      "label": "Moss",
+      "category": "caverns",
+      "biome": "temperate",
+      "tags": [
+        "Caverns",
+        "moss",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-moss--desert": {
+      "label": "Moss",
+      "category": "caverns",
+      "biome": "desert",
+      "tags": [
+        "Caverns",
+        "moss",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-moss--tundra": {
+      "label": "Moss",
+      "category": "caverns",
+      "biome": "tundra",
+      "tags": [
+        "Caverns",
+        "moss",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-moss--tropical": {
+      "label": "Moss",
+      "category": "caverns",
+      "biome": "tropical",
+      "tags": [
+        "Caverns",
+        "moss",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-moss--coastal": {
+      "label": "Moss",
+      "category": "caverns",
+      "biome": "coastal",
+      "tags": [
+        "Caverns",
+        "moss",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-mushrooms--temperate": {
+      "label": "Mushrooms",
+      "category": "caverns",
+      "biome": "temperate",
+      "tags": [
+        "Caverns",
+        "mushrooms",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-mushrooms--desert": {
+      "label": "Mushrooms",
+      "category": "caverns",
+      "biome": "desert",
+      "tags": [
+        "Caverns",
+        "mushrooms",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-mushrooms--tundra": {
+      "label": "Mushrooms",
+      "category": "caverns",
+      "biome": "tundra",
+      "tags": [
+        "Caverns",
+        "mushrooms",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-mushrooms--tropical": {
+      "label": "Mushrooms",
+      "category": "caverns",
+      "biome": "tropical",
+      "tags": [
+        "Caverns",
+        "mushrooms",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-mushrooms--coastal": {
+      "label": "Mushrooms",
+      "category": "caverns",
+      "biome": "coastal",
+      "tags": [
+        "Caverns",
+        "mushrooms",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ore--temperate": {
+      "label": "Ore",
+      "category": "caverns",
+      "biome": "temperate",
+      "tags": [
+        "Caverns",
+        "ore",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ore--desert": {
+      "label": "Ore",
+      "category": "caverns",
+      "biome": "desert",
+      "tags": [
+        "Caverns",
+        "ore",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ore--tundra": {
+      "label": "Ore",
+      "category": "caverns",
+      "biome": "tundra",
+      "tags": [
+        "Caverns",
+        "ore",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ore--tropical": {
+      "label": "Ore",
+      "category": "caverns",
+      "biome": "tropical",
+      "tags": [
+        "Caverns",
+        "ore",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ore--coastal": {
+      "label": "Ore",
+      "category": "caverns",
+      "biome": "coastal",
+      "tags": [
+        "Caverns",
+        "ore",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-spring--temperate": {
+      "label": "Spring",
+      "category": "caverns",
+      "biome": "temperate",
+      "tags": [
+        "Caverns",
+        "spring",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-spring--desert": {
+      "label": "Spring",
+      "category": "caverns",
+      "biome": "desert",
+      "tags": [
+        "Caverns",
+        "spring",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-spring--tundra": {
+      "label": "Spring",
+      "category": "caverns",
+      "biome": "tundra",
+      "tags": [
+        "Caverns",
+        "spring",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-spring--tropical": {
+      "label": "Spring",
+      "category": "caverns",
+      "biome": "tropical",
+      "tags": [
+        "Caverns",
+        "spring",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-spring--coastal": {
+      "label": "Spring",
+      "category": "caverns",
+      "biome": "coastal",
+      "tags": [
+        "Caverns",
+        "spring",
+        "plan",
+        "cave",
+        "mine"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rail--temperate": {
+      "label": "Rail",
+      "category": "mine-works",
+      "biome": "temperate",
+      "tags": [
+        "Mine works",
+        "rail",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rail--desert": {
+      "label": "Rail",
+      "category": "mine-works",
+      "biome": "desert",
+      "tags": [
+        "Mine works",
+        "rail",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rail--tundra": {
+      "label": "Rail",
+      "category": "mine-works",
+      "biome": "tundra",
+      "tags": [
+        "Mine works",
+        "rail",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rail--tropical": {
+      "label": "Rail",
+      "category": "mine-works",
+      "biome": "tropical",
+      "tags": [
+        "Mine works",
+        "rail",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rail--coastal": {
+      "label": "Rail",
+      "category": "mine-works",
+      "biome": "coastal",
+      "tags": [
+        "Mine works",
+        "rail",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-cart--temperate": {
+      "label": "Cart",
+      "category": "mine-works",
+      "biome": "temperate",
+      "tags": [
+        "Mine works",
+        "cart",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-cart--desert": {
+      "label": "Cart",
+      "category": "mine-works",
+      "biome": "desert",
+      "tags": [
+        "Mine works",
+        "cart",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-cart--tundra": {
+      "label": "Cart",
+      "category": "mine-works",
+      "biome": "tundra",
+      "tags": [
+        "Mine works",
+        "cart",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-cart--tropical": {
+      "label": "Cart",
+      "category": "mine-works",
+      "biome": "tropical",
+      "tags": [
+        "Mine works",
+        "cart",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-cart--coastal": {
+      "label": "Cart",
+      "category": "mine-works",
+      "biome": "coastal",
+      "tags": [
+        "Mine works",
+        "cart",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-support--temperate": {
+      "label": "Support",
+      "category": "mine-works",
+      "biome": "temperate",
+      "tags": [
+        "Mine works",
+        "support",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-support--desert": {
+      "label": "Support",
+      "category": "mine-works",
+      "biome": "desert",
+      "tags": [
+        "Mine works",
+        "support",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-support--tundra": {
+      "label": "Support",
+      "category": "mine-works",
+      "biome": "tundra",
+      "tags": [
+        "Mine works",
+        "support",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-support--tropical": {
+      "label": "Support",
+      "category": "mine-works",
+      "biome": "tropical",
+      "tags": [
+        "Mine works",
+        "support",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-support--coastal": {
+      "label": "Support",
+      "category": "mine-works",
+      "biome": "coastal",
+      "tags": [
+        "Mine works",
+        "support",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-hoist--temperate": {
+      "label": "Hoist",
+      "category": "mine-works",
+      "biome": "temperate",
+      "tags": [
+        "Mine works",
+        "hoist",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-hoist--desert": {
+      "label": "Hoist",
+      "category": "mine-works",
+      "biome": "desert",
+      "tags": [
+        "Mine works",
+        "hoist",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-hoist--tundra": {
+      "label": "Hoist",
+      "category": "mine-works",
+      "biome": "tundra",
+      "tags": [
+        "Mine works",
+        "hoist",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-hoist--tropical": {
+      "label": "Hoist",
+      "category": "mine-works",
+      "biome": "tropical",
+      "tags": [
+        "Mine works",
+        "hoist",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-hoist--coastal": {
+      "label": "Hoist",
+      "category": "mine-works",
+      "biome": "coastal",
+      "tags": [
+        "Mine works",
+        "hoist",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-crates--temperate": {
+      "label": "Crates",
+      "category": "mine-works",
+      "biome": "temperate",
+      "tags": [
+        "Mine works",
+        "crates",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-crates--desert": {
+      "label": "Crates",
+      "category": "mine-works",
+      "biome": "desert",
+      "tags": [
+        "Mine works",
+        "crates",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-crates--tundra": {
+      "label": "Crates",
+      "category": "mine-works",
+      "biome": "tundra",
+      "tags": [
+        "Mine works",
+        "crates",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-crates--tropical": {
+      "label": "Crates",
+      "category": "mine-works",
+      "biome": "tropical",
+      "tags": [
+        "Mine works",
+        "crates",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-crates--coastal": {
+      "label": "Crates",
+      "category": "mine-works",
+      "biome": "coastal",
+      "tags": [
+        "Mine works",
+        "crates",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-barrel--temperate": {
+      "label": "Barrel",
+      "category": "mine-works",
+      "biome": "temperate",
+      "tags": [
+        "Mine works",
+        "barrel",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-barrel--desert": {
+      "label": "Barrel",
+      "category": "mine-works",
+      "biome": "desert",
+      "tags": [
+        "Mine works",
+        "barrel",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-barrel--tundra": {
+      "label": "Barrel",
+      "category": "mine-works",
+      "biome": "tundra",
+      "tags": [
+        "Mine works",
+        "barrel",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-barrel--tropical": {
+      "label": "Barrel",
+      "category": "mine-works",
+      "biome": "tropical",
+      "tags": [
+        "Mine works",
+        "barrel",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-barrel--coastal": {
+      "label": "Barrel",
+      "category": "mine-works",
+      "biome": "coastal",
+      "tags": [
+        "Mine works",
+        "barrel",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-sacks--temperate": {
+      "label": "Sacks",
+      "category": "mine-works",
+      "biome": "temperate",
+      "tags": [
+        "Mine works",
+        "sacks",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-sacks--desert": {
+      "label": "Sacks",
+      "category": "mine-works",
+      "biome": "desert",
+      "tags": [
+        "Mine works",
+        "sacks",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-sacks--tundra": {
+      "label": "Sacks",
+      "category": "mine-works",
+      "biome": "tundra",
+      "tags": [
+        "Mine works",
+        "sacks",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-sacks--tropical": {
+      "label": "Sacks",
+      "category": "mine-works",
+      "biome": "tropical",
+      "tags": [
+        "Mine works",
+        "sacks",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-sacks--coastal": {
+      "label": "Sacks",
+      "category": "mine-works",
+      "biome": "coastal",
+      "tags": [
+        "Mine works",
+        "sacks",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-anvil--temperate": {
+      "label": "Anvil",
+      "category": "mine-works",
+      "biome": "temperate",
+      "tags": [
+        "Mine works",
+        "anvil",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-anvil--desert": {
+      "label": "Anvil",
+      "category": "mine-works",
+      "biome": "desert",
+      "tags": [
+        "Mine works",
+        "anvil",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-anvil--tundra": {
+      "label": "Anvil",
+      "category": "mine-works",
+      "biome": "tundra",
+      "tags": [
+        "Mine works",
+        "anvil",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-anvil--tropical": {
+      "label": "Anvil",
+      "category": "mine-works",
+      "biome": "tropical",
+      "tags": [
+        "Mine works",
+        "anvil",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-anvil--coastal": {
+      "label": "Anvil",
+      "category": "mine-works",
+      "biome": "coastal",
+      "tags": [
+        "Mine works",
+        "anvil",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-millstone--temperate": {
+      "label": "Millstone",
+      "category": "mine-works",
+      "biome": "temperate",
+      "tags": [
+        "Mine works",
+        "millstone",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-millstone--desert": {
+      "label": "Millstone",
+      "category": "mine-works",
+      "biome": "desert",
+      "tags": [
+        "Mine works",
+        "millstone",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-millstone--tundra": {
+      "label": "Millstone",
+      "category": "mine-works",
+      "biome": "tundra",
+      "tags": [
+        "Mine works",
+        "millstone",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-millstone--tropical": {
+      "label": "Millstone",
+      "category": "mine-works",
+      "biome": "tropical",
+      "tags": [
+        "Mine works",
+        "millstone",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-millstone--coastal": {
+      "label": "Millstone",
+      "category": "mine-works",
+      "biome": "coastal",
+      "tags": [
+        "Mine works",
+        "millstone",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-waterwheel--temperate": {
+      "label": "Waterwheel",
+      "category": "mine-works",
+      "biome": "temperate",
+      "tags": [
+        "Mine works",
+        "waterwheel",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-waterwheel--desert": {
+      "label": "Waterwheel",
+      "category": "mine-works",
+      "biome": "desert",
+      "tags": [
+        "Mine works",
+        "waterwheel",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-waterwheel--tundra": {
+      "label": "Waterwheel",
+      "category": "mine-works",
+      "biome": "tundra",
+      "tags": [
+        "Mine works",
+        "waterwheel",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-waterwheel--tropical": {
+      "label": "Waterwheel",
+      "category": "mine-works",
+      "biome": "tropical",
+      "tags": [
+        "Mine works",
+        "waterwheel",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-waterwheel--coastal": {
+      "label": "Waterwheel",
+      "category": "mine-works",
+      "biome": "coastal",
+      "tags": [
+        "Mine works",
+        "waterwheel",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-mill-drive--temperate": {
+      "label": "Mill drive",
+      "category": "specialist-fittings",
+      "biome": "temperate",
+      "tags": [
+        "Specialist fittings",
+        "mill-drive",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-mill-drive--desert": {
+      "label": "Mill drive",
+      "category": "specialist-fittings",
+      "biome": "desert",
+      "tags": [
+        "Specialist fittings",
+        "mill-drive",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-mill-drive--tundra": {
+      "label": "Mill drive",
+      "category": "specialist-fittings",
+      "biome": "tundra",
+      "tags": [
+        "Specialist fittings",
+        "mill-drive",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-mill-drive--tropical": {
+      "label": "Mill drive",
+      "category": "specialist-fittings",
+      "biome": "tropical",
+      "tags": [
+        "Specialist fittings",
+        "mill-drive",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-mill-drive--coastal": {
+      "label": "Mill drive",
+      "category": "specialist-fittings",
+      "biome": "coastal",
+      "tags": [
+        "Specialist fittings",
+        "mill-drive",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-forge--temperate": {
+      "label": "Forge",
+      "category": "specialist-fittings",
+      "biome": "temperate",
+      "tags": [
+        "Specialist fittings",
+        "forge",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-forge--desert": {
+      "label": "Forge",
+      "category": "specialist-fittings",
+      "biome": "desert",
+      "tags": [
+        "Specialist fittings",
+        "forge",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-forge--tundra": {
+      "label": "Forge",
+      "category": "specialist-fittings",
+      "biome": "tundra",
+      "tags": [
+        "Specialist fittings",
+        "forge",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-forge--tropical": {
+      "label": "Forge",
+      "category": "specialist-fittings",
+      "biome": "tropical",
+      "tags": [
+        "Specialist fittings",
+        "forge",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-forge--coastal": {
+      "label": "Forge",
+      "category": "specialist-fittings",
+      "biome": "coastal",
+      "tags": [
+        "Specialist fittings",
+        "forge",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-workbench--temperate": {
+      "label": "Workbench",
+      "category": "specialist-fittings",
+      "biome": "temperate",
+      "tags": [
+        "Specialist fittings",
+        "workbench",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-workbench--desert": {
+      "label": "Workbench",
+      "category": "specialist-fittings",
+      "biome": "desert",
+      "tags": [
+        "Specialist fittings",
+        "workbench",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-workbench--tundra": {
+      "label": "Workbench",
+      "category": "specialist-fittings",
+      "biome": "tundra",
+      "tags": [
+        "Specialist fittings",
+        "workbench",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-workbench--tropical": {
+      "label": "Workbench",
+      "category": "specialist-fittings",
+      "biome": "tropical",
+      "tags": [
+        "Specialist fittings",
+        "workbench",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-workbench--coastal": {
+      "label": "Workbench",
+      "category": "specialist-fittings",
+      "biome": "coastal",
+      "tags": [
+        "Specialist fittings",
+        "workbench",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-grain-bin--temperate": {
+      "label": "Grain bin",
+      "category": "specialist-fittings",
+      "biome": "temperate",
+      "tags": [
+        "Specialist fittings",
+        "grain-bin",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-grain-bin--desert": {
+      "label": "Grain bin",
+      "category": "specialist-fittings",
+      "biome": "desert",
+      "tags": [
+        "Specialist fittings",
+        "grain-bin",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-grain-bin--tundra": {
+      "label": "Grain bin",
+      "category": "specialist-fittings",
+      "biome": "tundra",
+      "tags": [
+        "Specialist fittings",
+        "grain-bin",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-grain-bin--tropical": {
+      "label": "Grain bin",
+      "category": "specialist-fittings",
+      "biome": "tropical",
+      "tags": [
+        "Specialist fittings",
+        "grain-bin",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-grain-bin--coastal": {
+      "label": "Grain bin",
+      "category": "specialist-fittings",
+      "biome": "coastal",
+      "tags": [
+        "Specialist fittings",
+        "grain-bin",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-produce--temperate": {
+      "label": "Produce",
+      "category": "specialist-fittings",
+      "biome": "temperate",
+      "tags": [
+        "Specialist fittings",
+        "produce",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-produce--desert": {
+      "label": "Produce",
+      "category": "specialist-fittings",
+      "biome": "desert",
+      "tags": [
+        "Specialist fittings",
+        "produce",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-produce--tundra": {
+      "label": "Produce",
+      "category": "specialist-fittings",
+      "biome": "tundra",
+      "tags": [
+        "Specialist fittings",
+        "produce",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-produce--tropical": {
+      "label": "Produce",
+      "category": "specialist-fittings",
+      "biome": "tropical",
+      "tags": [
+        "Specialist fittings",
+        "produce",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-produce--coastal": {
+      "label": "Produce",
+      "category": "specialist-fittings",
+      "biome": "coastal",
+      "tags": [
+        "Specialist fittings",
+        "produce",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-lectern--temperate": {
+      "label": "Lectern",
+      "category": "specialist-fittings",
+      "biome": "temperate",
+      "tags": [
+        "Specialist fittings",
+        "lectern",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-lectern--desert": {
+      "label": "Lectern",
+      "category": "specialist-fittings",
+      "biome": "desert",
+      "tags": [
+        "Specialist fittings",
+        "lectern",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-lectern--tundra": {
+      "label": "Lectern",
+      "category": "specialist-fittings",
+      "biome": "tundra",
+      "tags": [
+        "Specialist fittings",
+        "lectern",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-lectern--tropical": {
+      "label": "Lectern",
+      "category": "specialist-fittings",
+      "biome": "tropical",
+      "tags": [
+        "Specialist fittings",
+        "lectern",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-lectern--coastal": {
+      "label": "Lectern",
+      "category": "specialist-fittings",
+      "biome": "coastal",
+      "tags": [
+        "Specialist fittings",
+        "lectern",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-pew--temperate": {
+      "label": "Pew",
+      "category": "specialist-fittings",
+      "biome": "temperate",
+      "tags": [
+        "Specialist fittings",
+        "pew",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-pew--desert": {
+      "label": "Pew",
+      "category": "specialist-fittings",
+      "biome": "desert",
+      "tags": [
+        "Specialist fittings",
+        "pew",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-pew--tundra": {
+      "label": "Pew",
+      "category": "specialist-fittings",
+      "biome": "tundra",
+      "tags": [
+        "Specialist fittings",
+        "pew",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-pew--tropical": {
+      "label": "Pew",
+      "category": "specialist-fittings",
+      "biome": "tropical",
+      "tags": [
+        "Specialist fittings",
+        "pew",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-pew--coastal": {
+      "label": "Pew",
+      "category": "specialist-fittings",
+      "biome": "coastal",
+      "tags": [
+        "Specialist fittings",
+        "pew",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-winch--temperate": {
+      "label": "Winch",
+      "category": "specialist-fittings",
+      "biome": "temperate",
+      "tags": [
+        "Specialist fittings",
+        "winch",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-winch--desert": {
+      "label": "Winch",
+      "category": "specialist-fittings",
+      "biome": "desert",
+      "tags": [
+        "Specialist fittings",
+        "winch",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-winch--tundra": {
+      "label": "Winch",
+      "category": "specialist-fittings",
+      "biome": "tundra",
+      "tags": [
+        "Specialist fittings",
+        "winch",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-winch--tropical": {
+      "label": "Winch",
+      "category": "specialist-fittings",
+      "biome": "tropical",
+      "tags": [
+        "Specialist fittings",
+        "winch",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-winch--coastal": {
+      "label": "Winch",
+      "category": "specialist-fittings",
+      "biome": "coastal",
+      "tags": [
+        "Specialist fittings",
+        "winch",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-training-post--temperate": {
+      "label": "Training post",
+      "category": "specialist-fittings",
+      "biome": "temperate",
+      "tags": [
+        "Specialist fittings",
+        "training-post",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-training-post--desert": {
+      "label": "Training post",
+      "category": "specialist-fittings",
+      "biome": "desert",
+      "tags": [
+        "Specialist fittings",
+        "training-post",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-training-post--tundra": {
+      "label": "Training post",
+      "category": "specialist-fittings",
+      "biome": "tundra",
+      "tags": [
+        "Specialist fittings",
+        "training-post",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-training-post--tropical": {
+      "label": "Training post",
+      "category": "specialist-fittings",
+      "biome": "tropical",
+      "tags": [
+        "Specialist fittings",
+        "training-post",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-training-post--coastal": {
+      "label": "Training post",
+      "category": "specialist-fittings",
+      "biome": "coastal",
+      "tags": [
+        "Specialist fittings",
+        "training-post",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-tower--temperate": {
+      "label": "Tower",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "tower",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-tower--desert": {
+      "label": "Tower",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "tower",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-tower--tundra": {
+      "label": "Tower",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "tower",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-tower--tropical": {
+      "label": "Tower",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "tower",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-tower--coastal": {
+      "label": "Tower",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "tower",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-keep--temperate": {
+      "label": "Keep",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "keep",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-keep--desert": {
+      "label": "Keep",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "keep",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-keep--tundra": {
+      "label": "Keep",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "keep",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-keep--tropical": {
+      "label": "Keep",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "keep",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-keep--coastal": {
+      "label": "Keep",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "keep",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-curtain--temperate": {
+      "label": "Curtain",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "curtain",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-curtain--desert": {
+      "label": "Curtain",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "curtain",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-curtain--tundra": {
+      "label": "Curtain",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "curtain",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-curtain--tropical": {
+      "label": "Curtain",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "curtain",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-curtain--coastal": {
+      "label": "Curtain",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "curtain",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-gate--temperate": {
+      "label": "Gate",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "gate",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-gate--desert": {
+      "label": "Gate",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "gate",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-gate--tundra": {
+      "label": "Gate",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "gate",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-gate--tropical": {
+      "label": "Gate",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "gate",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-gate--coastal": {
+      "label": "Gate",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "gate",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-door--temperate": {
+      "label": "Door",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "door",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-door--desert": {
+      "label": "Door",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "door",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-door--tundra": {
+      "label": "Door",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "door",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-door--tropical": {
+      "label": "Door",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "door",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-door--coastal": {
+      "label": "Door",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "door",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-window--temperate": {
+      "label": "Window",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "window",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-window--desert": {
+      "label": "Window",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "window",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-window--tundra": {
+      "label": "Window",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "window",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-window--tropical": {
+      "label": "Window",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "window",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-window--coastal": {
+      "label": "Window",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "window",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-stairs--temperate": {
+      "label": "Stairs",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "stairs",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-stairs--desert": {
+      "label": "Stairs",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "stairs",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-stairs--tundra": {
+      "label": "Stairs",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "stairs",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-stairs--tropical": {
+      "label": "Stairs",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "stairs",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-stairs--coastal": {
+      "label": "Stairs",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "stairs",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-column--temperate": {
+      "label": "Column",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "column",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-column--desert": {
+      "label": "Column",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "column",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-column--tundra": {
+      "label": "Column",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "column",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-column--tropical": {
+      "label": "Column",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "column",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-column--coastal": {
+      "label": "Column",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "column",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-well--temperate": {
+      "label": "Well",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "well",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-well--desert": {
+      "label": "Well",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "well",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-well--tundra": {
+      "label": "Well",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "well",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-well--tropical": {
+      "label": "Well",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "well",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-well--coastal": {
+      "label": "Well",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "well",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-standard--temperate": {
+      "label": "Standard",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "standard",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-standard--desert": {
+      "label": "Standard",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "standard",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-standard--tundra": {
+      "label": "Standard",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "standard",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-standard--tropical": {
+      "label": "Standard",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "standard",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-standard--coastal": {
+      "label": "Standard",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "standard",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rack--temperate": {
+      "label": "Rack",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "rack",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rack--desert": {
+      "label": "Rack",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "rack",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rack--tundra": {
+      "label": "Rack",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "rack",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rack--tropical": {
+      "label": "Rack",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "rack",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rack--coastal": {
+      "label": "Rack",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "rack",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-brazier--temperate": {
+      "label": "Brazier",
+      "category": "fortifications",
+      "biome": "temperate",
+      "tags": [
+        "Fortifications",
+        "brazier",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-brazier--desert": {
+      "label": "Brazier",
+      "category": "fortifications",
+      "biome": "desert",
+      "tags": [
+        "Fortifications",
+        "brazier",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-brazier--tundra": {
+      "label": "Brazier",
+      "category": "fortifications",
+      "biome": "tundra",
+      "tags": [
+        "Fortifications",
+        "brazier",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-brazier--tropical": {
+      "label": "Brazier",
+      "category": "fortifications",
+      "biome": "tropical",
+      "tags": [
+        "Fortifications",
+        "brazier",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-brazier--coastal": {
+      "label": "Brazier",
+      "category": "fortifications",
+      "biome": "coastal",
+      "tags": [
+        "Fortifications",
+        "brazier",
+        "plan",
+        "castle"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bed--temperate": {
+      "label": "Bed",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "bed",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bed--desert": {
+      "label": "Bed",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "bed",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bed--tundra": {
+      "label": "Bed",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "bed",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bed--tropical": {
+      "label": "Bed",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "bed",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bed--coastal": {
+      "label": "Bed",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "bed",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-chair--temperate": {
+      "label": "Chair",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "chair",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-chair--desert": {
+      "label": "Chair",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "chair",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-chair--tundra": {
+      "label": "Chair",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "chair",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-chair--tropical": {
+      "label": "Chair",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "chair",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-chair--coastal": {
+      "label": "Chair",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "chair",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-settee--temperate": {
+      "label": "Settee",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "settee",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-settee--desert": {
+      "label": "Settee",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "settee",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-settee--tundra": {
+      "label": "Settee",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "settee",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-settee--tropical": {
+      "label": "Settee",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "settee",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-settee--coastal": {
+      "label": "Settee",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "settee",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-hearth--temperate": {
+      "label": "Hearth",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "hearth",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-hearth--desert": {
+      "label": "Hearth",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "hearth",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-hearth--tundra": {
+      "label": "Hearth",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "hearth",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-hearth--tropical": {
+      "label": "Hearth",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "hearth",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-hearth--coastal": {
+      "label": "Hearth",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "hearth",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rug--temperate": {
+      "label": "Rug",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "rug",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rug--desert": {
+      "label": "Rug",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "rug",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rug--tundra": {
+      "label": "Rug",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "rug",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rug--tropical": {
+      "label": "Rug",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "rug",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rug--coastal": {
+      "label": "Rug",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "rug",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-table--temperate": {
+      "label": "Table",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "table",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-table--desert": {
+      "label": "Table",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "table",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-table--tundra": {
+      "label": "Table",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "table",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-table--tropical": {
+      "label": "Table",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "table",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-table--coastal": {
+      "label": "Table",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "table",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-desk--temperate": {
+      "label": "Desk",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "desk",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-desk--desert": {
+      "label": "Desk",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "desk",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-desk--tundra": {
+      "label": "Desk",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "desk",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-desk--tropical": {
+      "label": "Desk",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "desk",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-desk--coastal": {
+      "label": "Desk",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "desk",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bookcase--temperate": {
+      "label": "Bookcase",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "bookcase",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bookcase--desert": {
+      "label": "Bookcase",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "bookcase",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bookcase--tundra": {
+      "label": "Bookcase",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "bookcase",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bookcase--tropical": {
+      "label": "Bookcase",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "bookcase",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bookcase--coastal": {
+      "label": "Bookcase",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "bookcase",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-firewood--temperate": {
+      "label": "Firewood",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "firewood",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-firewood--desert": {
+      "label": "Firewood",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "firewood",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-firewood--tundra": {
+      "label": "Firewood",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "firewood",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-firewood--tropical": {
+      "label": "Firewood",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "firewood",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-firewood--coastal": {
+      "label": "Firewood",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "firewood",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-stove--temperate": {
+      "label": "Stove",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "stove",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-stove--desert": {
+      "label": "Stove",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "stove",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-stove--tundra": {
+      "label": "Stove",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "stove",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-stove--tropical": {
+      "label": "Stove",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "stove",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-stove--coastal": {
+      "label": "Stove",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "stove",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bench--temperate": {
+      "label": "Bench",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "bench",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bench--desert": {
+      "label": "Bench",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "bench",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bench--tundra": {
+      "label": "Bench",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "bench",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bench--tropical": {
+      "label": "Bench",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "bench",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bench--coastal": {
+      "label": "Bench",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "bench",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-counter--temperate": {
+      "label": "Counter",
+      "category": "living-quarters",
+      "biome": "temperate",
+      "tags": [
+        "Living quarters",
+        "counter",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-counter--desert": {
+      "label": "Counter",
+      "category": "living-quarters",
+      "biome": "desert",
+      "tags": [
+        "Living quarters",
+        "counter",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-counter--tundra": {
+      "label": "Counter",
+      "category": "living-quarters",
+      "biome": "tundra",
+      "tags": [
+        "Living quarters",
+        "counter",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-counter--tropical": {
+      "label": "Counter",
+      "category": "living-quarters",
+      "biome": "tropical",
+      "tags": [
+        "Living quarters",
+        "counter",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-counter--coastal": {
+      "label": "Counter",
+      "category": "living-quarters",
+      "biome": "coastal",
+      "tags": [
+        "Living quarters",
+        "counter",
+        "plan",
+        "house"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-altar--temperate": {
+      "label": "Altar",
+      "category": "sanctuaries-ruins",
+      "biome": "temperate",
+      "tags": [
+        "Sanctuaries & ruins",
+        "altar",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-altar--desert": {
+      "label": "Altar",
+      "category": "sanctuaries-ruins",
+      "biome": "desert",
+      "tags": [
+        "Sanctuaries & ruins",
+        "altar",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-altar--tundra": {
+      "label": "Altar",
+      "category": "sanctuaries-ruins",
+      "biome": "tundra",
+      "tags": [
+        "Sanctuaries & ruins",
+        "altar",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-altar--tropical": {
+      "label": "Altar",
+      "category": "sanctuaries-ruins",
+      "biome": "tropical",
+      "tags": [
+        "Sanctuaries & ruins",
+        "altar",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-altar--coastal": {
+      "label": "Altar",
+      "category": "sanctuaries-ruins",
+      "biome": "coastal",
+      "tags": [
+        "Sanctuaries & ruins",
+        "altar",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-font--temperate": {
+      "label": "Font",
+      "category": "sanctuaries-ruins",
+      "biome": "temperate",
+      "tags": [
+        "Sanctuaries & ruins",
+        "font",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-font--desert": {
+      "label": "Font",
+      "category": "sanctuaries-ruins",
+      "biome": "desert",
+      "tags": [
+        "Sanctuaries & ruins",
+        "font",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-font--tundra": {
+      "label": "Font",
+      "category": "sanctuaries-ruins",
+      "biome": "tundra",
+      "tags": [
+        "Sanctuaries & ruins",
+        "font",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-font--tropical": {
+      "label": "Font",
+      "category": "sanctuaries-ruins",
+      "biome": "tropical",
+      "tags": [
+        "Sanctuaries & ruins",
+        "font",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-font--coastal": {
+      "label": "Font",
+      "category": "sanctuaries-ruins",
+      "biome": "coastal",
+      "tags": [
+        "Sanctuaries & ruins",
+        "font",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-sarcophagus--temperate": {
+      "label": "Sarcophagus",
+      "category": "sanctuaries-ruins",
+      "biome": "temperate",
+      "tags": [
+        "Sanctuaries & ruins",
+        "sarcophagus",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-sarcophagus--desert": {
+      "label": "Sarcophagus",
+      "category": "sanctuaries-ruins",
+      "biome": "desert",
+      "tags": [
+        "Sanctuaries & ruins",
+        "sarcophagus",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-sarcophagus--tundra": {
+      "label": "Sarcophagus",
+      "category": "sanctuaries-ruins",
+      "biome": "tundra",
+      "tags": [
+        "Sanctuaries & ruins",
+        "sarcophagus",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-sarcophagus--tropical": {
+      "label": "Sarcophagus",
+      "category": "sanctuaries-ruins",
+      "biome": "tropical",
+      "tags": [
+        "Sanctuaries & ruins",
+        "sarcophagus",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-sarcophagus--coastal": {
+      "label": "Sarcophagus",
+      "category": "sanctuaries-ruins",
+      "biome": "coastal",
+      "tags": [
+        "Sanctuaries & ruins",
+        "sarcophagus",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ossuary--temperate": {
+      "label": "Ossuary",
+      "category": "sanctuaries-ruins",
+      "biome": "temperate",
+      "tags": [
+        "Sanctuaries & ruins",
+        "ossuary",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ossuary--desert": {
+      "label": "Ossuary",
+      "category": "sanctuaries-ruins",
+      "biome": "desert",
+      "tags": [
+        "Sanctuaries & ruins",
+        "ossuary",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ossuary--tundra": {
+      "label": "Ossuary",
+      "category": "sanctuaries-ruins",
+      "biome": "tundra",
+      "tags": [
+        "Sanctuaries & ruins",
+        "ossuary",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ossuary--tropical": {
+      "label": "Ossuary",
+      "category": "sanctuaries-ruins",
+      "biome": "tropical",
+      "tags": [
+        "Sanctuaries & ruins",
+        "ossuary",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ossuary--coastal": {
+      "label": "Ossuary",
+      "category": "sanctuaries-ruins",
+      "biome": "coastal",
+      "tags": [
+        "Sanctuaries & ruins",
+        "ossuary",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bars--temperate": {
+      "label": "Bars",
+      "category": "sanctuaries-ruins",
+      "biome": "temperate",
+      "tags": [
+        "Sanctuaries & ruins",
+        "bars",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bars--desert": {
+      "label": "Bars",
+      "category": "sanctuaries-ruins",
+      "biome": "desert",
+      "tags": [
+        "Sanctuaries & ruins",
+        "bars",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bars--tundra": {
+      "label": "Bars",
+      "category": "sanctuaries-ruins",
+      "biome": "tundra",
+      "tags": [
+        "Sanctuaries & ruins",
+        "bars",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bars--tropical": {
+      "label": "Bars",
+      "category": "sanctuaries-ruins",
+      "biome": "tropical",
+      "tags": [
+        "Sanctuaries & ruins",
+        "bars",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bars--coastal": {
+      "label": "Bars",
+      "category": "sanctuaries-ruins",
+      "biome": "coastal",
+      "tags": [
+        "Sanctuaries & ruins",
+        "bars",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-broken-column--temperate": {
+      "label": "Broken column",
+      "category": "sanctuaries-ruins",
+      "biome": "temperate",
+      "tags": [
+        "Sanctuaries & ruins",
+        "broken-column",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-broken-column--desert": {
+      "label": "Broken column",
+      "category": "sanctuaries-ruins",
+      "biome": "desert",
+      "tags": [
+        "Sanctuaries & ruins",
+        "broken-column",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-broken-column--tundra": {
+      "label": "Broken column",
+      "category": "sanctuaries-ruins",
+      "biome": "tundra",
+      "tags": [
+        "Sanctuaries & ruins",
+        "broken-column",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-broken-column--tropical": {
+      "label": "Broken column",
+      "category": "sanctuaries-ruins",
+      "biome": "tropical",
+      "tags": [
+        "Sanctuaries & ruins",
+        "broken-column",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-broken-column--coastal": {
+      "label": "Broken column",
+      "category": "sanctuaries-ruins",
+      "biome": "coastal",
+      "tags": [
+        "Sanctuaries & ruins",
+        "broken-column",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-broken-tomb--temperate": {
+      "label": "Broken tomb",
+      "category": "sanctuaries-ruins",
+      "biome": "temperate",
+      "tags": [
+        "Sanctuaries & ruins",
+        "broken-tomb",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-broken-tomb--desert": {
+      "label": "Broken tomb",
+      "category": "sanctuaries-ruins",
+      "biome": "desert",
+      "tags": [
+        "Sanctuaries & ruins",
+        "broken-tomb",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-broken-tomb--tundra": {
+      "label": "Broken tomb",
+      "category": "sanctuaries-ruins",
+      "biome": "tundra",
+      "tags": [
+        "Sanctuaries & ruins",
+        "broken-tomb",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-broken-tomb--tropical": {
+      "label": "Broken tomb",
+      "category": "sanctuaries-ruins",
+      "biome": "tropical",
+      "tags": [
+        "Sanctuaries & ruins",
+        "broken-tomb",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-broken-tomb--coastal": {
+      "label": "Broken tomb",
+      "category": "sanctuaries-ruins",
+      "biome": "coastal",
+      "tags": [
+        "Sanctuaries & ruins",
+        "broken-tomb",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-debris--temperate": {
+      "label": "Debris",
+      "category": "sanctuaries-ruins",
+      "biome": "temperate",
+      "tags": [
+        "Sanctuaries & ruins",
+        "debris",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-debris--desert": {
+      "label": "Debris",
+      "category": "sanctuaries-ruins",
+      "biome": "desert",
+      "tags": [
+        "Sanctuaries & ruins",
+        "debris",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-debris--tundra": {
+      "label": "Debris",
+      "category": "sanctuaries-ruins",
+      "biome": "tundra",
+      "tags": [
+        "Sanctuaries & ruins",
+        "debris",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-debris--tropical": {
+      "label": "Debris",
+      "category": "sanctuaries-ruins",
+      "biome": "tropical",
+      "tags": [
+        "Sanctuaries & ruins",
+        "debris",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-debris--coastal": {
+      "label": "Debris",
+      "category": "sanctuaries-ruins",
+      "biome": "coastal",
+      "tags": [
+        "Sanctuaries & ruins",
+        "debris",
+        "plan",
+        "crypt",
+        "dungeon"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-book--temperate": {
+      "label": "Book",
+      "category": "items",
+      "biome": "temperate",
+      "tags": [
+        "Items",
+        "book",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-book--desert": {
+      "label": "Book",
+      "category": "items",
+      "biome": "desert",
+      "tags": [
+        "Items",
+        "book",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-book--tundra": {
+      "label": "Book",
+      "category": "items",
+      "biome": "tundra",
+      "tags": [
+        "Items",
+        "book",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-book--tropical": {
+      "label": "Book",
+      "category": "items",
+      "biome": "tropical",
+      "tags": [
+        "Items",
+        "book",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-book--coastal": {
+      "label": "Book",
+      "category": "items",
+      "biome": "coastal",
+      "tags": [
+        "Items",
+        "book",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-lantern--temperate": {
+      "label": "Lantern",
+      "category": "items",
+      "biome": "temperate",
+      "tags": [
+        "Items",
+        "lantern",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-lantern--desert": {
+      "label": "Lantern",
+      "category": "items",
+      "biome": "desert",
+      "tags": [
+        "Items",
+        "lantern",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-lantern--tundra": {
+      "label": "Lantern",
+      "category": "items",
+      "biome": "tundra",
+      "tags": [
+        "Items",
+        "lantern",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-lantern--tropical": {
+      "label": "Lantern",
+      "category": "items",
+      "biome": "tropical",
+      "tags": [
+        "Items",
+        "lantern",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-lantern--coastal": {
+      "label": "Lantern",
+      "category": "items",
+      "biome": "coastal",
+      "tags": [
+        "Items",
+        "lantern",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-key--temperate": {
+      "label": "Key",
+      "category": "items",
+      "biome": "temperate",
+      "tags": [
+        "Items",
+        "key",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-key--desert": {
+      "label": "Key",
+      "category": "items",
+      "biome": "desert",
+      "tags": [
+        "Items",
+        "key",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-key--tundra": {
+      "label": "Key",
+      "category": "items",
+      "biome": "tundra",
+      "tags": [
+        "Items",
+        "key",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-key--tropical": {
+      "label": "Key",
+      "category": "items",
+      "biome": "tropical",
+      "tags": [
+        "Items",
+        "key",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-key--coastal": {
+      "label": "Key",
+      "category": "items",
+      "biome": "coastal",
+      "tags": [
+        "Items",
+        "key",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-supplies--temperate": {
+      "label": "Supplies",
+      "category": "items",
+      "biome": "temperate",
+      "tags": [
+        "Items",
+        "supplies",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-supplies--desert": {
+      "label": "Supplies",
+      "category": "items",
+      "biome": "desert",
+      "tags": [
+        "Items",
+        "supplies",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-supplies--tundra": {
+      "label": "Supplies",
+      "category": "items",
+      "biome": "tundra",
+      "tags": [
+        "Items",
+        "supplies",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-supplies--tropical": {
+      "label": "Supplies",
+      "category": "items",
+      "biome": "tropical",
+      "tags": [
+        "Items",
+        "supplies",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-supplies--coastal": {
+      "label": "Supplies",
+      "category": "items",
+      "biome": "coastal",
+      "tags": [
+        "Items",
+        "supplies",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-shield--temperate": {
+      "label": "Shield",
+      "category": "items",
+      "biome": "temperate",
+      "tags": [
+        "Items",
+        "shield",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-shield--desert": {
+      "label": "Shield",
+      "category": "items",
+      "biome": "desert",
+      "tags": [
+        "Items",
+        "shield",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-shield--tundra": {
+      "label": "Shield",
+      "category": "items",
+      "biome": "tundra",
+      "tags": [
+        "Items",
+        "shield",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-shield--tropical": {
+      "label": "Shield",
+      "category": "items",
+      "biome": "tropical",
+      "tags": [
+        "Items",
+        "shield",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-shield--coastal": {
+      "label": "Shield",
+      "category": "items",
+      "biome": "coastal",
+      "tags": [
+        "Items",
+        "shield",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-chest--temperate": {
+      "label": "Chest",
+      "category": "items",
+      "biome": "temperate",
+      "tags": [
+        "Items",
+        "chest",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-chest--desert": {
+      "label": "Chest",
+      "category": "items",
+      "biome": "desert",
+      "tags": [
+        "Items",
+        "chest",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-chest--tundra": {
+      "label": "Chest",
+      "category": "items",
+      "biome": "tundra",
+      "tags": [
+        "Items",
+        "chest",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-chest--tropical": {
+      "label": "Chest",
+      "category": "items",
+      "biome": "tropical",
+      "tags": [
+        "Items",
+        "chest",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-chest--coastal": {
+      "label": "Chest",
+      "category": "items",
+      "biome": "coastal",
+      "tags": [
+        "Items",
+        "chest",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-relic--temperate": {
+      "label": "Relic",
+      "category": "items",
+      "biome": "temperate",
+      "tags": [
+        "Items",
+        "relic",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-relic--desert": {
+      "label": "Relic",
+      "category": "items",
+      "biome": "desert",
+      "tags": [
+        "Items",
+        "relic",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-relic--tundra": {
+      "label": "Relic",
+      "category": "items",
+      "biome": "tundra",
+      "tags": [
+        "Items",
+        "relic",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-relic--tropical": {
+      "label": "Relic",
+      "category": "items",
+      "biome": "tropical",
+      "tags": [
+        "Items",
+        "relic",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-relic--coastal": {
+      "label": "Relic",
+      "category": "items",
+      "biome": "coastal",
+      "tags": [
+        "Items",
+        "relic",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-campfire--temperate": {
+      "label": "Campfire",
+      "category": "items",
+      "biome": "temperate",
+      "tags": [
+        "Items",
+        "campfire",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-campfire--desert": {
+      "label": "Campfire",
+      "category": "items",
+      "biome": "desert",
+      "tags": [
+        "Items",
+        "campfire",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-campfire--tundra": {
+      "label": "Campfire",
+      "category": "items",
+      "biome": "tundra",
+      "tags": [
+        "Items",
+        "campfire",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-campfire--tropical": {
+      "label": "Campfire",
+      "category": "items",
+      "biome": "tropical",
+      "tags": [
+        "Items",
+        "campfire",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-campfire--coastal": {
+      "label": "Campfire",
+      "category": "items",
+      "biome": "coastal",
+      "tags": [
+        "Items",
+        "campfire",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bones--temperate": {
+      "label": "Bones",
+      "category": "items",
+      "biome": "temperate",
+      "tags": [
+        "Items",
+        "bones",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bones--desert": {
+      "label": "Bones",
+      "category": "items",
+      "biome": "desert",
+      "tags": [
+        "Items",
+        "bones",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bones--tundra": {
+      "label": "Bones",
+      "category": "items",
+      "biome": "tundra",
+      "tags": [
+        "Items",
+        "bones",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bones--tropical": {
+      "label": "Bones",
+      "category": "items",
+      "biome": "tropical",
+      "tags": [
+        "Items",
+        "bones",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bones--coastal": {
+      "label": "Bones",
+      "category": "items",
+      "biome": "coastal",
+      "tags": [
+        "Items",
+        "bones",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-pickaxe--temperate": {
+      "label": "Pickaxe",
+      "category": "items",
+      "biome": "temperate",
+      "tags": [
+        "Items",
+        "pickaxe",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-pickaxe--desert": {
+      "label": "Pickaxe",
+      "category": "items",
+      "biome": "desert",
+      "tags": [
+        "Items",
+        "pickaxe",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-pickaxe--tundra": {
+      "label": "Pickaxe",
+      "category": "items",
+      "biome": "tundra",
+      "tags": [
+        "Items",
+        "pickaxe",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-pickaxe--tropical": {
+      "label": "Pickaxe",
+      "category": "items",
+      "biome": "tropical",
+      "tags": [
+        "Items",
+        "pickaxe",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-pickaxe--coastal": {
+      "label": "Pickaxe",
+      "category": "items",
+      "biome": "coastal",
+      "tags": [
+        "Items",
+        "pickaxe",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-urn--temperate": {
+      "label": "Urn",
+      "category": "items",
+      "biome": "temperate",
+      "tags": [
+        "Items",
+        "urn",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-urn--desert": {
+      "label": "Urn",
+      "category": "items",
+      "biome": "desert",
+      "tags": [
+        "Items",
+        "urn",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-urn--tundra": {
+      "label": "Urn",
+      "category": "items",
+      "biome": "tundra",
+      "tags": [
+        "Items",
+        "urn",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-urn--tropical": {
+      "label": "Urn",
+      "category": "items",
+      "biome": "tropical",
+      "tags": [
+        "Items",
+        "urn",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-urn--coastal": {
+      "label": "Urn",
+      "category": "items",
+      "biome": "coastal",
+      "tags": [
+        "Items",
+        "urn",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bat--temperate": {
+      "label": "Bat",
+      "category": "creatures",
+      "biome": "temperate",
+      "tags": [
+        "Creatures",
+        "bat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bat--desert": {
+      "label": "Bat",
+      "category": "creatures",
+      "biome": "desert",
+      "tags": [
+        "Creatures",
+        "bat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bat--tundra": {
+      "label": "Bat",
+      "category": "creatures",
+      "biome": "tundra",
+      "tags": [
+        "Creatures",
+        "bat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bat--tropical": {
+      "label": "Bat",
+      "category": "creatures",
+      "biome": "tropical",
+      "tags": [
+        "Creatures",
+        "bat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-bat--coastal": {
+      "label": "Bat",
+      "category": "creatures",
+      "biome": "coastal",
+      "tags": [
+        "Creatures",
+        "bat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-spider--temperate": {
+      "label": "Spider",
+      "category": "creatures",
+      "biome": "temperate",
+      "tags": [
+        "Creatures",
+        "spider",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-spider--desert": {
+      "label": "Spider",
+      "category": "creatures",
+      "biome": "desert",
+      "tags": [
+        "Creatures",
+        "spider",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-spider--tundra": {
+      "label": "Spider",
+      "category": "creatures",
+      "biome": "tundra",
+      "tags": [
+        "Creatures",
+        "spider",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-spider--tropical": {
+      "label": "Spider",
+      "category": "creatures",
+      "biome": "tropical",
+      "tags": [
+        "Creatures",
+        "spider",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-spider--coastal": {
+      "label": "Spider",
+      "category": "creatures",
+      "biome": "coastal",
+      "tags": [
+        "Creatures",
+        "spider",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-snake--temperate": {
+      "label": "Snake",
+      "category": "creatures",
+      "biome": "temperate",
+      "tags": [
+        "Creatures",
+        "snake",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-snake--desert": {
+      "label": "Snake",
+      "category": "creatures",
+      "biome": "desert",
+      "tags": [
+        "Creatures",
+        "snake",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-snake--tundra": {
+      "label": "Snake",
+      "category": "creatures",
+      "biome": "tundra",
+      "tags": [
+        "Creatures",
+        "snake",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-snake--tropical": {
+      "label": "Snake",
+      "category": "creatures",
+      "biome": "tropical",
+      "tags": [
+        "Creatures",
+        "snake",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-snake--coastal": {
+      "label": "Snake",
+      "category": "creatures",
+      "biome": "coastal",
+      "tags": [
+        "Creatures",
+        "snake",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-salamander--temperate": {
+      "label": "Salamander",
+      "category": "creatures",
+      "biome": "temperate",
+      "tags": [
+        "Creatures",
+        "salamander",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-salamander--desert": {
+      "label": "Salamander",
+      "category": "creatures",
+      "biome": "desert",
+      "tags": [
+        "Creatures",
+        "salamander",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-salamander--tundra": {
+      "label": "Salamander",
+      "category": "creatures",
+      "biome": "tundra",
+      "tags": [
+        "Creatures",
+        "salamander",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-salamander--tropical": {
+      "label": "Salamander",
+      "category": "creatures",
+      "biome": "tropical",
+      "tags": [
+        "Creatures",
+        "salamander",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-salamander--coastal": {
+      "label": "Salamander",
+      "category": "creatures",
+      "biome": "coastal",
+      "tags": [
+        "Creatures",
+        "salamander",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rat--temperate": {
+      "label": "Rat",
+      "category": "creatures",
+      "biome": "temperate",
+      "tags": [
+        "Creatures",
+        "rat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rat--desert": {
+      "label": "Rat",
+      "category": "creatures",
+      "biome": "desert",
+      "tags": [
+        "Creatures",
+        "rat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rat--tundra": {
+      "label": "Rat",
+      "category": "creatures",
+      "biome": "tundra",
+      "tags": [
+        "Creatures",
+        "rat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rat--tropical": {
+      "label": "Rat",
+      "category": "creatures",
+      "biome": "tropical",
+      "tags": [
+        "Creatures",
+        "rat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-rat--coastal": {
+      "label": "Rat",
+      "category": "creatures",
+      "biome": "coastal",
+      "tags": [
+        "Creatures",
+        "rat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-slime--temperate": {
+      "label": "Slime",
+      "category": "creatures",
+      "biome": "temperate",
+      "tags": [
+        "Creatures",
+        "slime",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-slime--desert": {
+      "label": "Slime",
+      "category": "creatures",
+      "biome": "desert",
+      "tags": [
+        "Creatures",
+        "slime",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-slime--tundra": {
+      "label": "Slime",
+      "category": "creatures",
+      "biome": "tundra",
+      "tags": [
+        "Creatures",
+        "slime",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-slime--tropical": {
+      "label": "Slime",
+      "category": "creatures",
+      "biome": "tropical",
+      "tags": [
+        "Creatures",
+        "slime",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-slime--coastal": {
+      "label": "Slime",
+      "category": "creatures",
+      "biome": "coastal",
+      "tags": [
+        "Creatures",
+        "slime",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-beetle--temperate": {
+      "label": "Beetle",
+      "category": "creatures",
+      "biome": "temperate",
+      "tags": [
+        "Creatures",
+        "beetle",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-beetle--desert": {
+      "label": "Beetle",
+      "category": "creatures",
+      "biome": "desert",
+      "tags": [
+        "Creatures",
+        "beetle",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-beetle--tundra": {
+      "label": "Beetle",
+      "category": "creatures",
+      "biome": "tundra",
+      "tags": [
+        "Creatures",
+        "beetle",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-beetle--tropical": {
+      "label": "Beetle",
+      "category": "creatures",
+      "biome": "tropical",
+      "tags": [
+        "Creatures",
+        "beetle",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-beetle--coastal": {
+      "label": "Beetle",
+      "category": "creatures",
+      "biome": "coastal",
+      "tags": [
+        "Creatures",
+        "beetle",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ghost--temperate": {
+      "label": "Ghost",
+      "category": "creatures",
+      "biome": "temperate",
+      "tags": [
+        "Creatures",
+        "ghost",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ghost--desert": {
+      "label": "Ghost",
+      "category": "creatures",
+      "biome": "desert",
+      "tags": [
+        "Creatures",
+        "ghost",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ghost--tundra": {
+      "label": "Ghost",
+      "category": "creatures",
+      "biome": "tundra",
+      "tags": [
+        "Creatures",
+        "ghost",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ghost--tropical": {
+      "label": "Ghost",
+      "category": "creatures",
+      "biome": "tropical",
+      "tags": [
+        "Creatures",
+        "ghost",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-ghost--coastal": {
+      "label": "Ghost",
+      "category": "creatures",
+      "biome": "coastal",
+      "tags": [
+        "Creatures",
+        "ghost",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-guard--temperate": {
+      "label": "Guard",
+      "category": "creatures",
+      "biome": "temperate",
+      "tags": [
+        "Creatures",
+        "guard",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-guard--desert": {
+      "label": "Guard",
+      "category": "creatures",
+      "biome": "desert",
+      "tags": [
+        "Creatures",
+        "guard",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-guard--tundra": {
+      "label": "Guard",
+      "category": "creatures",
+      "biome": "tundra",
+      "tags": [
+        "Creatures",
+        "guard",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-guard--tropical": {
+      "label": "Guard",
+      "category": "creatures",
+      "biome": "tropical",
+      "tags": [
+        "Creatures",
+        "guard",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-guard--coastal": {
+      "label": "Guard",
+      "category": "creatures",
+      "biome": "coastal",
+      "tags": [
+        "Creatures",
+        "guard",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-cat--temperate": {
+      "label": "Cat",
+      "category": "creatures",
+      "biome": "temperate",
+      "tags": [
+        "Creatures",
+        "cat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-cat--desert": {
+      "label": "Cat",
+      "category": "creatures",
+      "biome": "desert",
+      "tags": [
+        "Creatures",
+        "cat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-cat--tundra": {
+      "label": "Cat",
+      "category": "creatures",
+      "biome": "tundra",
+      "tags": [
+        "Creatures",
+        "cat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-cat--tropical": {
+      "label": "Cat",
+      "category": "creatures",
+      "biome": "tropical",
+      "tags": [
+        "Creatures",
+        "cat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-cat--coastal": {
+      "label": "Cat",
+      "category": "creatures",
+      "biome": "coastal",
+      "tags": [
+        "Creatures",
+        "cat",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-dog--temperate": {
+      "label": "Dog",
+      "category": "creatures",
+      "biome": "temperate",
+      "tags": [
+        "Creatures",
+        "dog",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-dog--desert": {
+      "label": "Dog",
+      "category": "creatures",
+      "biome": "desert",
+      "tags": [
+        "Creatures",
+        "dog",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-dog--tundra": {
+      "label": "Dog",
+      "category": "creatures",
+      "biome": "tundra",
+      "tags": [
+        "Creatures",
+        "dog",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-dog--tropical": {
+      "label": "Dog",
+      "category": "creatures",
+      "biome": "tropical",
+      "tags": [
+        "Creatures",
+        "dog",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    },
+    "sm-plan-dog--coastal": {
+      "label": "Dog",
+      "category": "creatures",
+      "biome": "coastal",
+      "tags": [
+        "Creatures",
+        "dog",
+        "plan"
+      ],
+      "viewBox": [
+        -50,
+        -50,
+        100,
+        100
+      ]
+    }
+  }
+}

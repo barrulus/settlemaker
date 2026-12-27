@@ -78,7 +78,7 @@ describe('caves', () => {
     const keyed = renderCave(a, { grid: 1.5, numbers: true });
     expect(keyed.match(/<text /g)).toHaveLength(a.chambers.length);
     expect(keyed).toContain('id="squares"');
-    expect(svg).not.toMatch(/<text |squares|NaN|Infinity|undefined|href="[^#]/);
+    expect(svg).not.toMatch(/<text |squares|NaN|Infinity|undefined|href="(?!#|data:image\/png;base64,[A-Za-z0-9+/]+=*")/);
     expect(renderCave(planCave({ seed: 278 }))).toBe(svg);
     expect(renderCave(planCave({ seed: 279 }))).not.toBe(svg);
   });
@@ -87,7 +87,7 @@ describe('caves', () => {
     const rocks = (water: CavePlan['water']) =>
       renderCave(planCave({ seed: 381, water }))
         .split('id="formations"')[1]
-        .split('clip-path="url(#lake)"')[0];
+        .split('fill="url(#flecks)"')[0];
     expect(rocks('dry')).toBe(rocks('flooded'));
   });
 
