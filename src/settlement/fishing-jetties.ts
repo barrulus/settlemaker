@@ -16,6 +16,7 @@ type Frontage = {
   roads: { path: ScenePoint[]; access?: boolean }[];
   walls: { polylines: ScenePoint[][] }[];
   bridges?: { path: ScenePoint[]; width: number }[];
+  piers?: { ring: ScenePoint[] }[];
 };
 
 /** Match only exposed edges of the burg's own river, excluding survey caps. */
@@ -31,7 +32,6 @@ export function fishingBanks(site: Site, input?: AzgaarBurgInput) {
 const point = (p: ScenePoint) => new Point(p.x, p.y);
 const halfWidth = .85;
 const pathWidth = 1.2;
-const maxWalk = 28;
 
 interface Candidate {
   bank: Point;
@@ -62,6 +62,7 @@ function obstaclesFor(L: Frontage): PlacementIndex<Polygon> {
   const obstacles = new PlacementIndex<Polygon>();
   const reserve = (p: Polygon) => obstacles.insert(placementBounds(p.vertices), p);
   for (const b of L.buildings) reserve(new Polygon(b.ring.map(point)));
+  for (const pier of L.piers ?? []) reserve(new Polygon(pier.ring.map(point)));
   for (const wall of L.walls) for (const path of wall.polylines)
     for (let i = 1; i < path.length; i++) reserve(roadCorridor(path[i - 1], path[i], 6));
   // Keep the dry approaches clear too, especially on oblique crossings.
@@ -74,7 +75,7 @@ function obstaclesFor(L: Frontage): PlacementIndex<Polygon> {
   return obstacles;
 }
 
-function landingCandidates(L: Frontage, banks: Point[][], centre: Point, radius: number, sillDepth: number): Candidate[] {
+function landingCandidates(L: Frontage, banks: Point[][], centre: Point, radius: number, sillDepth: number, maxWalk: number): Candidate[] {
   const streets = new PlacementIndex<[Point, Point]>();
   for (const r of L.roads) if (!r.access) for (let i = 1; i < r.path.length; i++) {
     const segment: [Point, Point] = [point(r.path[i - 1]), point(r.path[i])];
@@ -105,16 +106,17 @@ function landingCandidates(L: Frontage, banks: Point[][], centre: Point, radius:
   return candidates.sort((a, b) => a.score - b.score);
 }
 
-function landings(site: Site, banks: Point[][], centre: Point, L: Frontage, sillDepth: number) {
+function landings(site: Site, banks: Point[][], centre: Point, L: Frontage, sillDepth: number, explicit = false) {
   const water = waterFillRings(site.water)!;
-  const radius = Math.min(180, 40 + 2 * Math.sqrt(site.population));
+  const radius = explicit ? Math.max(125, 3 * Math.sqrt(site.population))
+    : Math.min(180, 40 + 2 * Math.sqrt(site.population));
   const local = banks.filter(([a, b]) => Point.distance(centre, nearestOnSegment(centre, a, b)) <= radius);
   const placed: (Candidate & { ring: Point[] })[] = [];
   if (!local.length) return placed;
   const obstacles = obstaclesFor(L);
   const blocked = (p: Polygon) => obstacles.query(placementBounds(p.vertices)).some(q => polygonsOverlap(p, q));
   const count = Math.min(5, Math.ceil(Math.sqrt(site.population) / 15));
-  for (const candidate of landingCandidates(L, local, centre, radius, sillDepth)) {
+  for (const candidate of landingCandidates(L, local, centre, radius, sillDepth, explicit ? 90 : 28)) {
     const { bank, root, street } = candidate;
     if (placed.some(p => Point.distance(p.bank, bank) < 21)) continue;
     const path = roadCorridor(street, root, pathWidth);
@@ -128,13 +130,32 @@ function landings(site: Site, banks: Point[][], centre: Point, L: Frontage, sill
   return placed;
 }
 
+/** Automatic FMG jetties use associated rivers only. Explicit landings can
+ * also use a harbour's own shore, outside the freight berths. */
+function fishingFrontage(site: Site, input?: AzgaarBurgInput) {
+  if (!input || input.fishing === false || !site.water.length) return;
+  if (!input.fishing) return { kindAt: () => 'river' as const, banks: fishingBanks(site, input) };
+  if (!waterFillRings(site.water)) prepareWaterBoundary(site.water, site.surveyRadiusM ?? Infinity);
+  const body = portBody(site, input);
+  if (!body) return;
+  // An estuary can support fishing access on either side of the mouth.
+  const river = input.river && body.kind !== 'river'
+    ? portBody(site, { ...input, harbourWaterKind: 'river' }) : undefined;
+  const banks = waterBoundarySegments(site.water).filter(([a, b]) => {
+    const mid = a.add(b).scale(.5);
+    return body.owns(mid) || river?.owns(mid);
+  });
+  const kindAt = (bank: Point) => river?.owns(bank) ? 'river' as const : body.kind;
+  return { kindAt, banks };
+}
+
 export function addFishingJetties(layout: Layout, input: AzgaarBurgInput): void {
-  const banks = fishingBanks(layout.site, input);
-  if (!banks.length) return;
+  const frontage = fishingFrontage(layout.site, input);
+  if (!frontage?.banks.length) return;
   const L = layout.scene.layers;
-  const decks = landings(layout.site, banks, layout.green.centre, L, 1.5);
-  for (const [i, { ring, street, root }] of decks.entries()) {
-    L.piers.push({ ring, kind: 'fishing-jetty', riverId: input.waterfront?.riverId });
+  const decks = landings(layout.site, frontage.banks, layout.green.centre, L, 1.5, input.fishing);
+  for (const [i, { bank, ring, street, root }] of decks.entries()) {
+    L.piers.push({ ring, kind: 'fishing-jetty', riverId: frontage.kindAt(bank) === 'river' ? input.waterfront?.riverId : undefined });
     L.roads.push({ id: `access:jetty:${i}`, kind: 'alley', role: 'service', access: true,
       width: pathWidth, path: [street, root] });
   }
@@ -143,9 +164,11 @@ export function addFishingJetties(layout: Layout, input: AzgaarBurgInput): void 
 /** The street viewer paints a single short pier from each small timber sill.
  * These landings have no port, warehouse, excavation or breakwater. */
 export function streetJetties(site: Site, input: AzgaarBurgInput | undefined, centre: Point,
-  blocks: { polygon: Point[] }[], walls: { a: Point; b: Point }[], links: Link[], lanes: Float32Array): Harbour[] {
-  const banks = fishingBanks(site, input);
-  if (!banks.length) return [];
+  blocks: { polygon: Point[] }[], walls: { a: Point; b: Point }[], links: Link[], lanes: Float32Array,
+  quays: Harbour[] = [], reserved: Point[][] = []): Harbour[] {
+  const frontage = fishingFrontage(site, input);
+  if (!frontage?.banks.length) return [];
+  const { banks, kindAt } = frontage;
   const roads = links.map(l => ({ path: l.course ?? [l.a, l.b] }));
   for (let i = 0; i < lanes.length;) {
     const count = lanes[i++], path: Point[] = [];
@@ -153,16 +176,18 @@ export function streetJetties(site: Site, input: AzgaarBurgInput | undefined, ce
     roads.push({ path });
   }
   const decks = landings(site, banks, centre, {
-    roads, buildings: blocks.map(b => ({ ring: b.polygon })),
+    roads, buildings: [...blocks.map(b => ({ ring: b.polygon })), ...reserved.map(ring => ({ ring })),
+      ...quays.flatMap(q => [q.quay, ...q.piers].map(([a, b]) => ({ ring: roadCorridor(a, b, 16).vertices })))],
     walls: [{ polylines: walls.map(w => [w.a, w.b]) }],
     bridges: links.flatMap(l => l.bridge ? [{ path: l.bridge, width: l.pathWidth ?? 4.5 }] : []),
-  }, 3); // Keep the road clearance behind the timber sill.
+  }, 3, input?.fishing); // Keep the road clearance behind the timber sill.
   return decks.map(({ bank, tangent, root, ring, street }) => {
+    const kind = kindAt(bank);
     const tip = ring[2].add(ring[3]).scale(.5);
     const edge = tangent.scale(2);
     links.push({ a: street, b: root, lane: true, pathWidth });
     return {
-      kind: 'river', fishing: true, riverId: input?.waterfront?.riverId, landing: root, shore: bank,
+      kind, fishing: true, riverId: kind === 'river' ? input?.waterfront?.riverId : undefined, landing: root, shore: bank,
       inland: tangent.rotate90().scale(-1), quay: [bank.subtract(edge), bank.add(edge)],
       piers: [[bank, tip]], basin: { centre: tip, radius: 1.5 },
     };

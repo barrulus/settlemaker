@@ -1280,7 +1280,8 @@ export function planStreets(
     capacity += (occupancies[i] * b.lots.length) / 8;
   }
   const joined = joinLanes(packedLanes, links, blocks, walls, edges);
-  const jetties = streetJetties(site, input, core, blocks, walls, links, joined);
+  const jetties = shelter?.fishing.length ? [] : streetJetties(site, input, core, blocks, walls, links, joined,
+    quays, shelter?.dock ? [shelter.dock] : shelter?.arms.map(arm => arm.polygon));
   return {
     landmarks,
     water,

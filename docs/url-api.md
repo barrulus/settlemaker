@@ -199,8 +199,10 @@ https://settlemaker.com/fmg?name=Ashford&pop=300&seed=2&biome=temperate&plaza=1&
 | `port`, `citadel`, `walls`, `plaza`, `temple`, `shanty`, `capital`, `trade` | True for `1` or `true`; otherwise false. |
 | `biome` | Input biome name. |
 | `urbanDensity`, `coreCapacity` | Optional positive numbers. |
-| `oceanBearing` | Optional finite compass bearing. |
-| `harbourSize` | `large` or `small`. Large coastal ports with at least 10,000 residents can excavate an inland dock on a supplied coastline or one generated from `oceanBearing`. If there is no safe site, the port uses the original shore without reserving land for a dock. |
+| `oceanBearing` | Generates a coast at this bearing, clockwise from north in degrees. Omit for an inland settlement. |
+| `river` | `1` generates a seeded river. With a coast, it flows into the sea. Supplied water surveys take precedence. |
+| `fishing` | `1` requests fishing piers, with or without a harbour. `0` disables them. Omit to keep automatic FMG behaviour. |
+| `harbourSize` | Use `port=1` with `small` or `large` on a river or coast. Omit `port` for no harbour. Large coastal ports with at least 10,000 residents can excavate an inland dock on a supplied coastline or one generated from `oceanBearing`. If there is no safe site, the port uses the original shore without reserving land for a dock. |
 | `roads` | Comma-separated `bearing[:class[:through]]` records. |
 
 `roads=36:main:through,209:main:through,117:town` supplies all three approaches.

@@ -1,3 +1,4 @@
+import { withBuilderRiver } from './builder-river.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
 import { seedFromString } from '../input/azgaar-input.js';
 import { resolveSettlementEngine, VILLAGE_POP_CEILING, type SettlementEngine } from '../input/settlement-engine.js';
@@ -72,6 +73,7 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
   if (options.theme !== undefined) paletteForTheme(options.theme);
   const seed = options.seed ?? seedFromString(input.name);
   if (!Number.isSafeInteger(seed)) throw new RangeError('seed must be a safe integer');
+  input = withBuilderRiver(input, seed);
   let frontage = inferWaterfront(input, development, seed);
   try {
     const effective = options.skin ? { ...frontage.input, biome: skinBiomeFor(options.skin, input.biome).base } : frontage.input;

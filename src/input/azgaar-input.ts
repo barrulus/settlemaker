@@ -62,7 +62,11 @@ export interface AzgaarBurgInput {
   roadBearings?: RoadBearingInput[];
   /** Compass bearing (degrees, 0=N clockwise) to nearest ocean — fallback shoreline, independent of port */
   oceanBearing?: number;
-  /** Harbour size for port cities — 'large' for major sea routes + big pop, 'small' otherwise */
+  /** Generate a seeded local river in the absence of a supplied survey. */
+  river?: boolean;
+  /** Explicit fishing piers. Omit to retain automatic FMG landings. */
+  fishing?: boolean;
+  /** Requested harbour size when port is enabled. */
   harbourSize?: 'large' | 'small';
   /** Water used by this port; never inferred from the burg's "Naval" label. */
   harbourWaterKind?: 'ocean' | 'lake' | 'river';

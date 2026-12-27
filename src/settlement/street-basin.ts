@@ -183,6 +183,7 @@ export function streetBasin(
   // Build fishing pontoons only after reserving a continuous fairway from
   // each cargo berth. The deck is two metres wide and boats tie stern first.
   function shelter(arms: Arm[], entrance: [Point, Point], fairway: Clearance[]): Shelter {
+    if (input?.fishing === false) return { arms, entrance, fishing: [] };
     const face = fishingRows(site, water, quays, links, arms, fairway, riverEdges);
     for (const { axis, polygon } of arms) {
       // The inner outline follows the pier head, neck and working apron.

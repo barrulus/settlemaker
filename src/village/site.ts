@@ -185,13 +185,16 @@ function oceanBearingFallback(input: AzgaarBurgInput, seed: number): Point[][] {
     ));
   }
 
+  // Even the outermost headland and a generated river mouth must lie
+  // inside the seaward closure on a metropolitan map.
+  const seaward = Math.max(COAST_FAR_M, 4 * standoff + 500);
   const farL = new Point(
-    dir.x * COAST_FAR_M - normal.x * wide,
-    dir.y * COAST_FAR_M - normal.y * wide,
+    dir.x * seaward - normal.x * wide,
+    dir.y * seaward - normal.y * wide,
   );
   const farR = new Point(
-    dir.x * COAST_FAR_M + normal.x * wide,
-    dir.y * COAST_FAR_M + normal.y * wide,
+    dir.x * seaward + normal.x * wide,
+    dir.y * seaward + normal.y * wide,
   );
   // shore runs -WIDE..+WIDE; close the ring out to sea the other way round.
   return [[...shore, farR, farL]];

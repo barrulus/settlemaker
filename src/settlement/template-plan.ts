@@ -154,7 +154,7 @@ export function prepareApproaches(
   const junction = input && anchor === 'market' ? distantPortJunction(site, input) : undefined;
   let focus = origin;
   let docks: Harbour[] = [];
-  if (input && junction) {
+  if (input?.port && junction) {
     docks = harbourCandidates(site, input, water, junction);
     if (docks.length) focus = junction;
   }
@@ -240,6 +240,9 @@ export function prepareApproaches(
     // Keep a nearby centre, otherwise search inland from the named bank.
     // A large port can keep a nearby survey marker even without excavation.
     // Only impose that distance on a new centre while trying an inland dock.
+    // Prefer the working reach of a generated river to a one-boat
+    // landing on a bend a few metres closer to the original marker.
+    const berthCredit = input?.river && docks[0].kind === 'river' ? 16 : 0;
     const portReach = docks[0].kind === 'river' ? 0 : shoreReach;
     const walk = Math.max(t.radius + 18, marketWalk, portReach);
     if (
@@ -247,8 +250,11 @@ export function prepareApproaches(
       anchor === 'market' &&
       (focus !== origin || !local || docks.every((d) => Point.distance(local, d.landing) > walk))
     ) {
+      // At a generated estuary keep space on both sides of a hamlet's
+      // market, even when its first choice is a narrow spit.
+      const clearance = input?.river && site.syntheticCoast ? Math.max(26, t.radius) : t.radius;
       const setback = Math.max(
-        t.radius + 14,
+        clearance + 14,
         radius * (site.flags.walls ? 1.65 : 1.1),
         reserveDock ? portReach : 0,
       );
@@ -257,8 +263,9 @@ export function prepareApproaches(
         for (const offset of [0, 0.4, -0.4, 0.8, -0.8]) {
           const centre = advance(dock.landing, normal + offset, setback);
           const cost =
-            Point.distance(focus, centre) + 0.2 * Point.distance(focus, dock.shore) + Math.abs(offset) * 8;
-          if ((best && cost >= best.cost) || !fits(centre, t.radius)) continue;
+            Point.distance(focus, centre) + 0.2 * Point.distance(focus, dock.shore) + Math.abs(offset) * 8
+            - berthCredit * dock.piers.length;
+          if ((best && cost >= best.cost) || !fits(centre, clearance)) continue;
           const angle = bearingTo(centre, dock.landing);
           const link = connect(advance(centre, angle, t.radius), dock.landing, dock);
           if (link && !link.bridge) best = { dock, centre, angle, link, cost };
@@ -275,7 +282,7 @@ export function prepareApproaches(
           // can put the nearest bank much closer than the first buildable centre.
           if (!centre || (offset !== null && centre.length > maxShift)) continue;
           const distance = Point.distance(centre, landing);
-          const cost = centre.length + distance * 0.3 - dock.basin.radius;
+          const cost = centre.length + distance * 0.3 - dock.basin.radius - berthCredit * dock.piers.length;
           if (
             distance < t.radius + 8 ||
             (best && cost >= best.cost) ||
@@ -315,18 +322,24 @@ export function prepareApproaches(
   if (!stamps.length) {
     // An FMG cell association can put the drawn river kilometres from its
     // marker. Keep the survey fixed and approach the nearest dry bank.
-    const river = anchor === 'market' ? fishingBanks(site, input)
-      .map(([a, b]) => ({ a, b, p: nearestOnSegment(origin, a, b) }))
-      .sort((u, v) => u.p.length - v.p.length) : [];
+    // A builder settlement without a harbour still belongs on the coast.
+    // At an estuary, approach the mouth so both bodies are in the town.
+    const coastal = site.syntheticCoast && input && !input.port && (input.river || !input.rivers?.length);
+    const target = coastal && junction ? junction : origin;
+    const frontage = coastal ? site.shorelines ?? [] : fishingBanks(site, input);
+    const nearestBank = anchor === 'market' ? frontage
+      .map(([a, b]) => ({ a, b, p: nearestOnSegment(target, a, b) }))
+      .sort((u, v) => Point.distance(u.p, target) - Point.distance(v.p, target)) : [];
     for (const { t } of ranked) {
       let centre = localCentre(t.radius);
-      const setback = t.radius + 4;
-      if (river.length && river[0].p.length > setback) {
-        for (const { a, b, p } of river) {
-          if (p.length > river[0].p.length + 2 * setback) break;
+      // Leave space for the first row of houses on narrow headlands.
+      const setback = coastal ? Math.max(32, t.radius + 8) : t.radius + 4;
+      if (nearestBank.length && (target !== origin || nearestBank[0].p.length > setback)) {
+        for (const { a, b, p } of nearestBank) {
+          if (!coastal && p.length > nearestBank[0].p.length + 2 * setback) break;
           const candidate = p.subtract(b.subtract(a).rotate90().norm(setback));
-          if (!fits(candidate, t.radius)) continue;
-          if (!markerWet && drySegments(origin, candidate, water)[0]?.[1] !== candidate) continue;
+          if (!fits(candidate, coastal ? setback - 5 : t.radius)) continue;
+          if (!coastal && !markerWet && drySegments(origin, candidate, water)[0]?.[1] !== candidate) continue;
           centre = candidate;
           break;
         }
