@@ -62,6 +62,46 @@ describe('street port siting', () => {
     expect(plan.unassigned).toBe(0);
   });
 
+  it.each([200, 210])('shelters a large lake port beside a wide river (offset %i)', offset => {
+    // A reduced Ost Doril survey. Small changes to the river mouth leave
+    // different lengths of exposed bank on the first coastal segment.
+    const input: AzgaarBurgInput = {
+      ...riverBurg(5464),
+      walls: true,
+      capital: true,
+      citadel: true,
+      roadBearings: [213, 343],
+      harbourSize: 'large',
+      harbourWaterKind: 'lake',
+      harbourRiverId: undefined,
+      waterfront: { riverId: 'main', shoreKind: 'lake' },
+      coastlineGeometry: [[
+        ...[-2000, -120, -80, -40, 0, 40, 80, 120, 160, 200, 2000].map(y => new Point(1200 - 0.43 * y, y)),
+        new Point(4000, 2000), new Point(4000, -2000),
+      ]],
+      rivers: [{
+        id: 'main', widthM: 384, meander: false,
+        centreline: [new Point(-1800, -offset - 1290), new Point(2400, -offset + 516)],
+      }],
+    };
+    const plan = planStreetSettlement(input, { seed: 4, bends: false });
+    const dock = plan.harbour!;
+    expect(dock.kind).toBe('lake');
+    expect(dock.piers).toHaveLength(4);
+    expect(plan.shelter?.arms).toHaveLength(1);
+    expect(plan.links.some(l => l.b === dock.landing && !l.bridge)).toBe(true);
+    expect(plan.unassigned).toBe(0);
+    // Both the harbour and the opposite-bank framing point must lie on
+    // the correct side of the surveyed channel, without cutting a new bank.
+    const bank = (p: Point) => (p.y + offset - 0.43 * (p.x - 1200)) / Math.hypot(1, 0.43);
+    expect(bank(plan.oppositeBank!)).toBeCloseTo(-192);
+    expect(plan.shelter!.arms[0].polygon.every(p => bank(p) > 192)).toBe(true);
+    expect(dock.piers.flat().every(p => bank(p) > 192)).toBe(true);
+    const small = planStreetSettlement({ ...input, harbourSize: 'small' }, { seed: 4, bends: false });
+    expect(small.harbour!.piers.length).toBeLessThanOrEqual(2);
+    expect(small.water).toEqual(plan.water);
+  });
+
   it('uses the named river mouth on a long coast and ignores a disconnected channel', () => {
     const town = riverBurg(4000);
     const input: AzgaarBurgInput = {
@@ -86,6 +126,7 @@ describe('street port siting', () => {
     input.rivers![1].centreline[1] = new Point(940, 300);
     const separate = planStreetSettlement(input, { seed: 42, bends: false });
     expect(separate.harbour?.kind).toBe('ocean');
+    expect(separate.oppositeBank).toBeUndefined();
     expect(Math.abs(separate.core.x)).toBeLessThan(120);
   });
 
