@@ -1,11 +1,12 @@
 # Current symbol library
 
-Settlemaker ships six default artwork collections containing **872 drawings**.
+Settlemaker ships seven default artwork collections containing **1,277 drawings**.
 These are the current authoring and download sources, distinct from the runtime
 slots used by the generator and by portable skins.
 
 | Collection | Drawings | Contents | Manifest |
 | --- | ---: | --- | --- |
+| [Natural plans](../symbols/plans/README.md) | 405 | Caves, mines, rooms, defences, fixtures and contents | [symbols.json](../symbols/plans/symbols.json) |
 | Village | 69 | Rural dwellings, landmarks and special burg compounds | [symbols.json](../symbols/village/symbols.json) |
 | City | 170 | Urban buildings, religious forms and landmark kits | [symbols.json](../symbols/city/symbols.json) |
 | Infrastructure | 165 | Walls, gates, bridges, henges and supporting structures | [symbols.json](../symbols/infrastructure/symbols.json) |
@@ -51,8 +52,8 @@ shows actual public-API output rather than assembled catalogue illustrations.
 
 [Copperline](../symbols/copperline/README.md) is a separate, complete example skin.
 It maps 51 original drawings and shared variants across all 713 runtime slots,
-with industrial, steampunk and modern presets. It is not included in the 872
-count for the six default collections.
+with industrial, steampunk and modern presets. It is not included in the 1,277
+count for the seven default collections.
 
 ## Source and licensing
 
@@ -61,7 +62,7 @@ scripts. `scripts/build-runtime-art.mjs` compiles the current reviewed assets an
 placement measurements into browser-safe source modules. See
 [regeneration](artwork-integration.md#source-and-regeneration).
 
-The six default collections use [CC BY 4.0 with a rendered-output exception](../symbols/LICENSE),
+The seven default collections use [CC BY 4.0 with a rendered-output exception](../symbols/LICENSE),
 with attribution in [CREDITS](../symbols/CREDITS). Copperline uses the repository's
 [GPL-3.0-only license](../LICENSE). The engine's code license and the default
 artwork license are separate; `NOTICE` records the scopes and provenance.
