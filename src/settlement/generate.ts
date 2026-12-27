@@ -10,6 +10,7 @@ import { skinBiomeFor } from '../assets/skins.js';
 import { resolveDevelopment, type DevelopmentOptions } from './development.js';
 import { allocateResidents, type SettlementModel } from './model.js';
 import { blockLayout, frontageLayout, LAND_GROWTH, nextSuburbSupply, surveyedTownSupply, type HousingSupply, type Layout } from './layouts.js';
+import { addFishingJetties } from './fishing-jetties.js';
 import { dressSettlement } from './landscape.js';
 import { addRuralHousing } from './rural.js';
 import { countrysidePlan, pruneUnreachableRural } from './countryside.js';
@@ -184,6 +185,7 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     layout.scene.population = input.population;
     timeGenerationStage('rural', observe, () => addRuralHousing(layout, development, seed));
     residents = timeGenerationStage('residents', observe, assign);
+    addFishingJetties(layout, frontage.input);
     timeGenerationStage('landscape', observe, () => dressSettlement(layout, seed, farmland));
     const diagnostics = [...layout.diagnostics];
     if (frontage.adjustments.length) {
@@ -195,7 +197,7 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     if (input.urbanDensity !== undefined) diagnostics.push('urbanDensity is retired and ignored; use development.centreOccupancy and development.edgeOccupancy for physical building capacities.');
     if (input.coreCapacity !== undefined) diagnostics.push('coreCapacity is retired and ignored; use development.corePopulation to request residents inside walls.');
     if (residents.unassigned) diagnostics.push(`${residents.unassigned} residents could not be accommodated within the requested enclosure and available land`);
-    const model: SettlementModel = { version: 1, generatorRevision: 'physical-layout-23', name: input.name, seed,
+    const model: SettlementModel = { version: 1, generatorRevision: 'physical-layout-24', name: input.name, seed,
       development: { ...development, corePopulation: effectiveCore() }, coordinateSystem: 'local_metres_y_down',
       scene: layout.scene, buildings: layout.buildings, districts: layout.districts, residents, diagnostics,
       ...(layout.placement ? { placement: layout.placement } : {}),

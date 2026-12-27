@@ -7,6 +7,12 @@ layout used by the v5 web viewer. Pass a burg and optional `seed`, `development`
 `farmland` and `bends`. The returned `StreetSettlement` includes local geometry,
 lots, capacities and the final water boundaries. See the [v5 release notes](releases/5.0.0.md).
 
+For non-ports with a matching `waterfront.riverId`, the street planner
+looks for a dry town centre beside the named river while keeping the surveyed
+water fixed. Short fishing jetties appear in `quays` with `fishing: true`,
+the source `riverId` and a single pier each. They leave `port` false and
+`harbour` and `shelter` unset. A nearby river alone leaves the marker in place.
+
 ## Physical model compatibility
 
 `generateSettlement`,
@@ -75,7 +81,7 @@ Azgaar map or database to use it.
 | `population` | `number` | Required; drives the building budget and automatic planner selection. |
 | `group` | string | Optional FMG group name. See [special burgs](#special-burgs). |
 | `engine` | `'auto'`, `'village'`, `'city'` | Optional saved planner choice; default `auto`. |
-| `port` | `boolean` | Required; requests harbour/jetty infrastructure. Does not supply water. |
+| `port` | `boolean` | Required. Set to true to request port infrastructure. Supply water separately. |
 | `waterfront` | `{ riverId?, shoreKind?, shoreFeatureId? }` | Optional FMG cell relationship authorizing inferred placement beside a river, ocean or lake, independently of port status. Supply the associated geometry. |
 | `citadel` | `boolean` | Required; requests a city citadel. |
 | `walls` | `boolean` | Required; requests fortifications. Village and city wall planners differ. |
@@ -90,7 +96,7 @@ Azgaar map or database to use it.
 | `urbanDensity` | `number` | Retired budget input; accepted with a diagnostic. Use development occupancy controls. |
 | `coreCapacity` | `number` | Retired core limit; accepted with a diagnostic. Use development.corePopulation. |
 | `coastlineGeometry` | `{x, y}[][]` | Optional filled water polygons; **local metres**, never lon/lat. |
-| `rivers` | `{centreline, widthM, meander?}[]` | Optional river surveys in metres for both layouts. |
+| `rivers` | `{id?, centreline, widthM, meander?}[]` | Optional river surveys in metres for both layouts. |
 | `waterContext` | `WaterContextV1` | Optional measured/unknown-unit water mode for both layouts. |
 | `trade` | `boolean` | Optional city trade-centre/market request. |
 | `culture`, `elevation`, `temperature` | `string`, `number`, `number` | Accepted optional source metadata. No general culture, elevation or climate simulation is exposed by these fields. |
@@ -146,6 +152,12 @@ Without `waterContext`, an empty array does not declare a measured dry survey.
 `rivers` add channel polygons from at least two centreline points and a
 positive `widthM`. Generated meanders are on by default; `meander: false` preserves
 the surveyed centreline. Do not send the same river in both input fields.
+
+For a non-port river settlement, set `port: false` and match `waterfront.riverId`
+to a river's `id`. Both layouts place small fishing jetties along that river
+where a dry path connects to a street and the channel has room. The GeoJSON
+features use `layer: 'pier'`, `kind: 'fishing-jetty'` and `river_id`. They
+have no harbour ID.
 
 For physical distance/coverage guarantees, use [water context v1](water-context-v1.md).
 An empty measured survey suppresses a generated coast; `unknown-units` reports missing

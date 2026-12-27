@@ -1,3 +1,4 @@
+import { fishingBanks } from './fishing-jetties.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
 import { harbourCandidates, type Harbour } from './template-harbour.js';
 import { Point } from '../types/point.js';
@@ -303,8 +304,24 @@ export function prepareApproaches(
     break;
   }
   if (!stamps.length) {
+    // An FMG cell association can put the drawn river kilometres from its
+    // marker. Keep the survey fixed and approach the nearest dry bank.
+    const river = anchor === 'market' ? fishingBanks(site, input)
+      .map(([a, b]) => ({ a, b, p: nearestOnSegment(origin, a, b) }))
+      .sort((u, v) => u.p.length - v.p.length) : [];
     for (const { t } of ranked) {
-      const centre = localCentre(t.radius);
+      let centre = localCentre(t.radius);
+      const setback = t.radius + 4;
+      if (river.length && river[0].p.length > setback) {
+        for (const { a, b, p } of river) {
+          if (p.length > river[0].p.length + 2 * setback) break;
+          const candidate = p.subtract(b.subtract(a).rotate90().norm(setback));
+          if (!fits(candidate, t.radius)) continue;
+          if (!markerWet && drySegments(origin, candidate, water)[0]?.[1] !== candidate) continue;
+          centre = candidate;
+          break;
+        }
+      }
       if (!centre) continue;
       const angle =
         !directions.length && nearby.length && nearby[0].p.length < t.radius * 2

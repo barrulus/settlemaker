@@ -1,3 +1,4 @@
+import { streetJetties } from './fishing-jetties.js';
 import { Point } from '../types/point.js';
 import { SeededRandom } from '../utils/random.js';
 import { isRoadClass, laneWidth } from '../village/route-class.js';
@@ -1278,12 +1279,14 @@ export function planStreets(
     buildings += b.lots.length / 8;
     capacity += (occupancies[i] * b.lots.length) / 8;
   }
+  const joined = joinLanes(packedLanes, links, blocks, walls, edges);
+  const jetties = streetJetties(site, input, core, blocks, walls, links, joined);
   return {
     landmarks,
     water,
     port: site.flags.port,
     harbour: quays[0],
-    quays,
+    quays: quays.concat(jetties),
     shelter,
     markerWet,
     core,
@@ -1296,7 +1299,7 @@ export function planStreets(
     blocked,
     exits: exits.map((l) => l.course?.at(-1) ?? l.b),
     walls,
-    lanes: joinLanes(packedLanes, links, blocks, walls, edges),
+    lanes: joined,
     buildings,
     capacity,
     unassigned: Math.max(0, population - capacity),

@@ -75,7 +75,8 @@ export function exportSettlement(model: SettlementModel): SettlementGeoJson {
   for (const [i, g] of L.greens.entries()) { polygon(`green:${i}`, g.ring, { layer: 'green', ...(g.purpose ? {purpose:g.purpose} : {}), ...(g.surface ? {surface:g.surface} : {}) }); for (const [j, p] of (g.paths ?? []).entries()) line(`green:${i}:path:${j}`, p, { layer: 'path', width: g.pathWidth }); }
   for (const [i, v] of L.vegetation.entries()) point(`vegetation:${i}`, v.at, { layer: 'vegetation', glyph: v.kind, width_m: v.scale, bearing_deg: v.rotationDeg });
   if (L.water.rings.length) features.push({ type: 'Feature', id: 'water', properties: { layer: 'water' }, geometry: { type: 'MultiPolygon', coordinates: (L.water.polygons ?? L.water.rings.map(r => [r])).map(poly => poly.map(closed)) } });
-  for (const [i, p] of L.piers.entries()) polygon(`pier:${i}`, p.ring, { layer: 'pier', ...(p.harbourId ? { harbour_id: p.harbourId } : {}) });
+  for (const [i, p] of L.piers.entries()) polygon(`pier:${i}`, p.ring, { layer: 'pier',
+    ...(p.kind ? { kind: p.kind, river_id: p.riverId } : {}), ...(p.harbourId ? { harbour_id: p.harbourId } : {}) });
   for (const harbour of L.harbours ?? []) {
     const props = { harbour_id: harbour.id, harbour_kind: harbour.kind };
     if (harbour.beach) polygon(`${harbour.id}:beach`, harbour.beach, { ...props, layer: 'beach', surface: 'sand' });

@@ -167,3 +167,24 @@ export function harbourArtwork(harbour: HarbourFeature, theme: RenderTheme): Har
   const group = (content: string[]) => content.length ? `<g data-harbour-id="${escape(harbour.id)}" stroke-linejoin="round">${content.join('')}</g>` : '';
   return { ground: group(ground), fixtures: group(fixtures) };
 }
+
+/** The first edge is the dry sill. Board spacing and piles stay fixed in
+ * metres, even when the planner shortens a deck on a narrow river. */
+export function fishingJettyArtwork(ring: ScenePoint[], theme: RenderTheme): string {
+  const [a,b,c] = ring;
+  const width = Math.hypot(b.x-a.x, b.y-a.y), length = Math.hypot(c.x-b.x, c.y-b.y);
+  const angle = Math.atan2(c.y-b.y, c.x-b.x) * 180 / Math.PI;
+  const { smInk: ink, smTimber: wood, roadCore: light } = theme;
+  const transform = `translate(${number((a.x+b.x)/2)},${number((a.y+b.y)/2)}) rotate(${number(angle)})`;
+  const half = width / 2, boards = Math.round(length / .38);
+  const planks = Array.from({ length: boards-1 }, (_, i) =>
+    `M${number((i+1)*length/boards)},${number(-half)}v${number(width)}`).join('');
+  const posts = [0.35, length/2, length-.35].flatMap(x => [-1,1].map(side =>
+    `<circle cx="${number(x)}" cy="${number(side*(half-.12))}" r=".2" fill="${light}" stroke="${ink}" stroke-width=".1"/>`));
+  return `<g data-pier="fishing-jetty" transform="${transform}">`
+    + `<rect width="${number(length)}" height="${number(width)}" y="${number(-half)}" fill="${wood}" stroke="${ink}" stroke-width=".18"/>`
+    + `<path d="${planks}" stroke="${ink}" stroke-width=".065" opacity=".7"/>`
+    + posts.join('')
+    + `<path transform="translate(${number(length-1)},0)" d="M.45,-.6Q.5,-.3.1,-.28a.31,.31 0 1 0 .21,.3a.2,.2 0 1 0 -.18,.2" fill="none" stroke="${light}" stroke-width=".07"/>`
+    + '</g>';
+}

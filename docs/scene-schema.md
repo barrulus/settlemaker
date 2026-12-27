@@ -63,7 +63,7 @@ const geojson = exportSettlement(model);
 | `symbols` | Glyph `id`, position, scale, optional `scaleY`, `buildingId`, `buildingIds`, `materialVariant`, `artworkVariant`, rotation, and `zBand`. |
 | `roads` | Paths with `kind: 'artery' | 'road' | 'alley'` and optional width. |
 | `buildings` | Polygon, semantic ward `kind`, `landmark`, optional `id` and `glyphBacked`. |
-| `piers` | Polygon rings. |
+| `piers` | Polygon rings. Harbour berths carry `harbourId`. River fishing jetties carry `kind: 'fishing-jetty'` and `riverId`, with the first edge on dry land and the opposite edge in water. |
 | `walls` | Polylines, towers, gates and `large`; optional curtain/rubble/palisade material. Gates retain route IDs. |
 | `bridges` | Optional on v2 scenes; bank-to-bank path, width and ID. |
 
