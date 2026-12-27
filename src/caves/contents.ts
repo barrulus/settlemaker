@@ -1,5 +1,5 @@
 import { SeededRandom } from '../utils/random.js';
-import type { UndergroundPlan } from './underground.js';
+import type { RoomUse, UndergroundPlan } from './underground.js';
 
 export const CAVE_ITEMS = ['chest', 'campfire', 'supplies', 'bones'] as const;
 export const CAVE_CREATURES = ['bat', 'spider', 'snake', 'salamander'] as const;
@@ -35,15 +35,72 @@ function scatter<T>(rng: SeededRandom, count: number, choices: readonly T[], fra
   return result;
 }
 
+// Preserve the seeded density and empty slots, with room-specific choices
+// for the house presets. Manual edits still use the whole house catalogue.
+const houseItems: Partial<Record<RoomUse, CaveItem>> = {
+  'Meal floor': 'supplies',
+  'Stone floor': 'lantern',
+  'Cap floor': 'lantern',
+  'Hopper floor': 'supplies',
+  'Flour store': 'supplies',
+  Forge: 'lantern',
+  'Fuel store': 'supplies',
+  'Tool room': 'key',
+  Workshop: 'supplies',
+  Warehouse: 'supplies',
+  'Grain store': 'key',
+  'Grain bin': 'supplies',
+  'Weighing room': 'book',
+  'Sales floor': 'book',
+  Stockroom: 'key',
+  'Packing room': 'supplies',
+  'Temple hall': 'lantern',
+  Sanctuary: 'lantern',
+  Nave: 'book',
+  Choir: 'book',
+  Chancel: 'book',
+  Scriptorium: 'book',
+  'Chapter house': 'book',
+  'Abbey church': 'book',
+  Refectory: 'supplies',
+  Infirmary: 'supplies',
+  'Guest room': 'key',
+  'Private suite': 'key',
+  Reception: 'key',
+  Treasury: 'key',
+  'Counting office': 'book',
+  Archives: 'book',
+  Library: 'book',
+  Study: 'book',
+  'Council room': 'book',
+  'Assembly hall': 'book',
+  Kitchen: 'supplies',
+  Pantry: 'supplies',
+  'Cask store': 'supplies',
+  Cellar: 'lantern',
+  Taproom: 'lantern',
+  'Drinking hall': 'lantern',
+};
+
 /** Separate random streams keep the two layers independent of the terrain. */
 export function populateCave(plan: UndergroundPlan): CaveContents {
   const n = plan.chambers.length;
   const choices = UNDERGROUND_CONTENTS[plan.kind];
   const seed = plan.kind === 'cave' ? plan.seed : plan.seed ^ Math.imul(plan.level - 1, 0x9e3779b9);
-  return {
-    items: scatter(new SeededRandom(seed ^ 0x61cb), n, choices.items, 0.65),
-    creatures: scatter(new SeededRandom(seed ^ 0x3417), n, choices.creatures, 0.55),
-  };
+  const items = scatter(new SeededRandom(seed ^ 0x61cb), n, choices.items, 0.65);
+  const creatures = scatter(new SeededRandom(seed ^ 0x3417), n, choices.creatures, 0.55);
+  if (plan.kind === 'house' && plan.preset) {
+    plan.chambers.forEach(({ use }, i) => {
+      if (items[i]) items[i] = houseItems[use] ?? items[i];
+      if (
+        creatures[i] &&
+        ['Guest room', 'Bedroom', 'Private suite', 'Reception hall', 'Parlour'].includes(use)
+      )
+        creatures[i] = i % 2 ? 'dog' : 'cat';
+      if (creatures[i] && plan.level === 0) creatures[i] = i % 2 ? 'rat' : 'spider';
+    });
+  }
+  return { items, creatures };
 }
 
 // Small ink drawings in a 32-unit square centred at the origin. The editor

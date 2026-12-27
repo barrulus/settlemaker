@@ -173,9 +173,17 @@ natural geology and water options.
 ## Houses and castles
 
 The same API supports buildings. Level 1 is the ground floor and increasing
-numbers go upstairs. Houses default to two floors and castles to three.
-Choose one to five with `levels`. Each stair has a return link at the same
-coordinates on the adjoining floor.
+numbers go upstairs. Castles default to three floors. For houses,
+`defaultLevels('house', preset, size)` gives the automatic count.
+
+| Floors | Buildings |
+| --- | --- |
+| 1 | Smithy, workshop, tavern, temple, small house and small church |
+| 2 | Watermill, warehouse, granary, shop, monastery, medium and large houses and churches, small and medium inns, manors and guildhalls |
+| 3 | Windmill, cathedral, large inn, large manor and large guildhall |
+
+Choose one to five with `levels` for any building. Each stair has a return
+link at the same coordinates on the adjoining floor.
 
 ```ts
 import { planUnderground, renderUnderground, populateCave } from 'settlemaker';
@@ -184,17 +192,66 @@ const house = planUnderground({ kind: 'house', seed: 381 });
 const keep = planUnderground({ kind: 'castle', seed: 381, level: 2 });
 const home = renderUnderground(house, populateCave(house));
 const upper = renderUnderground(keep, { numbers: true });
+const ruined = renderUnderground(keep, { condition: 'ruined' });
 ```
 
-A house has a rectangular ground floor and a staircase in the hall. Castle
-stairs run continuously inside round towers. On intermediate floors the up
-and down links share coordinates. Large castles can have two stair towers.
+The ordinary house has a rectangular ground floor. Multi-storey houses have a staircase in the hall.
+Set `kind: 'house'` and choose a `preset` from `HOUSE_PRESETS`. The default
+`house` retains the original plan. Alternatives include `inn`, `tavern`,
+`guildhall` and `manor`. The `RELIGIOUS_PRESETS` group adds `temple`, `church`,
+`cathedral` and `monastery`. They use the same door, stair, furnishing and
+ruin options. On the second floor, `plan.openBelow` records the spaces
+visible beneath galleries. `plan.garden` describes the monastery garden.
+Neither is walkable on that floor. Cathedrals can have two stair flights to
+the same floor, distinguished by their coordinates.
+
+The `INDUSTRIAL_PRESETS` group includes `windmill`, `watermill`, `smithy`,
+`workshop`, `warehouse`, `granary` and `shop`. Both mills expose the shared
+drive position as `plan.mill.shaft`. The watermill adds `plan.mill.wheel`
+outside the building. A one-floor mill includes the stones on the ground
+floor. In taller mills they occupy the second floor. The drive and exterior
+machinery remain visible with `furnishings: false`. Warehouses and granaries
+provide both `stairs` and `hoist` links between adjacent floors.
+
+```ts
+const inn = { kind: 'house', preset: 'inn', seed: 381, levels: 2 } as const;
+const taproom = planUnderground(inn);
+const cellar = planUnderground({ ...inn, level: 0 });
+const guestRooms = planUnderground({ ...inn, level: 2 });
+```
+
+`levels` counts above-ground floors. An inn with two or more floors also
+has a cellar, numbered 0. `firstLevel(kind, levels, preset)` gives the lowest
+valid level. Follow `plan.links` for the destinations of each flight.
+
+The castle seed and size determine the approach to the great hall. A
+courtyard castle (medium, 381) has a flanked gatehouse, service and garrison
+wings and a rear gallery. Large versions add a cross wall and an inner gate.
+A crag castle (small, 42) has a side entrance into a compact angular court.
+A ridge castle (large, 64) divides a long site into three successive wards.
+A concentric castle (large, 17) surrounds an inner ward with an outer
+passage and turns the approach through a second gatehouse.
+
+Castle floor 2 connects the keep, gatehouse winch rooms and flanking towers
+by wall walks. Each spiral stair runs continuously to its own tower's top.
+Above the wall walk, separate towers can only be reached via lower floors.
+For pathfinding, follow `plan.links` at matching coordinates across floors.
 Use `loops: false` to omit extra doors.
 
-The chosen floor count sets the height of the main building. Lower wings
+The optional render setting `condition: 'ruined'` adds damage to houses,
+castles, dungeons and crypts without changing the survey, level links or
+item positions. `supportsRuins(kind)` indicates availability. Structural
+damage remains visible when furnishings are hidden. Omit the condition or
+set `condition: 'intact'` to restore the original drawing.
+
+In castles the floor count sets the tallest tower. At four or five floors
+the highest landing overlooks the keep roof. Lower wings
 end independently. Their roofs and the courtyard below are visible on upper
 floors and excluded from the walkable survey. `plan.roofs` describes those
-roof sections and `plan.court?.outline` gives the castle courtyard boundary.
+roof sections. `plan.court?.outline` gives the first courtyard boundary.
+For crag, ridge and concentric plans, `plan.court?.yards` describes each
+ward's outline, holes and approach route. The concentric outer ward has a
+hole for the inner enclosure.
 
 `UNDERGROUND_CONTENTS.house` includes pets and household items, and
 `UNDERGROUND_CONTENTS.castle` includes guards and heraldic equipment.

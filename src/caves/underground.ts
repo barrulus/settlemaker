@@ -1,4 +1,8 @@
 import { house, castle } from './buildings.js';
+import { housePreset } from './house-presets.js';
+import { RELIGIOUS_PRESETS, isReligiousPreset, religiousHouse } from './religious.js';
+import { INDUSTRIAL_PRESETS, industrialHouse, isIndustrialPreset } from './industrial.js';
+export { RELIGIOUS_PRESETS, isReligiousPreset, INDUSTRIAL_PRESETS, isIndustrialPreset };
 import { survey, excavate, fitting, room, point } from './construction.js';
 import { SeededRandom } from '../utils/random.js';
 import {
@@ -13,14 +17,61 @@ import {
 
 export const UNDERGROUND_KINDS = ['cave', 'dungeon', 'mine', 'crypt', 'house', 'castle'] as const;
 export type UndergroundKind = (typeof UNDERGROUND_KINDS)[number];
+export const HOUSE_PRESETS = [
+  'house',
+  'inn',
+  'tavern',
+  'guildhall',
+  'manor',
+  ...RELIGIOUS_PRESETS,
+  ...INDUSTRIAL_PRESETS,
+] as const;
+export type HousePreset = (typeof HOUSE_PRESETS)[number];
+
+export function firstLevel(kind: UndergroundKind, levels: number, preset?: HousePreset) {
+  return kind === 'house' && preset === 'inn' && levels > 1 ? 0 : 1;
+}
+
 export const MAX_LEVELS = 5;
-export function defaultLevels(kind: UndergroundKind) {
-  if (kind === 'house') return 2;
-  return kind === 'dungeon' || kind === 'mine' || kind === 'castle' ? 3 : 1;
+export function supportsLevels(kind: UndergroundKind) {
+  return isBuilding(kind) || kind === 'dungeon' || kind === 'mine';
+}
+
+/** Above-ground floors for buildings, excluding the inn cellar. */
+export function defaultLevels(
+  kind: UndergroundKind,
+  preset: HousePreset = 'house',
+  size: CaveOptions['size'] = 'medium',
+) {
+  if (kind !== 'house') return supportsLevels(kind) ? 3 : 1;
+  switch (preset) {
+    case 'smithy':
+    case 'workshop':
+    case 'tavern':
+    case 'temple':
+      return 1;
+    case 'house':
+    case 'church':
+      return size === 'small' ? 1 : 2;
+    case 'manor':
+    case 'guildhall':
+    case 'inn':
+      return size === 'large' ? 3 : 2;
+    case 'windmill':
+    case 'cathedral':
+      return 3;
+    default:
+      return 2;
+  }
 }
 
 export function isBuilding(kind: UndergroundKind) {
   return kind === 'house' || kind === 'castle';
+}
+
+// Dungeons and crypts share masonry damage with buildings, but descend underground.
+export function supportsRuins(kind: UndergroundKind) {
+  return isBuilding(kind) || kind === 'dungeon' || kind === 'crypt';
 }
 
 /** Scale all tokens and their hit targets to the size of the rooms. */
@@ -32,11 +83,71 @@ export interface UndergroundOptions extends CaveOptions {
   kind?: UndergroundKind;
   /** Side connections in addition to the routes required for access. */
   loops?: boolean;
-  /** One-based floor, counting from ground level, upwards inside buildings. */
+  preset?: HousePreset;
+  /** Buildings start at ground floor 1. Multi-storey inns also have a cellar at 0. */
   level?: number;
   levels?: number;
 }
 export type RoomUse =
+  | 'Meal floor'
+  | 'Stone floor'
+  | 'Hopper floor'
+  | 'Cap floor'
+  | 'Flour store'
+  | 'Forge'
+  | 'Fuel store'
+  | 'Tool room'
+  | 'Finishing room'
+  | 'Warehouse'
+  | 'Packing room'
+  | 'Grain store'
+  | 'Grain bin'
+  | 'Weighing room'
+  | 'Sales floor'
+  | 'Stockroom'
+  | 'Portico'
+  | 'Colonnade'
+  | 'Temple hall'
+  | 'Sanctuary'
+  | 'Vestry'
+  | 'Narthex'
+  | 'Nave'
+  | 'Side aisle'
+  | 'Chancel'
+  | 'Choir'
+  | 'Crossing'
+  | 'Transept'
+  | 'Apse'
+  | 'Baptistry'
+  | 'Bell tower'
+  | 'Belfry'
+  | 'Organ loft'
+  | 'Upper gallery'
+  | 'Ringing chamber'
+  | 'Cloister'
+  | 'Abbey church'
+  | 'Chapter house'
+  | 'Scriptorium'
+  | 'Refectory'
+  | 'Dormitory'
+  | 'Infirmary'
+  | 'Abbot’s quarters'
+  | 'Taproom'
+  | 'Guest room'
+  | 'Reception'
+  | 'Cellar'
+  | 'Drinking hall'
+  | 'Cask store'
+  | 'Back room'
+  | 'Assembly hall'
+  | 'Counting office'
+  | 'Treasury'
+  | 'Archives'
+  | 'Council room'
+  | 'Reception hall'
+  | 'Banquet hall'
+  | 'Servants’ hall'
+  | 'Private suite'
   | 'Entrance hall'
   | 'Landing'
   | 'Kitchen'
@@ -52,8 +163,13 @@ export type RoomUse =
   | 'Wardrobe'
   | 'Armoury'
   | 'Gatehouse'
+  | 'Winch room'
   | 'Guard post'
   | 'Courtyard'
+  | 'Inner ward'
+  | 'Middle ward'
+  | 'Gallery'
+  | 'Stables'
   | 'Throne room'
   | 'Guardroom'
   | 'Vault'
@@ -92,10 +208,33 @@ export interface Roof extends Position {
   halfHeight: number;
   round: boolean;
 }
+export interface CastleYard {
+  use: 'Courtyard' | 'Middle ward' | 'Inner ward';
+  centre: Position;
+  outline: Position[];
+  route: Position[];
+  holes: Position[][];
+}
 export interface BuiltPlan extends Survey {
+  preset?: HousePreset;
+  /** The mill shaft stays fixed while the shell steps back around it. */
+  mill?: { shaft: Position; wheel?: Position };
+  /** Visible through a gallery or cloister, outside the active floor. */
+  openBelow?: Pick<BuiltRoom, 'use' | 'x' | 'y' | 'halfWidth' | 'halfHeight'>[];
+  garden?: Position & { halfWidth: number; halfHeight: number };
   /** The lower silhouette stays visible, but never contributes walkable cells. */
   roofs?: Roof[];
-  court?: { outline: Position[]; centre: Position; depth: number; gate: Position };
+  court?: {
+    outline: Position[];
+    centre: Position;
+    depth: number;
+    gate: Position;
+    curtains: [Position, Position][];
+    innerGate?: Position;
+    yards?: CastleYard[];
+    /** Width of the wall walk on the inside of each ward. */
+    walkWidth: number;
+  };
   kind: Exclude<UndergroundKind, 'cave'>;
   seed: number;
   size: NonNullable<CaveOptions['size']>;
@@ -171,7 +310,15 @@ function dungeon(
       (j) =>
         j >= 0 && j < cols * rows && (Math.floor(i / cols) === Math.floor(j / cols) || i % cols === j % cols),
     );
-  const roles: RoomUse[] = ['Great hall', 'Vault', 'Barracks', 'Library', 'Cell block', 'Sanctum', 'Storeroom'];
+  const roles: RoomUse[] = [
+    'Great hall',
+    'Vault',
+    'Barracks',
+    'Library',
+    'Cell block',
+    'Sanctum',
+    'Storeroom',
+  ];
   const first = landing
     ? Math.round((landing.y - 12) / 20) * cols + Math.round((landing.x - 17) / 22)
     : rng.int(0, rows) * cols;
@@ -230,7 +377,9 @@ function dungeon(
       occupied.every((i) =>
         adjacent(i).every((j) => !nodes.has(j) || links.has(Math.min(i, j) * cols * rows + Math.max(i, j))),
       );
-    const closing = tree ? frontier.filter(({ j }) => adjacent(j).filter((k) => nodes.has(k)).length > 1) : [];
+    const closing = tree
+      ? frontier.filter(({ j }) => adjacent(j).filter((k) => nodes.has(k)).length > 1)
+      : [];
     const { i, j } = choose(rng, closing.length ? closing : outward.length ? outward : frontier);
     const pos = rng.int(0, roles.length);
     const role = roles[pos];
@@ -455,16 +604,18 @@ export function planUnderground({
   seed,
   loops = true,
   level = 1,
-  levels = defaultLevels(kind),
+  preset = 'house',
+  levels = defaultLevels(kind, preset, size),
   ...options
 }: UndergroundOptions): UndergroundPlan {
   if (
     !Number.isInteger(level) ||
     !Number.isInteger(levels) ||
-    level < 1 ||
+    level < firstLevel(kind, levels, preset) ||
+    (kind === 'house' && !HOUSE_PRESETS.includes(preset)) ||
     level > levels ||
     levels > MAX_LEVELS ||
-    (levels > 1 && defaultLevels(kind) === 1) ||
+    (levels > 1 && !supportsLevels(kind)) ||
     !CAVE_SIZES.includes(size) ||
     !UNDERGROUND_KINDS.includes(kind) ||
     !Number.isSafeInteger(seed) ||
@@ -473,7 +624,12 @@ export function planUnderground({
   )
     throw new RangeError('Invalid underground map options');
   if (kind === 'cave') return planCave({ seed, size, ...options });
-  if (kind === 'house') return house(seed, size, loops, level, levels);
+  if (kind === 'house') {
+    if (preset === 'house') return house(seed, size, loops, level, levels);
+    if (isReligiousPreset(preset)) return religiousHouse(preset, seed, size, loops, level, levels);
+    if (isIndustrialPreset(preset)) return industrialHouse(preset, seed, size, loops, level, levels);
+    return housePreset(preset, seed, size, loops, level, levels);
+  }
   if (kind === 'castle') return castle(seed, size, loops, level, levels);
   if (kind === 'crypt') return crypt(seed, size, loops);
   if (kind === 'mine') return mine(seed, size, loops, level, levels);

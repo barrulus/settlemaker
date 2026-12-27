@@ -3,7 +3,8 @@ import type { CavePlan, Position } from './plan.js';
 import { caveSymbol, type CaveContents, type CaveSymbol } from './contents.js';
 import { constructionDefs, drawConstruction, drawLevelLinks } from './architecture.js';
 import { drawBuilding, interiorDefs } from './interiors.js';
-import { isBuilding, symbolScale, type UndergroundPlan } from './underground.js';
+import { isBuilding, supportsRuins, symbolScale, type UndergroundPlan } from './underground.js';
+import { drawRuins, rubble } from './ruins.js';
 import { boundaries } from './contours.js';
 
 export interface CaveRenderOptions extends Partial<CaveContents> {
@@ -11,6 +12,8 @@ export interface CaveRenderOptions extends Partial<CaveContents> {
   grid?: number;
   numbers?: boolean;
   furnishings?: boolean;
+  /** Visual damage on houses, castles, dungeons and crypts. The survey and all access points stay intact. */
+  condition?: 'intact' | 'ruined';
 }
 const palettes = {
   house: {
@@ -128,13 +131,6 @@ function hatching(rings: Position[][], rng: SeededRandom) {
   return `<path d="${marks}" stroke-width=".068" opacity=".78"/><path d="${chips}" stroke-width=".055" opacity=".6"/>`;
 }
 
-function rubble(rng: SeededRandom, c: Colours) {
-  const slope = 0.16 + rng.float() * 0.38;
-  return `<path d="M-.58 .1L-.32 -.35 .11 -.48 .5 -.14 .48 .28 .04 .52 -.44 .38Z" fill="${c.stone}"/>
-    <path d="M-.58 .1L-.32 -.35 .11 -.48 .5 -.14 .05 ${f(slope)} -.4 .23Z" fill="${c.light}"/>
-    <path d="M-.32 -.35L.05 ${f(slope)}" fill="none" opacity=".65"/>`;
-}
-
 function formation(plan: CavePlan, c: Colours, rng: SeededRandom) {
   if (plan.type === 'volcanic') {
     return [
@@ -244,31 +240,38 @@ export function renderCave(plan: CavePlan, options: CaveRenderOptions = {}): str
 
 export function renderUnderground(
   plan: UndergroundPlan,
-  { grid = 0, numbers = false, items, creatures, furnishings = true }: CaveRenderOptions = {},
+  { grid = 0, numbers = false, items, creatures, furnishings = true, condition }: CaveRenderOptions = {},
 ): string {
   if (!Number.isFinite(grid) || grid < 0 || (grid > 0 && grid < 0.25))
     throw new RangeError('Grid spacing must be zero or at least 0.25 metres');
   const { width: w, height: h, entrance: e } = plan;
   const c = palettes[plan.kind === 'cave' ? plan.type : plan.kind];
   const building = isBuilding(plan.kind);
-  const built = building || plan.kind === 'dungeon' || plan.kind === 'crypt';
-  const rings = boundaries(plan, 1, built);
-  const floor = outline(rings),
+  const built = supportsRuins(plan.kind);
+  const ruined = built && condition === 'ruined';
+  // Draw the round tower directly so its walls stay smooth at any zoom.
+  const tower = plan.kind === 'house' && plan.preset === 'windmill' ? plan.chambers[0] : undefined;
+  const rings = tower ? [] : boundaries(plan, 1, built);
+  const r = tower?.halfWidth ?? 0;
+  const floor = tower
+      ? `M${tower.x - r} ${tower.y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`
+      : outline(rings),
     water = outline(boundaries(plan, 2));
   const frame = `M0 0H${w}V${h}H0Z`;
   const rng = new SeededRandom(plan.seed ^ 0xfe24);
+  const shaft = plan.kind === 'house' ? plan.mill?.shaft : undefined;
   const labels = numbers
     ? plan.chambers
         .map(
           (room, i) =>
-            `<g transform="translate(${point(room.x, room.y)}) scale(${symbolScale(plan.kind)})"><circle r="1.04" fill="${c.ink}" stroke="${c.light}" stroke-width=".12"/><text transform="scale(.1)" y="4" font-family="Georgia,serif" text-anchor="middle" font-weight="bold" font-size="12.4" fill="${c.light}" stroke="none">${i + 1}</text></g>`,
+            `<g transform="translate(${shaft?.x === room.x && shaft.y === room.y ? point(room.x - 2.3, room.y + 2.3) : point(room.x, room.y)}) scale(${symbolScale(plan.kind)})"><circle r="1.04" fill="${c.ink}" stroke="${c.light}" stroke-width=".12"/><text transform="scale(.1)" y="4" font-family="Georgia,serif" text-anchor="middle" font-weight="bold" font-size="12.4" fill="${c.light}" stroke="none">${i + 1}</text></g>`,
         )
         .join('')
     : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 20}" height="${h * 20}" role="img" aria-label="${plan.kind === 'cave' ? plan.type + ' cave' : plan.kind + ', level ' + plan.level + ' of ' + plan.levels}, seed ${plan.seed}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 20}" height="${h * 20}" role="img" aria-label="${ruined ? 'Ruined ' : ''}${plan.kind === 'cave' ? plan.type + ' cave' : (plan.preset ?? plan.kind) + (plan.level === 0 ? ', cellar' : ', level ' + plan.level + ' of ' + plan.levels)}, seed ${plan.seed}">
   <defs>
-    ${plan.kind === 'cave' ? '' : constructionDefs(plan.kind)}
-    ${building ? interiorDefs() : ''}
+    ${plan.kind === 'cave' ? '' : constructionDefs(plan.kind, ruined)}
+    ${building ? interiorDefs(ruined) : ''}
     <path id="rim" d="${floor}" fill-rule="evenodd" clip-rule="evenodd"/>
     <path id="pool" d="${water}" fill-rule="evenodd" clip-rule="evenodd"/>
     <clipPath id="excavation"><use href="#rim"/></clipPath>
@@ -280,11 +283,11 @@ export function renderUnderground(
     </pattern>
     ${grid ? `<pattern id="squares" width="${grid}" height="${grid}" patternUnits="userSpaceOnUse"><path d="M0 ${grid}V0H${grid}" stroke="${c.ink}" stroke-width=".09" fill="none"/></pattern>` : ''}
   </defs>
-  <rect width="100%" height="100%" fill="${c.paper}"/>
+  <rect width="100%" height="100%" fill="${plan.kind === 'house' && plan.level === 0 ? '#c2b397' : c.paper}"/>
   <g stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="${c.ink}">
     ${
       plan.kind !== 'cave' && building
-        ? drawBuilding(plan, furnishings)
+        ? drawBuilding(plan, furnishings, ruined)
         : `<g clip-path="url(#rock)">
       <use href="#rim" stroke="${c.stone}" stroke-width="4.5" opacity=".22"/>
       <use href="#rim" stroke="${c.stone}" stroke-width="2.1" opacity=".53"/>
@@ -308,10 +311,11 @@ export function renderUnderground(
         <use href="#pool" stroke="${c.shoal}" stroke-width="1.32"/>
         <use href="#pool" stroke="white" stroke-width=".4" opacity=".77"/>
       </g>
-      ${plan.kind === 'cave' ? details(plan, c, rng) : drawConstruction(plan, furnishings)}
+      ${plan.kind === 'cave' ? details(plan, c, rng) : drawConstruction(plan, furnishings, ruined)}
     </g>
     <use href="#rim" stroke-width=".17"/>`
     }
+    ${ruined && plan.kind !== 'cave' ? drawRuins(plan, rings, c.paper) : ''}
     <rect width="100%" height="100%" stroke="none" fill="url(#grain)"/>
     ${grid ? '<use href="#rim" fill="url(#squares)" stroke="none" opacity=".58"/>' : ''}
     ${
