@@ -1,6 +1,6 @@
 import { fishingBanks } from './fishing-jetties.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
-import { harbourCandidates, portJunction, type Harbour } from './template-harbour.js';
+import { distantPortJunction, harbourCandidates, harbourReach, type Harbour } from './template-harbour.js';
 import { Point } from '../types/point.js';
 import { SeededRandom } from '../utils/random.js';
 import { boundsOfPoints, createBoundsIndex } from '../geom/bounds.js';
@@ -150,15 +150,11 @@ export function prepareApproaches(
   // A port needs both a clear basin and a dry way into town. The marker
   // may itself be submerged, so test access from the proposed gate.
   const radius = Math.sqrt(site.population);
-  const marketWalk = 1.85 * radius;
-  const shoreReach = input?.harbourSize === 'large' && site.population >= 10000 ? 380 : 0;
-  const junction = input && anchor === 'market' ? portJunction(site, input) : undefined;
-  // Keep an established centre when the junction is within a town's
-  // diameter. Otherwise search and score berths from the same river bank.
-  const reachToShore = Math.max(marketWalk, shoreReach);
+  const { marketWalk, shoreReach } = harbourReach(site, input);
+  const junction = input && anchor === 'market' ? distantPortJunction(site, input) : undefined;
   let focus = origin;
   let docks: Harbour[] = [];
-  if (input && junction && junction.length > 2 * reachToShore && junction.length + reachToShore < limit) {
+  if (input && junction) {
     docks = harbourCandidates(site, input, water, junction);
     if (docks.length) focus = junction;
   }
