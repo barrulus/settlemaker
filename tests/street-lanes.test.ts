@@ -54,6 +54,14 @@ describe('lane ends beside a main road', () => {
     const plot = { polygon: box(-2, 0, 2.1, 2) };
     expect([...joinLanes(short, side, [plot], [], dry)]).toEqual([...short, 2, 0, 5, 4, 0]);
   });
+  it('continues at an angle when the perpendicular would cross the last garden', () => {
+    const input = Float32Array.of(2, -5, 20, 0, 10);
+    const lot = { polygon: box(-3, 2, 3.5, 3) };
+    const street = [{ a, b, course: [a, b] }];
+    expect([...joinLanes(input, street, [lot], [], dry)]).toEqual([...input, 2, 0, 10, 5, 0]);
+    const wall = [{ a: new Point(1, 4), b: new Point(7, 4) }];
+    expect(joinLanes(input, street, [lot], wall, dry)).toBe(input);
+  });
   it('respects gardens, walls, banks, bridge decks and existing junctions', () => {
     const lot = box(-3, 8, 6, 4);
     expect(joinLanes(lane, roads, [{ polygon: lot }], [], dry)).toBe(lane);
@@ -88,5 +96,26 @@ describe('gaps between local lanes', () => {
     expect(joinLanes(lanes, [], [{ polygon: lot }], [], dry)).toBe(lanes);
     expect(joinLanes(lanes, [], [], [{ a: lot[0], b: lot[1] }], dry)).toBe(lanes);
     expect(joinLanes(lanes, [], [], [], createWaterIndex([lot]))).toBe(lanes);
+  });
+});
+
+describe('loose ends beside a through lane', () => {
+  const dry = createWaterIndex([]);
+  const cross = [2, -18, 0, 18, 0];
+  it('trims a short overshoot to the crossing without altering the source buffer', () => {
+    const input = Float32Array.of(...cross, 2, 0, -15, 0, 2);
+    const result = joinLanes(input, [], [], [], dry);
+    expect([...result]).toEqual([...cross, 2, 0, -15, 0, 0]);
+    expect(input.at(-1)).toBe(2);
+  });
+  it('joins a short gap to the middle of a through lane, but respects walls', () => {
+    const input = Float32Array.of(...cross, 2, 0, -20, 0, -4);
+    expect([...joinLanes(input, [], [], [], dry)]).toEqual([...input, 2, 0, -4, 0, 0]);
+    const wall = [{ a: new Point(-10, -2), b: new Point(10, -2) }];
+    expect(joinLanes(input, [], [], wall, dry)).toBe(input);
+  });
+  it('keeps the occupied stretch beyond a real crossroads', () => {
+    const input = Float32Array.of(...cross, 2, 0, -15, 0, 12);
+    expect(joinLanes(input, [], [], [], dry)).toBe(input);
   });
 });

@@ -107,3 +107,65 @@ describe('street port siting', () => {
     },
   );
 });
+
+describe('ports on generated coasts', () => {
+  const town: AzgaarBurgInput = {
+    name: 'Westport', population: 4000, biome: 'temperate', oceanBearing: 90,
+    port: true, walls: true, plaza: true, temple: true, citadel: false, capital: false, shanty: false,
+    roadBearings: [20, 145, 270].map(bearing_deg => ({ kind: 'main', through: false, bearing_deg })),
+  };
+  it.each([4000, 20000])('fits dry access and a navigable dock at population %i', population => {
+    const burg = { ...town, population, harbourSize: population > 10000 ? 'large' as const : undefined };
+    const site = templateSite(burg, 1);
+    const before = JSON.stringify(site.water);
+    const plan = planStreets(site, 1, burg);
+    expect(plan.shelter?.dock).toBeDefined();
+    expect(plan.shelter?.arms).toHaveLength(0);
+    expect(plan.quays).toHaveLength(1);
+    const quay = plan.quays[0];
+    expect(quay.piers).toHaveLength(population === 4000 ? 2 : 4);
+    expect(inWater(quay.basin.centre, site.water)).toBe(false);
+    expect(inWater(quay.basin.centre, plan.water)).toBe(true);
+    expect(quay.piers.every(([, tip]) => inWater(tip, plan.water))).toBe(true);
+    expect(plan.links.some(l => l.b === quay.landing)).toBe(true);
+    expect(plan.links.every(l => (l.course ?? [l.a, l.b]).every(p => !inWater(p, plan.water)))).toBe(true);
+    expect(plan.unassigned).toBe(0);
+    expect(JSON.stringify(site.water)).toBe(before);
+  });
+  it('joins the four southern streets to the patrol lane and the temple lane to the main fork', () => {
+    const plan = planStreets(templateSite(town, 2), 2, town);
+    const { lanes } = plan;
+    const streets: Point[][] = [];
+    for (let i = 0; i < lanes.length;) {
+      const count = lanes[i++];
+      const street = [];
+      for (let j = 0; j < count; j++) street.push(new Point(lanes[i++], lanes[i++]));
+      streets.push(street);
+    }
+    // Reproduction from the close-up of Westport. Each approach has
+    // a second, transverse lane at its tip, inside the southern wall.
+    for (const [x, y] of [[218.35, 59.29], [246.94, 60.42], [272.69, 54.07], [292.89, 50.09]]) {
+      const end = new Point(x, y);
+      const touching = streets.filter(street => street.slice(1).some((q, i) =>
+        Point.distance(end, nearestOnSegment(end, street[i], q)) < 0.1));
+      expect(touching.length).toBeGreaterThanOrEqual(2);
+    }
+    // The garden west of the temple blocks the perpendicular route.
+    expect(streets.some(street =>
+      Point.distance(street[0], new Point(222.11, -8.09)) < 0.25 &&
+      Point.distance(street.at(-1)!, new Point(230.72, -19.89)) < 0.25)).toBe(true);
+    expect(streets.some(street =>
+      Point.distance(street[0], new Point(263, 3)) < 0.2 &&
+      Point.distance(street.at(-1)!, plan.core) < 0.01)).toBe(true);
+  });
+
+  it('keeps a small port outside and falls back when a cut does not fit', () => {
+    for (const [burg, seed] of [
+      [{ ...town, harbourSize: 'small' }, 1], [{ ...town, population: 800 }, 1], [town, 2],
+    ] as const) {
+      const result = planStreets(templateSite(burg, seed), seed, burg);
+      expect(result.shelter?.dock).toBeUndefined();
+      expect(result.quays.length).toBeGreaterThan(0);
+    }
+  });
+});

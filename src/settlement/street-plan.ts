@@ -1248,6 +1248,14 @@ export function planStreets(
   const refuge = !town && walledPopulation ? blocks.find((b) => b.lots.length) : undefined;
   const walls = town?.walls ?? (refuge ? streetWalls([refuge], [], water) : []);
   const lanes = sharedLanes(plotsForLanes);
+  if (town && town.patrol.length >= 3) {
+    // Bend the walk with the wall, at exactly the same scale as the lanes.
+    let a = town.patrol.at(-1)!;
+    for (const b of town.patrol) {
+      if (dist(a, b) > 1e-5) lanes.push(a.x, a.y, b.x, b.y);
+      a = b;
+    }
+  }
   const shelter = inland ?? streetBasin(site, input, water, quays, links);
   const gates = gateSites(links, walls);
   const packedLanes = bendStreets(blocks, links, walls, core, edges, limit, phase, growth, lanes, crops);
