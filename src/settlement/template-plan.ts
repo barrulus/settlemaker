@@ -60,6 +60,7 @@ export function prepareApproaches(
   input?: AzgaarBurgInput,
   anchor: 'district' | 'market' = 'district',
   reserveRadius = 0,
+  reserveDock = false,
 ) {
   const random = new SeededRandom(seed);
   const stamps: Stamp[] = [];
@@ -226,17 +227,22 @@ export function prepareApproaches(
     // A port grows from a usable landing. A dry survey marker can be
     // well outside the entire settlement, particularly beside FMG rivers.
     // Keep a nearby centre, otherwise search inland from the named bank.
-    // Leave space for the walled district and any excavated freight dock.
+    // A large port can keep a nearby survey marker even without excavation.
+    // Only impose that distance on a new centre while trying an inland dock.
     const radius = Math.sqrt(site.population);
-    const dockDepth =
+    const portReach =
       docks[0].kind !== 'river' && input?.harbourSize === 'large' && site.population >= 10000 ? 380 : 0;
-    const walk = Math.max(t.radius + 18, 1.85 * radius, dockDepth);
+    const walk = Math.max(t.radius + 18, 1.85 * radius, portReach);
     if (
       !best &&
       anchor === 'market' &&
       (!local || docks.every((d) => Point.distance(local, d.landing) > walk))
     ) {
-      const setback = Math.max(t.radius + 14, radius * (site.flags.walls ? 1.65 : 1.1), dockDepth);
+      const setback = Math.max(
+        t.radius + 14,
+        radius * (site.flags.walls ? 1.65 : 1.1),
+        reserveDock ? portReach : 0,
+      );
       for (const dock of docks) {
         const normal = dock.inland.atan();
         for (const offset of [0, 0.4, -0.4, 0.8, -0.8]) {

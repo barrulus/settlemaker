@@ -77,7 +77,7 @@ export function portBody(site: Site, input: AzgaarBurgInput) {
   const onBody = bankMatcher(site.water, indices);
   const owns = (p: Point) =>
     onBody(p) && !closures.some(([a, b]) => Point.distance(p, nearestOnSegment(p, a, b)) < 1e-5);
-  return { kind, owns };
+  return { kind, owns, coastRingCount: coast };
 }
 
 // A landing serving a hamlet needs room for one fishing skiff.

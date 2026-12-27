@@ -1,10 +1,9 @@
 import { Point } from '../types/point.js';
 import type { Site } from '../village/types.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
-import type { Harbour } from './template-harbour.js';
+import { portBody, type Harbour } from './template-harbour.js';
 import type { Link } from './template-plan.js';
 import { near, fishingRows, obstructs, type Clearance, type Shelter } from './street-basin.js';
-import { bankMatcher } from '../village/water-context.js';
 import { boundsOfPoints } from '../geom/bounds.js';
 import { createWaterIndex, indexOwnedWater, inWater, waterIndex } from '../generator/water-index.js';
 import { drySegments, nearestOnSegment } from '../generator/city-frontage.js';
@@ -48,7 +47,7 @@ export function dockTarget(site: Site, input?: AzgaarBurgInput) {
     !site.flags.port ||
     !input?.port ||
     input.harbourSize !== 'large' ||
-    !input.coastlineGeometry?.length ||
+    (!input.coastlineGeometry?.length && !site.syntheticCoast) ||
     site.population < 10000
   )
     return 0;
@@ -67,20 +66,20 @@ export function inlandDock(
   reserveRadius: number,
   target: number,
 ) {
-  if (!target || !main || main.kind === 'river' || !input?.coastlineGeometry) return;
+  if (!target || !main || main.kind === 'river' || !input) return;
+  // Follow the same bank as the landing, excluding the artificial closing
+  // edges of a generated ocean and any adjacent river or unrelated lake.
+  const body = portBody(site, input);
+  if (!body || body.kind !== main.kind) return;
   const edges = waterIndex(water) ?? createWaterIndex(water);
   const edge = edges
     .query(boundsOfPoints([main.shore], 0.001))
     .find((e) => Point.distance(main.shore, nearestOnSegment(main.shore, e.a, e.b)) < 1e-5);
   if (!edge) return;
   const ring = water[edge.ring];
-  const owns = bankMatcher(
-    site.water,
-    input.coastlineGeometry.map((_, i) => i),
-  );
   const limit = site.surveyRadiusM ?? Infinity;
   for (const side of [-1, 1]) {
-    const cut = mouth(ring, ring.indexOf(side === 1 ? edge.a : edge.b), side, main, owns);
+    const cut = mouth(ring, ring.indexOf(side === 1 ? edge.a : edge.b), side, main, body.owns);
     if (!cut) continue;
     const u = main.inland.rotate90().scale(side),
       v = main.inland;
@@ -198,7 +197,7 @@ export function inlandDock(
       road.push(at(128, front - 14));
       const access = road.slice(1).map((b, i) => ({ a: road[i], b }));
       if (access.some(({ a, b }) => drySegments(a, b, effective)[0]?.[1] !== b)) continue;
-      const riverEdges = createWaterIndex(site.water.slice(input.coastlineGeometry.length));
+      const riverEdges = createWaterIndex(site.water.slice(body.coastRingCount));
       const face = fishingRows(site, effective, quays, [...links, ...access], [], fairway, riverEdges, true);
       for (let i = 2; i < 7; i++) {
         const a = dock[i],
