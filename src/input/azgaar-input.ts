@@ -64,6 +64,8 @@ export interface AzgaarBurgInput {
   oceanBearing?: number;
   /** Generate a seeded local river in the absence of a supplied survey. */
   river?: boolean;
+  /** Downstream compass bearing for a generated inland river. Omit for a seeded direction. */
+  riverBearing?: number;
   /** Explicit fishing piers. Omit to retain automatic FMG landings. */
   fishing?: boolean;
   /** Requested harbour size when port is enabled. */

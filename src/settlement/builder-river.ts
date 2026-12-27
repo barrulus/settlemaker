@@ -9,7 +9,13 @@ export function withBuilderRiver(input: AzgaarBurgInput, seed: number): AzgaarBu
   const rng = new SeededRandom(seed * 3571 + 1013);
   const scale = Math.sqrt(Math.min(500_000, Math.max(1, input.population)));
   const widthM = Math.min(64, 25 + scale * .42);
-  const heading = input.oceanBearing ?? rng.float() * 360;
+  let heading = input.oceanBearing;
+  if (heading == null) {
+    // Consume the same draw even with an override so rotating the river
+    // preserves its bends, widths and side of the settlement.
+    const automatic = rng.float() * 360;
+    heading = input.riverBearing ?? automatic;
+  }
   const along = bearingVector(heading);
   const across = along.rotate90();
   const side = rng.float() < .5 ? -1 : 1;

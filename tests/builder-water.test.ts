@@ -27,6 +27,25 @@ describe('builder water', () => {
     expect(input).not.toHaveProperty('rivers');
   });
 
+  it('rotates an inland river clockwise from north without changing the bends or adding a coast', async () => {
+    const { burg } = await parseSettlementUrl(new URLSearchParams('river=1&riverBearing=0'));
+    expect(burg.riverBearing).toBe(0);
+    expect(burg.oceanBearing).toBeUndefined();
+    const course = (riverBearing: number) => withBuilderRiver({ ...burg, riverBearing }, 42).rivers![0];
+    const north = course(0), east = course(90);
+    expect(north.centreline.at(-1)!.y).toBeLessThan(north.centreline[0].y);
+    expect(east.widthsM).toEqual(north.widthsM);
+    for (const [i, p] of north.centreline.entries()) {
+      expect(east.centreline[i].x).toBeCloseTo(-p.y);
+      expect(east.centreline[i].y).toBeCloseTo(p.x);
+    }
+  });
+
+  it('directs coastal rivers out to sea even with a saved inland bearing', () => {
+    const input = { ...town, river: true, oceanBearing: 0 };
+    expect(withBuilderRiver({ ...input, riverBearing: 180 }, 7).rivers).toEqual(withBuilderRiver(input, 7).rivers);
+  });
+
   for (const population of [40, 4200]) {
     for (const [kind, water] of [
       ['river', { river: true }],
