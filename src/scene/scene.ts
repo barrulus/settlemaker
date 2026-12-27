@@ -101,7 +101,12 @@ export interface BuildingFeature {
   glyphBacked?: boolean;
 }
 
-export interface PierFeature { ring: ScenePoint[]; harbourId?: string }
+export interface PierFeature {
+  ring: ScenePoint[];
+  harbourId?: string;
+  kind?: 'fishing-jetty';
+  riverId?: string;
+}
 
 /** Built infrastructure over an unchanged natural coast. Basin and approach
  * reserve navigable water; quays/breakwaters/berths are solid footprints. */

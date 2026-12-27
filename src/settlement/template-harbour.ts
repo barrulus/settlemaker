@@ -9,6 +9,8 @@ import { bankMatcher } from '../village/water-context.js';
 import { riverPolygons } from '../village/rivers.js';
 
 export interface Harbour {
+  fishing?: boolean;
+  riverId?: string;
   kind: 'ocean' | 'lake' | 'river';
   landing: Point;
   shore: Point;
