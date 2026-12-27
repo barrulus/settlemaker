@@ -16,3 +16,4 @@ export { standSpecies, parkSpecies, landscapeHash } from './assets/flora-stands.
 import { SM_TOKENS } from './assets/refined-style.js';
 import { ART_TOKENS } from './assets/artwork-data.js';
 export const SKIN_TOKENS = Object.freeze({ ...SM_TOKENS, ...ART_TOKENS });
+export { henge } from './assets/infrastructure-art.js';

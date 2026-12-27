@@ -1,3 +1,4 @@
+import { streetHenge, wantsHenge } from './street-henge.js';
 import { streetJetties } from './fishing-jetties.js';
 import { Point } from '../types/point.js';
 import { SeededRandom } from '../utils/random.js';
@@ -1340,12 +1341,16 @@ export function planStreets(
   const joined = joinLanes(packedLanes, links, blocks, walls, edges);
   const jetties = shelter?.fishing.length ? [] : streetJetties(site, input, core, blocks, walls, links, joined,
     quays, shelter?.dock ? [shelter.dock] : shelter?.arms.map(arm => arm.polygon));
+  const waterfront = quays.concat(jetties);
+  const henge = wantsHenge(seed, resolveSettlementEngine(population, input?.engine) === 'village', input?.henge)
+    ? streetHenge(seed, network, blocks, walls, joined, crops, waterfront, shelter) : undefined;
   return {
+    henge,
     landmarks,
     water,
     port: site.flags.port,
     harbour: quays[0],
-    quays: quays.concat(jetties),
+    quays: waterfront,
     shelter,
     markerWet,
     core,

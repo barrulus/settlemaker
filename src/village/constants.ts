@@ -1139,9 +1139,7 @@ export const WELL_NUDGE_CAP_RATIO = 0.6;
 /** March step, metres, while searching outward for a clear nudge position. */
 export const WELL_NUDGE_STEP_M = 0.25;
 
-/** Chance of an incidental stone circle. An explicit FMG temple request
- * reserves a henge before dressing and does not use this probability. */
-export const STONE_CIRCLE_CHANCE = 0.08;
+export { STONE_CIRCLE_CHANCE, STONE_CIRCLE_FOOTPRINT_RADIUS_M, STONE_CIRCLE_VEG_CLEAR_M } from './stone-circle.js';
 /**
  * How far outside the DRESSED edge the stone circle sits, as a multiple of
  * max(the field band's outer radius, the measured fabric radius).
@@ -1154,14 +1152,8 @@ export const STONE_CIRCLE_CHANCE = 0.08;
  * prediction, hence 1.15 rather than 1.7.
  */
 export const STONE_CIRCLE_RADIUS_FACTOR = 1.15;
-/** Its footprint: a 30 m stone ring, i.e. a 15 m radius disc. */
-export const STONE_CIRCLE_FOOTPRINT_RADIUS_M = 15;
 /** Bearings tried (rng.int(0,360) each) before giving up on a stone circle. */
 export const STONE_CIRCLE_BEARING_TRIES = 12;
-/** A vegetation position this close to the stone circle's footprint counts
- * as a conflict -- the tree is not removed, the bearing is rejected. */
-export const STONE_CIRCLE_VEG_CLEAR_M = 4;
-
 /** §8.4: how far (metres, each direction) the boathouse search slides along
  * the shore looking for a clear spot, once the nearest point is claimed. */
 export const BOATHOUSE_SLIDE_RANGE_M = 40;

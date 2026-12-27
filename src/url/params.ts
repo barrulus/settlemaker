@@ -80,7 +80,7 @@ export function sanitizeThemeOverrides(value: unknown): Partial<RenderTheme> {
 
 const FLAT_DATA_PARAMS = [
   'name', 'pop', 'seed', 'port', 'citadel', 'walls', 'plaza', 'temple',
-  'shanty', 'capital', 'trade', 'river', 'riverBearing', 'fishing', 'oceanBearing', 'harbourSize', 'biome', 'urbanDensity', 'coreCapacity',
+  'shanty', 'capital', 'trade', 'river', 'riverBearing', 'fishing', 'henge', 'oceanBearing', 'harbourSize', 'biome', 'urbanDensity', 'coreCapacity',
   'roads', 'engine', 'group',
 ] as const;
 
@@ -227,6 +227,7 @@ export async function parseSettlementUrl(
       port: bool(params, 'port'),
       ...(bool(params, 'river') ? { river: true } : {}),
       ...(riverBearing !== undefined ? { riverBearing } : {}),
+      ...(params.has('henge') ? { henge: bool(params, 'henge') } : {}),
       ...(params.has('fishing') ? { fishing: bool(params, 'fishing') } : {}),
       citadel: bool(params, 'citadel'),
       walls: bool(params, 'walls'),
