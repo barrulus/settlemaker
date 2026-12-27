@@ -1,6 +1,6 @@
 import { fishingBanks } from './fishing-jetties.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
-import { harbourCandidates, type Harbour } from './template-harbour.js';
+import { harbourCandidates, portJunction, type Harbour } from './template-harbour.js';
 import { Point } from '../types/point.js';
 import { SeededRandom } from '../utils/random.js';
 import { boundsOfPoints, createBoundsIndex } from '../geom/bounds.js';
@@ -149,7 +149,21 @@ export function prepareApproaches(
   ranked.sort((a, b) => a.cost - b.cost);
   // A port needs both a clear basin and a dry way into town. The marker
   // may itself be submerged, so test access from the proposed gate.
-  const docks = input ? harbourCandidates(site, input, water) : [];
+  const radius = Math.sqrt(site.population);
+  const marketWalk = 1.85 * radius;
+  const shoreReach = input?.harbourSize === 'large' && site.population >= 10000 ? 380 : 0;
+  const junction = input && anchor === 'market' ? portJunction(site, input) : undefined;
+  // Keep an established centre when the junction is within a town's
+  // diameter. Otherwise search and score berths from the same river bank.
+  const reachToShore = Math.max(marketWalk, shoreReach);
+  let focus = origin;
+  let docks: Harbour[] = [];
+  if (input && junction && junction.length > 2 * reachToShore && junction.length + reachToShore < limit) {
+    docks = harbourCandidates(site, input, water, junction);
+    if (docks.length) focus = junction;
+  }
+  // On a long, obstructed bank the only usable berth may still be at the marker.
+  if (input && !docks.length) docks = harbourCandidates(site, input, water);
   const banks = waterBoundarySegments(site.water);
   const bearingTo = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x);
   const heading = directions[0] ?? random.float() * Math.PI * 2;
@@ -230,14 +244,12 @@ export function prepareApproaches(
     // Keep a nearby centre, otherwise search inland from the named bank.
     // A large port can keep a nearby survey marker even without excavation.
     // Only impose that distance on a new centre while trying an inland dock.
-    const radius = Math.sqrt(site.population);
-    const portReach =
-      docks[0].kind !== 'river' && input?.harbourSize === 'large' && site.population >= 10000 ? 380 : 0;
-    const walk = Math.max(t.radius + 18, 1.85 * radius, portReach);
+    const portReach = docks[0].kind === 'river' ? 0 : shoreReach;
+    const walk = Math.max(t.radius + 18, marketWalk, portReach);
     if (
       !best &&
       anchor === 'market' &&
-      (!local || docks.every((d) => Point.distance(local, d.landing) > walk))
+      (focus !== origin || !local || docks.every((d) => Point.distance(local, d.landing) > walk))
     ) {
       const setback = Math.max(
         t.radius + 14,
@@ -248,7 +260,8 @@ export function prepareApproaches(
         const normal = dock.inland.atan();
         for (const offset of [0, 0.4, -0.4, 0.8, -0.8]) {
           const centre = advance(dock.landing, normal + offset, setback);
-          const cost = centre.length + 0.2 * dock.shore.length + Math.abs(offset) * 8;
+          const cost =
+            Point.distance(focus, centre) + 0.2 * Point.distance(focus, dock.shore) + Math.abs(offset) * 8;
           if ((best && cost >= best.cost) || !fits(centre, t.radius)) continue;
           const angle = bearingTo(centre, dock.landing);
           const link = connect(advance(centre, angle, t.radius), dock.landing, dock);

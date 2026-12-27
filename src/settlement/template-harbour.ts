@@ -82,6 +82,26 @@ export function portBody(site: Site, input: AzgaarBurgInput) {
   return { kind, owns, coastRingCount: coast };
 }
 
+/** A shore port can also belong to a river. Look for the nearest point
+ * where its exposed bank meets the named shore, in either flow direction.
+ * A nearby tributary or a survey end cap is not a river mouth. */
+export function portJunction(site: Site, input: AzgaarBurgInput): Point | undefined {
+  const id = input.waterfront?.riverId;
+  if (!input.port || !id || !site.shorelines) return;
+  const shore = portBody(site, input);
+  if (!shore || shore.kind === 'river') return;
+  const river = portBody(site, { ...input, harbourWaterKind: 'river', harbourRiverId: id });
+  if (!river) return;
+  let nearest: Point | undefined;
+  for (const [a, b] of site.shorelines) {
+    if (!shore.owns(a.add(b).scale(0.5))) continue;
+    for (const p of [a, b]) {
+      if ((!nearest || p.length < nearest.length) && river.owns(p)) nearest = p;
+    }
+  }
+  return nearest;
+}
+
 // A landing serving a hamlet needs room for one fishing skiff.
 export const HAMLET_PORT_LIMIT = 180;
 const skiffRadius = 1.5;
@@ -92,7 +112,12 @@ const origin = new Point();
 
 /** Work on exposed union edges only. The original, undissolved geometry
  * identifies the port's bank but cannot establish navigable clearance. */
-export function harbourCandidates(site: Site, input: AzgaarBurgInput, water: Point[][]): Harbour[] {
+export function harbourCandidates(
+  site: Site,
+  input: AzgaarBurgInput,
+  water: Point[][],
+  focus = origin,
+): Harbour[] {
   if (!site.flags.port || !input.port || !water.length) return [];
   const body = portBody(site, input);
   if (!body) return [];
@@ -112,8 +137,11 @@ export function harbourCandidates(site: Site, input: AzgaarBurgInput, water: Poi
   };
   const banks = kind !== 'river' && site.shorelines ? site.shorelines : waterBoundarySegments(site.water);
   const ordered = banks
-    .map(([a, b]) => ({ a, b, nearest: nearestOnSegment(origin, a, b) }))
-    .sort((x, y) => x.nearest.length - y.nearest.length);
+    .map(([a, b]) => {
+      const nearest = nearestOnSegment(focus, a, b);
+      return { a, b, nearest, distance: Point.distance(focus, nearest) };
+    })
+    .sort((x, y) => x.distance - y.distance);
   const ranked: { harbour: Harbour; cost: number }[] = [];
   const sizes = hamlet
     ? [6, 3, skiffRadius]
@@ -122,9 +150,9 @@ export function harbourCandidates(site: Site, input: AzgaarBurgInput, water: Poi
       : large
         ? [28, 18, 10]
         : [12, 7, 4];
-  for (const { a, b, nearest } of ordered) {
-    if (ranked.length >= 20 || nearest.length >= limit || (ranked.length >= 8 && nearest.length > 1000))
-      break;
+  for (const { a, b, nearest, distance } of ordered) {
+    if (ranked.length >= 20 || (ranked.length >= 8 && distance > 1000)) break;
+    if (nearest.length >= limit) continue;
     const length = Point.distance(a, b);
     if (length < 4) continue;
     // The dissolved rings wind around water, including around dry islands.
@@ -162,7 +190,7 @@ export function harbourCandidates(site: Site, input: AzgaarBurgInput, water: Poi
         }
         if (piers.length !== berths) continue;
         const harbour = { kind, shore, landing, inland, quay, piers, basin: { centre, radius } };
-        ranked.push({ harbour, cost: landing.length - radius * 2 - berths * 8 });
+        ranked.push({ harbour, cost: Point.distance(focus, landing) - radius * 2 - berths * 8 });
         break;
       }
     }

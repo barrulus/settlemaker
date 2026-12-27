@@ -32,6 +32,53 @@ function riverBurg(population: number): AzgaarBurgInput {
 }
 
 describe('street port siting', () => {
+  it('keeps Ormanlı on Sazçay Fork with working piers on the lake', async () => {
+    const { burg, seed } = await decodeBurgParam(readFileSync('tests/fixtures/ormanli.txt', 'utf8').trim());
+    const plan = planStreetSettlement(burg, { seed });
+    const line = burg.rivers!.find((river) => river.id === burg.waterfront!.riverId)!.centreline;
+    const river = line.map(({ x, y }) => new Point(x, y));
+    const distance = (p: Point) =>
+      Math.min(...river.slice(1).map((b, i) => Point.distance(p, nearestOnSegment(p, river[i], b))));
+    const dock = plan.harbour!;
+    expect(dock.kind).toBe('lake');
+    expect(distance(plan.core)).toBeLessThan(100);
+    expect(distance(dock.shore)).toBeLessThan(50);
+    expect(inWater(plan.core, plan.water)).toBe(false);
+    expect(dock.piers.length).toBeGreaterThan(0);
+    expect(dock.piers.every(([, tip]) => inWater(tip, plan.water))).toBe(true);
+    expect(plan.links.some((l) => l.b === dock.landing && !l.bridge)).toBe(true);
+    expect(plan.links.some((l) => l.bridge)).toBe(true);
+    expect(plan.blocked).toEqual([]);
+    expect(plan.unassigned).toBe(0);
+  });
+
+  it('uses the named river mouth on a long coast and ignores a disconnected channel', () => {
+    const town = riverBurg(4000);
+    const input: AzgaarBurgInput = {
+      ...town,
+      harbourWaterKind: 'ocean',
+      harbourRiverId: undefined,
+      waterfront: { riverId: 'main', shoreKind: 'ocean' },
+      coastlineGeometry: [
+        [new Point(-4000, 500), new Point(4000, 500), new Point(4000, 4000), new Point(-4000, 4000)],
+      ],
+      rivers: [
+        { id: 'other', widthM: 20, meander: false, centreline: [new Point(100, -2000), new Point(100, 800)] },
+        ...town.rivers!,
+      ],
+    };
+    const plan = planStreetSettlement(input, { seed: 42, bends: false });
+    expect(plan.harbour?.kind).toBe('ocean');
+    expect(plan.harbour!.shore.y).toBeCloseTo(500);
+    expect(Math.abs(plan.core.x - 940)).toBeLessThan(120);
+
+    // A channel ending inland must not draw the harbour away from the marker.
+    input.rivers![1].centreline[1] = new Point(940, 300);
+    const separate = planStreetSettlement(input, { seed: 42, bends: false });
+    expect(separate.harbour?.kind).toBe('ocean');
+    expect(Math.abs(separate.core.x)).toBeLessThan(120);
+  });
+
   it('sites the port of Hnaiwahaubith (Low Head) on the ocean shore beyond an internal survey seam', async () => {
     const { burg, seed } = await decodeBurgParam(readFileSync('tests/fixtures/low-head.txt', 'utf8').trim());
     const site = templateSite(burg, seed);
