@@ -196,6 +196,28 @@ describe('inland docks', () => {
     expect(plan.unassigned).toBe(0);
   });
 
+  it('takes a separate gate to the inland quay instead of shadowing the 46° road to the coast', async () => {
+    const { burg, site, seed } = await aldford();
+    const { core, links, shelter, quays } = planStreets(site, seed, burg);
+    const junction = shelter!.approach!;
+    const approach = links.find((l) => l.a === core && l.b === junction)!;
+    const highway = links.find((l) => l.bearingDeg === 46)!;
+    const direction = junction.subtract(core).norm();
+    expect(approach.bearingDeg).toBeUndefined();
+    expect(direction.dot(highway.b.subtract(highway.a).norm())).toBeLessThan(Math.cos(Math.PI / 6));
+    expect(Point.distance(core, junction)).toBeLessThan(Point.distance(core, highway.b));
+    // The approach meets both arms of the perimeter at one real junction.
+    expect(links.filter((l) => l.a === junction || l.b === junction)).toHaveLength(3);
+    const reachable = new Set([junction]);
+    for (const p of reachable) {
+      for (const { a, b } of links) {
+        if (a === p) reachable.add(b);
+        if (b === p) reachable.add(a);
+      }
+    }
+    expect(quays.every((q) => reachable.has(q.landing))).toBe(true);
+  });
+
   it('releases the inland setback when approach roads block both sides of the harbour', async () => {
     const { burg, site, seed } = await aldford('23:local,83:local');
     const plan = planStreets(site, seed, burg);
@@ -227,6 +249,9 @@ describe('inland docks', () => {
     const roads = (p: typeof plan) =>
       p.links.filter((l) => l.bearingDeg != null).map(({ a, b, bearingDeg }) => ({ a, b, bearingDeg }));
     expect(roads(plan)).toEqual(roads(open));
+    expect(Point.distance(plan.core, plan.shelter!.approach!)).toBeLessThan(
+      Point.distance(open.core, open.harbour!.landing),
+    );
     const basin = plan.quays[0].basin.centre;
     expect(drySegments(basin, plan.core, open.water)).toHaveLength(1);
     expect(drySegments(basin, plan.core, plan.water)[0][0]).not.toBe(basin);

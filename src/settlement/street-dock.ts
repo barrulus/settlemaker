@@ -54,6 +54,30 @@ export function dockTarget(site: Site, input?: AzgaarBurgInput) {
   return Math.max(1, Math.min(4, Math.floor(site.population / 55000)));
 }
 
+// The old landing is a survey anchor. Once the basin is cut, carts should
+// enter the quay road at the closest accessible inland corner. Keep a bridge
+// on its original alignment and avoid narrow forks at either end.
+function dockJunction(
+  core: Point,
+  corners: Point[],
+  streets: Link[],
+  edges: ReturnType<typeof createWaterIndex>,
+  yard: [Point, Point],
+) {
+  const acute = Math.cos((20 * Math.PI) / 180);
+  corners.sort((a, b) => Point.distance(core, a) - Point.distance(core, b));
+  return corners.find((p) => {
+    if (near(core, p, ...yard, 19)) return false;
+    if (edges.query(boundsOfPoints([core, p], 5)).some((e) => near(core, p, e.a, e.b, 5))) return false;
+    const direction = p.subtract(core).norm();
+    return !streets.some(({ a, b }) => {
+      if (a === core || b === core) return (a === core ? b : a).subtract(core).norm().dot(direction) > acute;
+      if (a === p || b === p) return (a === p ? b : a).subtract(p).norm().dot(direction) < -acute;
+      return near(core, p, a, b, 6);
+    });
+  });
+}
+
 /** Excavate on land only where a large working port has enough room for
  * both a sheltered dock and a perimeter road. Keep the survey immutable. */
 export function inlandDock(
@@ -159,19 +183,15 @@ export function inlandDock(
         )
       )
         continue;
-      // Keep the old shore approach for road access. All working berths
-      // move inside the basin once the entrance has been excavated.
+      // The four corners around the inland face are potential junctions.
       const quays: Harbour[] = [];
-      const road = [
-        main.landing,
-        at(40, 32),
+      const corners = [
         at(40, back - 38),
         at(92, back + 11),
         at(width - 50, back + 11),
         at(width + 11, back - 51),
-        at(width + 11, front + 25),
-        at(width - 19, front - 14),
       ];
+      const road = [at(40, 32), ...corners, at(width + 11, front + 25), at(width - 19, front - 14)];
       const inland = v.scale(-1),
         along = inland.rotate90();
       for (let i = 0; i < count; i++) {
@@ -196,7 +216,14 @@ export function inlandDock(
       }
       road.push(at(128, front - 14));
       const access = road.slice(1).map((b, i) => ({ a: road[i], b }));
+      const approach = links.find(
+        (l) => l.a === core && l.b === main.landing && !l.bridge && l.bearingDeg == null,
+      );
+      const junction =
+        approach && dockJunction(core, corners, links.filter((l) => l !== approach).concat(access), index, yard);
+      if (!junction) access.unshift({ a: main.landing, b: road[0] });
       if (access.some(({ a, b }) => drySegments(a, b, effective)[0]?.[1] !== b)) continue;
+      if (approach && junction) approach.b = junction;
       const riverEdges = createWaterIndex(site.water.slice(body.coastRingCount));
       const face = fishingRows(site, effective, quays, [...links, ...access], [], fairway, riverEdges, true);
       for (let i = 2; i < 7; i++) {
@@ -207,7 +234,7 @@ export function inlandDock(
       const shelter: Shelter = {
         dock,
         yard,
-        approach: main.landing,
+        approach: junction ?? main.landing,
         entrance: [cut.near, cut.far],
         arms: [],
         fishing: face.rows,
