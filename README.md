@@ -106,6 +106,156 @@ input, seed, package version and any skin alongside output you want to reproduce
 [API and input reference](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/api.md)
 · [GeoJSON, scale and identity](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/geojson.md)
 
+## Cave maps
+
+`planCave` creates a single level with a western entrance. The same unsigned
+32-bit seed, geology and size give the same footprint at every water level.
+
+```js
+import { planCave, renderCave, populateCave } from 'settlemaker';
+
+const cave = planCave({ seed: 381, type: 'limestone', size: 'medium', water: 'pools' });
+const contents = populateCave(cave);
+contents.items[0] = 'chest';
+contents.creatures[0] = null;
+const svg = renderCave(cave, { grid: 1.5, numbers: true, ...contents });
+```
+
+Choose `limestone`, `volcanic` or `glacial` geology. Sizes `small`, `medium` and
+`large` place 5, 9 and 17 chambers joined by narrower passages.
+The `dry`, `pools` and `flooded` settings keep a dry route to every centre.
+The planning example shows the defaults for all options except the required seed.
+
+The plan uses metres, with the top left at the origin and y increasing downwards.
+`cells` is a row-major survey with `width * resolution` columns, where 0 is rock,
+1 is dry floor and 2 is water. The SVG smooths the survey outlines. The optional
+grid spacing is in metres and numbers follow the order of `chambers`, starting
+at 1. Both overlays default to off.
+
+The optional `items` and `creatures` arrays follow the same order. Each
+chamber reserves a dry `itemSite` and `creatureSite`. Use `populateCave` to
+generate both arrays or supply your own entries from `CAVE_ITEMS` and
+`CAVE_CREATURES`. A null entry leaves that position empty. Omit either
+array from `renderCave` to hide that entire layer.
+
+## Dungeons, mines and crypts
+
+Use `planUnderground` to choose a dungeon, mine, crypt or natural cave.
+The same seed and settings produce the same layout. Dungeons and mines
+default to three levels and accept one to five. Caves and crypts have one.
+Count levels downwards from 1 at the surface.
+
+```ts
+import { planUnderground, renderUnderground, populateCave } from 'settlemaker';
+
+const plan = planUnderground({ kind: 'mine', seed: 381, size: 'medium', loops: true, level: 2, levels: 3 });
+const svg = renderUnderground(plan, {
+  ...populateCave(plan),
+  numbers: true,
+  furnishings: true,
+});
+```
+
+Each call returns one floor. On built maps, `plan.links` contains the
+coordinates, type and destination (`to`) for each stair or hoist. Request the
+same options with `level` set to that destination for the matching landing.
+Only the top floor has an exterior entrance. Stairs and hoists stay visible
+when furnishings are hidden. Single-level maps have no vertical links.
+
+Dungeons join purpose-built rooms with corridors. Mines branch from a cart
+track into winding headings and crosscuts. Crypts have two burial galleries
+leading to the mausoleum and an optional central aisle. For these
+three dry layouts, set `loops: false` to omit extra passages or render with
+`furnishings: false` to hide room artwork. The item and creature catalogues
+are available in `UNDERGROUND_CONTENTS[plan.kind]`. Use `kind: 'cave'` for
+natural geology and water options.
+
+## Houses and castles
+
+The same API supports buildings. Level 1 is the ground floor and increasing
+numbers go upstairs. Castles default to three floors. For houses,
+`defaultLevels('house', preset, size)` gives the automatic count.
+
+| Floors | Buildings |
+| --- | --- |
+| 1 | Smithy, workshop, tavern, temple, small house and small church |
+| 2 | Watermill, warehouse, granary, shop, monastery, medium and large houses and churches, small and medium inns, manors and guildhalls |
+| 3 | Windmill, cathedral, large inn, large manor and large guildhall |
+
+Choose one to five with `levels` for any building. Each stair has a return
+link at the same coordinates on the adjoining floor.
+
+```ts
+import { planUnderground, renderUnderground, populateCave } from 'settlemaker';
+
+const house = planUnderground({ kind: 'house', seed: 381 });
+const keep = planUnderground({ kind: 'castle', seed: 381, level: 2 });
+const home = renderUnderground(house, populateCave(house));
+const upper = renderUnderground(keep, { numbers: true });
+const ruined = renderUnderground(keep, { condition: 'ruined' });
+```
+
+The ordinary house has a rectangular ground floor. Multi-storey houses have a staircase in the hall.
+Set `kind: 'house'` and choose a `preset` from `HOUSE_PRESETS`. The default
+`house` retains the original plan. Alternatives include `inn`, `tavern`,
+`guildhall` and `manor`. The `RELIGIOUS_PRESETS` group adds `temple`, `church`,
+`cathedral` and `monastery`. They use the same door, stair, furnishing and
+ruin options. On the second floor, `plan.openBelow` records the spaces
+visible beneath galleries. `plan.garden` describes the monastery garden.
+Neither is walkable on that floor. Cathedrals can have two stair flights to
+the same floor, distinguished by their coordinates.
+
+The `INDUSTRIAL_PRESETS` group includes `windmill`, `watermill`, `smithy`,
+`workshop`, `warehouse`, `granary` and `shop`. Both mills expose the shared
+drive position as `plan.mill.shaft`. The watermill adds `plan.mill.wheel`
+outside the building. A one-floor mill includes the stones on the ground
+floor. In taller mills they occupy the second floor. The drive and exterior
+machinery remain visible with `furnishings: false`. Warehouses and granaries
+provide both `stairs` and `hoist` links between adjacent floors.
+
+```ts
+const inn = { kind: 'house', preset: 'inn', seed: 381, levels: 2 } as const;
+const taproom = planUnderground(inn);
+const cellar = planUnderground({ ...inn, level: 0 });
+const guestRooms = planUnderground({ ...inn, level: 2 });
+```
+
+`levels` counts above-ground floors. An inn with two or more floors also
+has a cellar, numbered 0. `firstLevel(kind, levels, preset)` gives the lowest
+valid level. Follow `plan.links` for the destinations of each flight.
+
+The castle seed and size determine the approach to the great hall. A
+courtyard castle (medium, 381) has a flanked gatehouse, service and garrison
+wings and a rear gallery. Large versions add a cross wall and an inner gate.
+A crag castle (small, 42) has a side entrance into a compact angular court.
+A ridge castle (large, 64) divides a long site into three successive wards.
+A concentric castle (large, 17) surrounds an inner ward with an outer
+passage and turns the approach through a second gatehouse.
+
+Castle floor 2 connects the keep, gatehouse winch rooms and flanking towers
+by wall walks. Each spiral stair runs continuously to its own tower's top.
+Above the wall walk, separate towers can only be reached via lower floors.
+For pathfinding, follow `plan.links` at matching coordinates across floors.
+Use `loops: false` to omit extra doors.
+
+The optional render setting `condition: 'ruined'` adds damage to houses,
+castles, dungeons and crypts without changing the survey, level links or
+item positions. `supportsRuins(kind)` indicates availability. Structural
+damage remains visible when furnishings are hidden. Omit the condition or
+set `condition: 'intact'` to restore the original drawing.
+
+In castles the floor count sets the tallest tower. At four or five floors
+the highest landing overlooks the keep roof. Lower wings
+end independently. Their roofs and the courtyard below are visible on upper
+floors and excluded from the walkable survey. `plan.roofs` describes those
+roof sections. `plan.court?.outline` gives the first courtyard boundary.
+For crag, ridge and concentric plans, `plan.court?.yards` describes each
+ward's outline, holes and approach route. The concentric outer ward has a
+hole for the inner enclosure.
+
+`UNDERGROUND_CONTENTS.house` includes pets and household items, and
+`UNDERGROUND_CONTENTS.castle` includes guards and heraldic equipment.
+
 ## Biomes, roads and water
 
 The default artwork covers **temperate, desert, tundra, tropical and coastal**
