@@ -1,3 +1,4 @@
+import { withBuilderRiver } from './builder-river.js';
 import { seedFromString, type AzgaarBurgInput } from '../input/azgaar-input.js';
 import { VILLAGE_POP_CEILING } from '../input/settlement-engine.js';
 import type { DevelopmentOptions } from './development.js';
@@ -18,7 +19,7 @@ export interface StreetOptions {
 export function planStreetSettlement(input: AzgaarBurgInput, options: StreetOptions = {}) {
   const seed = options.seed ?? seedFromString(input.name);
   if (!Number.isSafeInteger(seed)) throw new RangeError('seed must be a safe integer');
-  const survey = options.bends === false ? input : illustrateRivers(input, seed);
+  const survey = withBuilderRiver(options.bends === false ? input : illustrateRivers(input, seed), seed);
   const site = templateSite(survey, seed);
   const farmland = options.farmland ?? site.population <= VILLAGE_POP_CEILING;
   const plan = planStreets(site, seed, survey, true, options.development, farmland);

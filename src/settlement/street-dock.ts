@@ -237,7 +237,7 @@ export function inlandDock(
       if (approach && junction) approach.b = junction;
       const riverEdges = createWaterIndex(site.water.slice(body.coastRingCount));
       const face = fishingRows(site, effective, quays, [...links, ...access], [], fairway, riverEdges, true);
-      for (let i = 2; i < 7; i++) {
+      for (let i = 2; input.fishing !== false && i < 7; i++) {
         const a = dock[i],
           b = dock[i + 1];
         face(a, b, b.subtract(a).rotate90().norm(side));

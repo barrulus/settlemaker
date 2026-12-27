@@ -93,7 +93,7 @@ export function harbourReach(site: Site, input?: AzgaarBurgInput) {
  * A nearby tributary or a survey end cap is not a river mouth. */
 export function distantPortJunction(site: Site, input: AzgaarBurgInput): Point | undefined {
   const id = input.waterfront?.riverId;
-  if (!input.port || !id || !site.shorelines) return;
+  if ((!input.port && !input.river) || !id || !site.shorelines) return;
   const shore = portBody(site, input);
   if (!shore || shore.kind === 'river') return;
   const river = portBody(site, { ...input, harbourWaterKind: 'river', harbourRiverId: id });
@@ -134,7 +134,8 @@ export function harbourCandidates(
   if (!body) return [];
   const { kind, owns } = body;
   const limit = site.surveyRadiusM ?? Infinity;
-  const hamlet = site.population < HAMLET_PORT_LIMIT;
+  const custom = site.syntheticCoast || input.river;
+  const hamlet = site.population < HAMLET_PORT_LIMIT && !(custom && input.harbourSize === 'large');
   const large = !hamlet && input.harbourSize === 'large';
   const edges = waterIndex(water) ?? createWaterIndex(water);
   const clear = (p: Point, r: number) =>
@@ -157,7 +158,7 @@ export function harbourCandidates(
   const sizes = hamlet
     ? [6, 3, skiffRadius]
     : kind === 'river'
-      ? [10, 6, 3, skiffRadius]
+      ? [...(large && input.river ? [14] : []), 10, 6, 3, skiffRadius]
       : large
         ? [28, 18, 10]
         : [12, 7, 4];

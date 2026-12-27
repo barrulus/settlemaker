@@ -279,6 +279,85 @@ function reserveEstates(parcels: Parcel[], core: Point, kinds: Estate[], size: n
   for (const p of parcels) if (!selected.has(p)) p.develop(p.piece, p.fortified);
 }
 
+// Keep the requested compass bearing on the outgoing road. The deck itself
+// should cross the local channel, even when the road runs almost along it.
+function turnAcrossRiver(network: ReturnType<typeof prepareApproaches>, road: Link) {
+  if (!road.bridge || road.bearingDeg == null) return;
+  const { edges, water, connect, harbour, limit, links } = network;
+  const [near, far] = road.bridge;
+  const direction = far.subtract(near).norm();
+  const span = dist(near, far);
+
+  function bankNormal(p: Point) {
+    const bank = edges.query(boundsOfPoints([p], 0.01))
+      .find(({ a, b }) => dist(p, nearestOnSegment(p, a, b)) < 0.01);
+    if (!bank) return;
+    const normal = bank.b.subtract(bank.a).rotate90().norm();
+    return normal.dot(direction) < 0 ? normal.scale(-1) : normal;
+  }
+  const left = bankNormal(near), right = bankNormal(far);
+  if (!left || !right) return;
+  // Leave an approach within about 14 degrees of both bank normals alone.
+  const originalAlignment = Math.min(left.dot(direction), right.dot(direction));
+  if (originalAlignment > 0.97) return;
+
+  // A road grazing a bend can enter and leave the same bank. Take it
+  // around the bend on dry land instead of spanning the river lengthwise.
+  if (left.dot(right) < 0) {
+    const middle = near.add(far).scale(0.5);
+    const inland = right.subtract(left).norm();
+    for (const offset of [12, 24, 48]) {
+      const bend = middle.add(inland.scale(offset));
+      const beyond = bend.add(direction.scale(span / 2 + 40));
+      if (bend.length >= limit || beyond.length >= limit) continue;
+      const approach = connect(road.a, bend, harbour, true);
+      const onward = connect(bend, beyond, harbour, true);
+      if (!approach || approach.bridge || !onward || onward.bridge) continue;
+      if (edges.query(boundsOfPoints([road.a, bend, beyond], 3)).some(({ a, b }) =>
+        nearSegment(road.a, bend, a, b, 3) || nearSegment(bend, beyond, a, b, 3))) continue;
+      return { approach, deck: undefined, onward };
+    }
+    return;
+  }
+
+  // Probe from inside the existing crossing. Recompute the normals at the
+  // new landings on a bend, and keep a dry straight run behind each end.
+  let best: { approach: Link; deck: Link; onward: Link; cost: number } | undefined;
+  for (const fraction of [0.05, 0.25, 0.5, 0.75]) {
+    const mid = near.add(far.subtract(near).scale(fraction));
+    let cross = left.add(right).norm();
+    for (let pass = 0; pass < 3; pass++) {
+      const probe = cross.scale(span + 12);
+      const start = drySegments(mid, mid.subtract(probe), water)[0]?.[0];
+      const end = drySegments(mid, mid.add(probe), water)[0]?.[0];
+      if (!start || !end) break;
+      const u = bankNormal(start), v = bankNormal(end);
+      if (!u || !v) break;
+      const deckAxis = cross;
+      cross = u.add(v).norm();
+      const alignment = Math.min(u.dot(deckAxis), v.dot(deckAxis));
+      const length = dist(start, end);
+      if (alignment < 0.94 || alignment <= originalAlignment || length >= span || deckAxis.dot(direction) < 0.1)
+        continue;
+      const setback = Math.min(9, start.subtract(road.a).dot(deckAxis) - 1);
+      if (setback < 4) continue;
+      const entry = start.subtract(deckAxis.scale(setback)), exit = end.add(deckAxis.scale(9));
+      const beyond = exit.add(direction.scale(40));
+      if (entry.length >= limit || exit.length >= limit || beyond.length >= limit) continue;
+      if (entry.subtract(road.a).dot(direction) < 3) continue;
+      const cost = length + (1 - alignment) * span + dist(near, start) * 0.08;
+      if (best && best.cost <= cost) continue;
+      const approach = connect(road.a, entry, harbour, true);
+      const deck = connect(entry, exit, harbour, true);
+      const onward = connect(exit, beyond, harbour, true);
+      if (!approach || approach.bridge || !deck?.bridge || !onward || onward.bridge) continue;
+      if (links.some((l) => l !== road && l.bridge && nearSegment(entry, exit, ...l.bridge, 8))) continue;
+      best = { approach, deck, onward, cost };
+    }
+  }
+  return best;
+}
+
 function streetNetwork(
   site: Site,
   seed: number,
@@ -368,43 +447,20 @@ function streetNetwork(
   }
   const blocked = site.routes.filter((r) => !route(r)).map((r) => r.bearingDeg);
   const gates = links.map((l) => ({ start: l.a, link: l }));
-  // At an oblique crossing turn the lane towards the bank normal before
-  // building the deck, then resume the original route beyond the bridge.
-  const turnThreshold = 0.77 * (1 - streetScale(site.population));
-  if (turnThreshold > 0)
-    for (const l of links.slice()) {
-      if (l.bearingDeg == null || !l.bridge) continue;
-      const [near, far] = l.bridge,
-        direction = l.b.subtract(l.a).norm();
-      const bank = network.edges
-        .query(boundsOfPoints([near], 0.01))
-        .find(({ a, b }) => dist(near, nearestOnSegment(near, a, b)) < 0.01);
-      if (!bank) continue;
-      const normal = bank.b.subtract(bank.a).rotate90().norm();
-      if (normal.dot(direction) < 0) normal.scaleEq(-1);
-      if (normal.dot(direction) > turnThreshold) continue;
-      const span = dist(near, far),
-        cross = normal.add(direction.scale(0.23)).norm();
-      const start = near.subtract(cross.scale(7));
-      const end = near.add(cross.scale(span + 8));
-      const approach = connect(l.a, start, network.harbour, true);
-      const deck = connect(start, end, network.harbour, true);
-      if (
-        !approach ||
-        approach.bridge ||
-        !deck?.bridge ||
-        dist(...deck.bridge) > span * 0.9 ||
-        end.length >= limit
-      )
-        continue;
-      const exit = deck.bridge[1].add(cross.scale(9));
-      const onward = connect(exit, exit.add(direction.scale(40)), network.harbour, true);
-      if (!onward || onward.bridge || onward.b.length >= limit || exit.length >= limit) continue;
-      deck.b = exit;
-      links.push(approach, deck);
-      delete l.bridge;
-      Object.assign(l, onward);
+  for (const { link } of gates) {
+    const turn = turnAcrossRiver(network, link);
+    if (!turn) continue;
+    const { approach, deck, onward } = turn;
+    const route = site.routes.find((r) => r.bearingDeg === link.bearingDeg);
+    if (route && !isRoadClass(route.type)) {
+      approach.pathWidth = laneWidth(route.type);
+      if (deck) deck.pathWidth = approach.pathWidth;
     }
+    links.push(approach);
+    if (deck) links.push(deck);
+    delete link.bridge;
+    Object.assign(link, onward);
+  }
   // Join each approach right through to the market. The connector lies
   // wholly inside the dry reservation.
   const radius = stamps[0]?.template.radius ?? 0;
@@ -414,6 +470,9 @@ function streetNetwork(
     else links.push({ a: core, b: start });
   }
   const bridges = links.filter((l) => l.bridge);
+  // Turned decks already have both approaches, even though the bearing
+  // now belongs to the road beyond them. Only new local spans need links.
+  const firstMunicipal = bridges.length;
   // Larger towns also need cross-river local streets, especially where
   // FMG only supplied the port. Sample real bank normals at intervals.
   if (site.freshwaterIrrigation && site.population >= 5000) {
@@ -450,8 +509,7 @@ function streetNetwork(
   // Connect the ends of successive municipal bridges with riverside
   // streets where both ends share a bank. No additional FMG approaches.
   const ends = [core];
-  for (const bridge of bridges) {
-    if (bridge.bearingDeg != null || bridge.b === network.harbour?.landing) continue;
+  for (const bridge of bridges.slice(firstMunicipal)) {
     for (const p of [bridge.a, bridge.b]) {
       let best: Link | undefined,
         distance = 490;
@@ -1280,7 +1338,8 @@ export function planStreets(
     capacity += (occupancies[i] * b.lots.length) / 8;
   }
   const joined = joinLanes(packedLanes, links, blocks, walls, edges);
-  const jetties = streetJetties(site, input, core, blocks, walls, links, joined);
+  const jetties = shelter?.fishing.length ? [] : streetJetties(site, input, core, blocks, walls, links, joined,
+    quays, shelter?.dock ? [shelter.dock] : shelter?.arms.map(arm => arm.polygon));
   return {
     landmarks,
     water,

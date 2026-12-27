@@ -80,7 +80,7 @@ export function sanitizeThemeOverrides(value: unknown): Partial<RenderTheme> {
 
 const FLAT_DATA_PARAMS = [
   'name', 'pop', 'seed', 'port', 'citadel', 'walls', 'plaza', 'temple',
-  'shanty', 'capital', 'trade', 'oceanBearing', 'harbourSize', 'biome', 'urbanDensity', 'coreCapacity',
+  'shanty', 'capital', 'trade', 'river', 'riverBearing', 'fishing', 'oceanBearing', 'harbourSize', 'biome', 'urbanDensity', 'coreCapacity',
   'roads', 'engine', 'group',
 ] as const;
 
@@ -218,12 +218,16 @@ export async function parseSettlementUrl(
     const urbanDensity = num(params, 'urbanDensity');
     const coreCapacity = num(params, 'coreCapacity');
     const oceanBearing = num(params, 'oceanBearing');
+    const riverBearing = num(params, 'riverBearing');
     burg = {
       name,
       population: num(params, 'pop') ?? 300,
       ...(params.has('group') ? { group: params.get('group')! } : {}),
       ...(params.has('engine') ? { engine: params.get('engine') as SettlementEngine } : {}),
       port: bool(params, 'port'),
+      ...(bool(params, 'river') ? { river: true } : {}),
+      ...(riverBearing !== undefined ? { riverBearing } : {}),
+      ...(params.has('fishing') ? { fishing: bool(params, 'fishing') } : {}),
       citadel: bool(params, 'citadel'),
       walls: bool(params, 'walls'),
       plaza: bool(params, 'plaza'),
