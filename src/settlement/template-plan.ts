@@ -261,7 +261,9 @@ export function prepareApproaches(
         const normal = Math.atan2(inland.y, inland.x);
         for (const offset of [null, 0, 0.4, -0.4, 0.8, -0.8]) {
           const centre = offset === null ? local : advance(landing, normal + offset, t.radius + 14);
-          if (!centre || centre.length > maxShift) continue;
+          // Only a dock-driven relocation needs a shift limit. A narrow island
+          // can put the nearest bank much closer than the first buildable centre.
+          if (!centre || (offset !== null && centre.length > maxShift)) continue;
           const distance = Point.distance(centre, landing);
           const cost = centre.length + distance * 0.3 - dock.basin.radius;
           if (

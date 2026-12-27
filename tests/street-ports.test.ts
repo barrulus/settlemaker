@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Point } from '../src/types/point.js';
 import type { AzgaarBurgInput } from '../src/input/azgaar-input.js';
 import { templateSite } from '../src/settlement/template-site.js';
+import { planStreetSettlement } from '../src/settlement/streets.js';
 import { planStreets } from '../src/settlement/street-plan.js';
 import { decodeBurgParam } from '../src/url/codec.js';
 import { nearestOnSegment } from '../src/generator/city-frontage.js';
@@ -49,6 +50,39 @@ describe('street port siting', () => {
     expect(plan.shelter?.fishing).toHaveLength(4);
     expect(plan.links.filter((l) => l.bearingDeg != null)).toHaveLength(2);
     expect(plan.blocked).toEqual([]);
+    expect(plan.unassigned).toBe(0);
+  });
+
+  it.each([
+    [-400, 1959090347],
+    [0, 39],
+  ])('keeps the port when the closest bank cannot fit the town (river x = %i)', (x, seed) => {
+    // Valkonotko reduced to a single wide FMG river with a submerged marker.
+    const input: AzgaarBurgInput = {
+      ...riverBurg(20984),
+      engine: 'auto',
+      walls: true,
+      shanty: true,
+      harbourSize: 'large',
+      waterfront: { riverId: 'main' },
+      waterContext: {
+        version: 1, status: 'measured', coordinateSpace: 'burg-local-metres',
+        surveyRadiusM: 12000, geometryErrorM: 0.5, bodies: [],
+      },
+      coastlineGeometry: [],
+      rivers: [
+        { id: 'main', centreline: [{ x, y: 2000 }, { x, y: -2000 }], widthM: 1380, meander: false },
+      ],
+    };
+    const plan = planStreetSettlement(input, { seed });
+    expect(plan.markerWet).toBe(true);
+    expect(plan.harbour?.kind).toBe('river');
+    const dock = plan.harbour!;
+    expect(inWater(plan.core, plan.water)).toBe(false);
+    expect(inWater(dock.landing, plan.water)).toBe(false);
+    expect(dock.piers.length).toBeGreaterThan(0);
+    expect(dock.piers.every(([, tip]) => inWater(tip, plan.water))).toBe(true);
+    expect(plan.links.some((l) => !l.bridge && l.b === dock.landing)).toBe(true);
     expect(plan.unassigned).toBe(0);
   });
 
