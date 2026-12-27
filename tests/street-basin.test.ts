@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { Point } from '../src/types/point.js';
+import { parseSettlementUrl } from '../src/url/params.js';
 import { decodeBurgParam } from '../src/url/codec.js';
 import { drySegments, nearestOnSegment } from '../src/generator/city-frontage.js';
 import { pointInPolygon } from '../src/geom/point-in-polygon.js';
@@ -163,6 +164,52 @@ describe('sheltered ports on an unexcavated bank', () => {
 });
 
 describe('inland docks', () => {
+  async function aldford(roads = '46:local,135:trail,219:local') {
+    const params = new URLSearchParams(
+      'name=Aldford&pop=10099&seed=336681&walls=1&plaza=1&port=1&oceanBearing=53&harbourSize=large',
+    );
+    params.set('roads', roads);
+    const { burg, seedOverride: seed } = await parseSettlementUrl(params);
+    return { burg, seed: seed!, site: templateSite(burg, seed!) };
+  }
+
+  it('excavates the generated Aldford coast and brings its four piers inside the basin', async () => {
+    const { burg, site, seed } = await aldford();
+    expect(site.syntheticCoast).toBeDefined();
+    const original = JSON.stringify(site.water);
+    const small = planStreets(site, seed, { ...burg, harbourSize: 'small' });
+    const plan = planStreets(site, seed, burg);
+    expect(small.shelter?.dock).toBeUndefined();
+    expect(small.harbour?.piers).toHaveLength(2);
+    expect(JSON.stringify(site.water)).toBe(original);
+    expect(plan.shelter?.dock).toBeDefined();
+    const dock = plan.shelter!.dock!;
+    expect(plan.harbour!.piers).toHaveLength(4);
+    for (const [root, tip] of plan.harbour!.piers) {
+      expect(pointInPolygon(tip, dock)).toBe(true);
+      expect(drySegments(root, tip, small.water)).toHaveLength(1);
+      expect(drySegments(root, tip, plan.water)).toHaveLength(0);
+    }
+    expect(plan.links.filter((l) => l.bearingDeg != null).map((l) => l.bearingDeg)).toEqual([46, 135, 219]);
+    expect(plan.links.every((l) => drySegments(l.a, l.b, plan.water)[0]?.[1] === l.b)).toBe(true);
+    expect(plan.blocked).toEqual([]);
+    expect(plan.unassigned).toBe(0);
+  });
+
+  it('releases the inland setback when approach roads block both sides of the harbour', async () => {
+    const { burg, site, seed } = await aldford('23:local,83:local');
+    const plan = planStreets(site, seed, burg);
+    const open = planStreets(site, seed, burg, false);
+    expect(plan.shelter?.dock).toBeUndefined();
+    expect(plan.harbour?.piers).toHaveLength(4);
+    expect(Point.distance(plan.core, plan.harbour!.landing)).toBeLessThan(200);
+    expect(plan.core).toEqual(open.core);
+    expect(plan.water).toEqual(open.water);
+    expect(plan.links).toEqual(open.links);
+    expect(plan.blocked).toEqual([]);
+    expect(plan.unassigned).toBe(0);
+  });
+
   it('fits a compact basin beside Five Fords without moving the market or either royal road', async () => {
     const { burg, seed } = await decodeBurgParam(
       readFileSync('tests/fixtures/five-fords.txt', 'utf8').trim(),

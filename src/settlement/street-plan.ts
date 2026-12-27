@@ -303,6 +303,7 @@ function streetNetwork(
     input,
     'market',
     targetQuays >= 2 ? reserveRadius : 0,
+    targetQuays > 0,
   );
   const { links, core, stamps, approach, divert, banks, connect, limit } = network;
   const reach = Math.sqrt(site.population) * 3.55;
@@ -835,7 +836,13 @@ export function planStreets(
   const targetQuays = excavate ? dockTarget(site, input) : 0;
   const reserveRadius = targetQuays && houses ? oldTownRadius(houses) : 0;
 
-  const network = streetNetwork(site, seed, input, targetQuays, reserveRadius);
+  let network = streetNetwork(site, seed, input, targetQuays, reserveRadius);
+  // Excavation is provisional until the quay, fairway and access roads fit.
+  // Replan the approaches with no setback if every candidate was rejected.
+  // Keep the large surface berths and the original shoreline in that case.
+  if (targetQuays && !network.shelter && network.docks.length && network.docks[0].kind !== 'river') {
+    network = streetNetwork(site, seed, input, 0, 0);
+  }
   const {
     links,
     blocked,

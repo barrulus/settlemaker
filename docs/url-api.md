@@ -200,7 +200,7 @@ https://settlemaker.com/fmg?name=Ashford&pop=300&seed=2&biome=temperate&plaza=1&
 | `biome` | Input biome name. |
 | `urbanDensity`, `coreCapacity` | Optional positive numbers. |
 | `oceanBearing` | Optional finite compass bearing. |
-| `harbourSize` | `large` or `small`. |
+| `harbourSize` | `large` or `small`. Large coastal ports with at least 10,000 residents can excavate an inland dock on a supplied coastline or one generated from `oceanBearing`. If there is no safe site, the port uses the original shore without reserving land for a dock. |
 | `roads` | Comma-separated `bearing[:class[:through]]` records. |
 
 `roads=36:main:through,209:main:through,117:town` supplies all three approaches.
