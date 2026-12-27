@@ -90,3 +90,24 @@ describe('gaps between local lanes', () => {
     expect(joinLanes(lanes, [], [], [], createWaterIndex([lot]))).toBe(lanes);
   });
 });
+
+describe('loose ends beside a through lane', () => {
+  const dry = createWaterIndex([]);
+  const cross = [2, -18, 0, 18, 0];
+  it('trims a short overshoot to the crossing without altering the source buffer', () => {
+    const input = Float32Array.of(...cross, 2, 0, -15, 0, 2);
+    const result = joinLanes(input, [], [], [], dry);
+    expect([...result]).toEqual([...cross, 2, 0, -15, 0, 0]);
+    expect(input.at(-1)).toBe(2);
+  });
+  it('joins a short gap to the middle of a through lane, but respects walls', () => {
+    const input = Float32Array.of(...cross, 2, 0, -20, 0, -4);
+    expect([...joinLanes(input, [], [], [], dry)]).toEqual([...input, 2, 0, -4, 0, 0]);
+    const wall = [{ a: new Point(-10, -2), b: new Point(10, -2) }];
+    expect(joinLanes(input, [], [], wall, dry)).toBe(input);
+  });
+  it('keeps the occupied stretch beyond a real crossroads', () => {
+    const input = Float32Array.of(...cross, 2, 0, -15, 0, 12);
+    expect(joinLanes(input, [], [], [], dry)).toBe(input);
+  });
+});

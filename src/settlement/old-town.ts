@@ -119,7 +119,14 @@ export function oldTown(
     }
     if (polygonArea(rest) > 100) emit(rest, true);
   }
-  return { walls, bounds, divide };
+  // The shared frontages end at this same inset. Run a patrol lane
+  // through their ends, keeping the strip between it and the towers free.
+  let patrol = ring;
+  for (const { n, d } of planes) {
+    if (!patrol.length) break;
+    patrol = clipHalfPlane(patrol, n.x, n.y, d - verge);
+  }
+  return { walls, bounds, divide, patrol };
 }
 
 // A settlement with no outbound road still needs a gate. Reserve a short

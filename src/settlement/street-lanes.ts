@@ -63,7 +63,7 @@ export function joinLanes(
 ) {
   if (!lanes.length) return lanes;
   const ends = new Map<number, { i: number; step: number; line: number } | null>();
-  const reach = 21;
+  const reach = 30;
   const extent = boundsOfPoints([]);
   function endpoint(i: number, step: number, line: number) {
     // Match shared junctions to a centimetre across the survey.
@@ -81,6 +81,22 @@ export function joinLanes(
     i += count * 2;
     endpoint(i - 2, -1, line);
   }
+  // Match a T to the actual side of a through lane, not just its end
+  // vertices. Only snap a loose tip, never move shared junctions.
+  const sidesOfLanes = [];
+  for (let i = 0; i < lanes.length;) {
+    const count = lanes[i++];
+    const line = i;
+    let a = new Point(lanes[i], lanes[i + 1]);
+    for (let k = 1; k < count; k++) {
+      i += 2;
+      const b = new Point(lanes[i], lanes[i + 1]);
+      sidesOfLanes.push({ bounds: boundsOfPoints([a, b]), value: { a, b, line } });
+      a = b;
+    }
+    i += 2;
+  }
+  const local = createBoundsIndex(sidesOfLanes);
   const roads = createBoundsIndex(
     links.flatMap(({ course, bridge, lane }) => {
       const parts = [];
@@ -110,12 +126,38 @@ export function joinLanes(
     if (walls.some(blocked) || edges.query(boundsOfPoints([a, b], 2.2)).some(blocked)) return;
     joins.push({ a, b, length, corridor });
   }
+  let trimmed = lanes;
   for (const end of ends.values()) {
     if (!end) continue;
     const { i, step, line } = end;
     const j = i + step * 2;
     const a = new Point(lanes[i], lanes[i + 1]);
     const forward = a.subtract(new Point(lanes[j], lanes[j + 1])).norm();
+    // Shorten a spur that runs past a crossing. A very short last
+    // segment must not be reversed, or extended through a garden.
+    let overrun = Math.min(3, Math.hypot(a.x - trimmed[j], a.y - trimmed[j + 1]) - 0.01);
+    let hit: Point | undefined;
+    const nearby = boundsOfPoints([a], 3);
+    for (const side of [...local.query(nearby), ...roads.query(nearby)]) {
+      if ('line' in side && side.line === line) continue;
+      const tangent = side.b.subtract(side.a);
+      const det = tangent.x * forward.y - tangent.y * forward.x;
+      if (Math.abs(det) < 0.25 * tangent.length || !det) continue;
+      const v = a.subtract(side.a);
+      const t = (v.x * forward.y - v.y * forward.x) / det;
+      const distance = (tangent.x * v.y - tangent.y * v.x) / det;
+      if (t < -1e-5 || t > 1.00001 || distance < -0.01 || distance > overrun) continue;
+      hit = side.a.add(tangent.scale(t));
+      overrun = distance;
+    }
+    if (hit) {
+      if (overrun > 0.01) {
+        if (trimmed === lanes) trimmed = lanes.slice();
+        trimmed[i] = hit.x;
+        trimmed[i + 1] = hit.y;
+      }
+      continue;
+    }
     let b: Point | undefined,
       gap = reach;
     const junctions = new Set<Point>();
@@ -129,9 +171,21 @@ export function joinLanes(
       if (road.start) junctions.add(road.a);
       if (road.last) junctions.add(road.b);
     }
+    // The main road covers the final metre. Never send a second
+    // connector back across the road when the lane already reaches it.
     if (gap < 2.2) continue;
+    for (const side of local.query(boundsOfPoints([a], 5))) {
+      if (side.line === line) continue;
+      const q = nearestOnSegment(a, side.a, side.b);
+      if (Point.distance(q, side.a) < 0.05 || Point.distance(q, side.b) < 0.05) continue;
+      const d = Point.distance(a, q);
+      if (d > 0.05 && d <= 5 && d < gap && forward.dot(q.subtract(a)) >= 0.75 * d) {
+        gap = d;
+        b = q;
+      }
+    }
     if (b && forward.dot(b.subtract(a)) >= gap * (gap > 14 ? 0.85 : gap > 6 ? 0.4 : -0.25))
-      propose(a, b, gap);
+      propose(a, b, gap, gap > 21);
     // At a fork the closest projection may be on the far side of a
     // block. The actual road junction can still be directly accessible.
     for (const q of junctions) {
@@ -154,7 +208,7 @@ export function joinLanes(
     if (!grid.has(cell)) grid.set(cell, []);
     grid.get(cell)!.push({ a, forward, line });
   }
-  if (!joins.length) return lanes;
+  if (!joins.length) return trimmed;
   // The innermost verge is 1.05 m before bending. Check the passage
   // against the final plot polygons. Their fills mask the stroke edges.
   const clearance = 0.8;
@@ -198,9 +252,9 @@ export function joinLanes(
     exits.get(b)!.push(dir.scale(-1));
     chosen.push(gap);
   }
-  if (!chosen.length) return lanes;
+  if (!chosen.length) return trimmed;
   const result = new Float32Array(lanes.length + chosen.length * 5);
-  result.set(lanes);
+  result.set(trimmed);
   let i = lanes.length;
   for (const { a, b } of chosen) {
     result.set([2, a.x, a.y, b.x, b.y], i);
