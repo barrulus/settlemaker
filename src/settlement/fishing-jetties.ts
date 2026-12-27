@@ -119,6 +119,9 @@ function landings(site: Site, banks: Point[][], centre: Point, L: Frontage, sill
   for (const candidate of landingCandidates(L, local, centre, radius, sillDepth, explicit ? 90 : 28)) {
     const { bank, root, street } = candidate;
     if (placed.some(p => Point.distance(p.bank, bank) < 21)) continue;
+    // A bridge can bring a street within reach on the opposite bank.
+    // Keep automatic FMG landings on the settlement's own side.
+    if (!explicit && drySegments(centre, root, water)[0]?.[1] !== root) continue;
     const path = roadCorridor(street, root, pathWidth);
     if (!path.length || blocked(path) || overlapsWater(path, water)) continue;
     const ring = deck(candidate, water, [6, 5, 7][placed.length % 3]);

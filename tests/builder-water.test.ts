@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { drySegments, nearestOnSegment } from '../src/generator/city-frontage.js';
+import { Point } from '../src/types/point.js';
+import { bearingVector } from '../src/village/geometry.js';
 import { inWater } from '../src/generator/water-index.js';
 import type { AzgaarBurgInput } from '../src/input/azgaar-input.js';
 import { withBuilderRiver } from '../src/settlement/builder-river.js';
@@ -44,6 +47,49 @@ describe('builder water', () => {
   it('directs coastal rivers out to sea even with a saved inland bearing', () => {
     const input = { ...town, river: true, oceanBearing: 0 };
     expect(withBuilderRiver({ ...input, riverBearing: 180 }, 7).rivers).toEqual(withBuilderRiver(input, 7).rivers);
+  });
+
+  it.each([
+    [4500, 27], // Aldford's footpath originally followed the channel for 114 m.
+    [1000, 0],  // A short approach leaves little room to turn at the near bank.
+    [8000, 105], // The royal road grazes a meander and can stay on dry land.
+  ])('fits bridges to both banks at population %i and bearing %i', async (population, bearing) => {
+    const params = new URLSearchParams({
+      name: 'Aldford', pop: String(population), seed: '910671', walls: '1', plaza: '1',
+      river: '1', riverBearing: String(bearing), fishing: '1', roads: '343:main,110:royal,252:footpath',
+    });
+    const { burg, seedOverride } = await parseSettlementUrl(params);
+    const plan = planStreetSettlement(burg, { seed: seedOverride, farmland: true });
+    const crossings = plan.links.filter(l => l.bridge);
+    expect(crossings.length).toBeGreaterThan(0);
+    expect(plan.blocked).toEqual([]);
+    expect(plan.unassigned).toBe(0);
+    expect(plan.exits).toHaveLength(3);
+    for (const degrees of [343, 110, 252]) {
+      const road = plan.links.find(l => l.bearingDeg === degrees)!;
+      expect(road.b.subtract(road.a).norm().dot(bearingVector(degrees))).toBeCloseTo(1);
+    }
+    if (bearing === 27) {
+      expect(crossings).toHaveLength(2);
+      const footbridge = crossings.find(l => l.pathWidth === 1.2)!;
+      expect(plan.links.filter(l => l.b === footbridge.a)).toHaveLength(1);
+      expect(plan.links.find(l => l.b === footbridge.a)?.pathWidth).toBe(1.2);
+      expect(plan.links.find(l => l.a === footbridge.b)?.bearingDeg).toBe(252);
+    }
+    for (const link of crossings) {
+      const [near, far] = link.bridge!;
+      const axis = far.subtract(near).norm();
+      const dry = drySegments(link.a, link.b, plan.water);
+      expect(dry).toHaveLength(2);
+      expect([dry[0][1], dry[1][0]]).toEqual(link.bridge);
+      expect(Point.distance(near, far)).toBeLessThan(1.15 * (25 + Math.sqrt(population) * .42));
+      for (const end of [near, far]) {
+        const banks = plan.water.flatMap(ring => ring.map((a, i) => [a, ring[(i + 1) % ring.length]]))
+          .filter(([a, b]) => Point.distance(end, nearestOnSegment(end, a, b)) < .001);
+        expect(banks.length).toBeGreaterThan(0);
+        for (const [a, b] of banks) expect(Math.abs(axis.dot(b.subtract(a).norm()))).toBeLessThan(.2);
+      }
+    }
   });
 
   for (const population of [40, 4200]) {
