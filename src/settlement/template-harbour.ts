@@ -82,10 +82,16 @@ export function portBody(site: Site, input: AzgaarBurgInput) {
   return { kind, owns, coastRingCount: coast };
 }
 
+export function harbourReach(site: Site, input?: AzgaarBurgInput) {
+  const marketWalk = 1.85 * Math.sqrt(site.population);
+  const shoreReach = input?.harbourSize === 'large' && site.population >= 10000 ? 380 : 0;
+  return { marketWalk, shoreReach };
+}
+
 /** A shore port can also belong to a river. Look for the nearest point
  * where its exposed bank meets the named shore, in either flow direction.
  * A nearby tributary or a survey end cap is not a river mouth. */
-export function portJunction(site: Site, input: AzgaarBurgInput): Point | undefined {
+export function distantPortJunction(site: Site, input: AzgaarBurgInput): Point | undefined {
   const id = input.waterfront?.riverId;
   if (!input.port || !id || !site.shorelines) return;
   const shore = portBody(site, input);
@@ -99,7 +105,12 @@ export function portJunction(site: Site, input: AzgaarBurgInput): Point | undefi
       if ((!nearest || p.length < nearest.length) && river.owns(p)) nearest = p;
     }
   }
-  return nearest;
+  // Keep the original marker if the junction is within a town's diameter
+  // or there is too little surveyed land beyond it for a new centre.
+  const { marketWalk, shoreReach } = harbourReach(site, input);
+  const reach = Math.max(marketWalk, shoreReach);
+  if (nearest && nearest.length > 2 * reach && nearest.length + reach < (site.surveyRadiusM ?? Infinity))
+    return nearest;
 }
 
 // A landing serving a hamlet needs room for one fishing skiff.

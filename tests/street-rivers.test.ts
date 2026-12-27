@@ -103,6 +103,19 @@ it('illustrates the landing on a distant port river and varies both banks', () =
   expect(bent.widthsM!.every((w) => w >= 22.75 && w <= 27.25)).toBe(true);
 });
 
+it('follows a distant non-port river even where it is too narrow for a berth', () => {
+  const river = {
+    ...input.rivers![0],
+    centreline: [-600, 600, 2400].map((x) => ({ x, y: 1400 })),
+    widthsM: [4, 4, 12],
+  };
+  const town = { ...input, waterfront: { riverId: 'main' }, rivers: [input.rivers![1], river] };
+  const [side, main] = illustrateRivers(town, 42).rivers!;
+  expect(side.centreline).toEqual(input.rivers![1].centreline);
+  expect(main.centreline.some((p) => Math.abs(p.x) < 150 && Math.abs(p.y - 1400) > 5)).toBe(true);
+  expect(main.centreline.at(-1)).toMatchObject(river.centreline.at(-1)!);
+});
+
 it('centres the bends at the first stretch wide enough for a skiff', () => {
   const river = {
     ...input.rivers![0],

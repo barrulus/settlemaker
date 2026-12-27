@@ -1,6 +1,7 @@
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
 import { validateWaterContext } from '../input/water-context.js';
-import { MIN_LANDING_WIDTH } from './template-harbour.js';
+import { templateSite } from './template-site.js';
+import { distantPortJunction, MIN_LANDING_WIDTH } from './template-harbour.js';
 import { streetScale } from './street-scale.js';
 import { riverNetwork } from '../input/river-junctions.js';
 import { Point } from '../types/point.js';
@@ -25,18 +26,24 @@ export function illustrateRivers(input: AzgaarBurgInput, seed: number): AzgaarBu
   const fixed = rivers
     .flatMap((r) => [r.centreline[0], r.centreline.at(-1)!])
     .map((p) => new Point(p.x, p.y));
-  // A port can be well outside the local bend radius of the FMG marker.
-  // Find the nearest reach of its designated river, including surveys
-  // with multiple clips of the same channel. Keep all other sites local.
+  // Find the same exposed junction as the harbour planner before shaping
+  // any banks. A lakeside town may be kilometres from the marker and from
+  // the nearest point on its river. Only river ports need a navigable width.
+  const riverId = input.waterfront?.riverId;
   const portRiver =
-    input.port &&
-    (input.harbourRiverId ?? (input.harbourWaterKind === 'river' ? input.waterfront?.riverId : undefined));
+    input.port && (input.harbourRiverId ?? (input.harbourWaterKind === 'river' ? riverId : undefined));
+  const junction =
+    input.port && riverId && !portRiver && input.coastlineGeometry?.length
+      ? distantPortJunction(templateSite(input, seed), input)
+      : undefined;
+  const reference = junction ?? origin;
+  const target = !input.port || junction ? riverId : portRiver;
   let nearest = Infinity;
   let axis: Point | undefined;
   let focus = origin;
   let priority = 0;
   for (const { id, centreline, widthsM, widthM } of rivers) {
-    const selected = !!portRiver && id === portRiver;
+    const selected = !!target && id === target;
     if (priority && !selected) continue;
     for (let i = 1; i < centreline.length; i++) {
       const a = new Point(centreline[i - 1].x, centreline[i - 1].y),
@@ -46,18 +53,20 @@ export function illustrateRivers(input: AzgaarBurgInput, seed: number): AzgaarBu
       // than a kilometre downstream. Project onto the berthable interval.
       const wa = widthsM?.[i - 1] ?? widthM,
         wb = widthsM?.[i] ?? widthM;
-      const rank = !selected ? 0 : Math.max(wa, wb) < MIN_LANDING_WIDTH ? 1 : 2;
+      const berthable = portRiver && Math.max(wa, wb) >= MIN_LANDING_WIDTH;
+      const rank = !selected ? 0 : berthable ? 2 : 1;
       if (rank < priority) continue;
       let q: Point;
       if (rank === 2 && Math.min(wa, wb) < MIN_LANDING_WIDTH) {
         const cut = a.add(b.subtract(a).scale((MIN_LANDING_WIDTH - wa) / (wb - wa)));
-        q = nearestOnSegment(origin, wa < wb ? cut : a, wa < wb ? b : cut);
-      } else q = nearestOnSegment(origin, a, b);
-      if (rank > priority || q.length < nearest) {
+        q = nearestOnSegment(reference, wa < wb ? cut : a, wa < wb ? b : cut);
+      } else q = nearestOnSegment(reference, a, b);
+      const distance = Point.distance(reference, q);
+      if (rank > priority || distance < nearest) {
         axis = b.subtract(a).norm();
-        nearest = q.length;
+        nearest = distance;
         priority = rank;
-        focus = selected && nearest > reach * 0.4 ? q : origin;
+        focus = selected && (junction || nearest > reach * 0.4) ? q : origin;
       }
     }
   }

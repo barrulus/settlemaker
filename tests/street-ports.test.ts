@@ -40,6 +40,16 @@ describe('street port siting', () => {
     const distance = (p: Point) =>
       Math.min(...river.slice(1).map((b, i) => Point.distance(p, nearestOnSegment(p, river[i], b))));
     const dock = plan.harbour!;
+    // The FMG marker is 3.7 km away. Check the banks through town, excluding
+    // the lake itself and the short taper where the channel meets the shore.
+    const surveyed = planStreetSettlement(burg, { seed, bends: false });
+    const bankOffset = (s: typeof plan) => {
+      const banks = s.water.flat().filter((p) => p.y < dock.shore.y - 60 && Point.distance(p, dock.shore) < 360);
+      return Math.max(...banks.map(distance));
+    };
+    expect(bankOffset(surveyed)).toBeLessThan(3);
+    expect(bankOffset(plan)).toBeGreaterThan(12);
+    expect(Point.distance(dock.shore, surveyed.harbour!.shore)).toBeLessThan(0.01);
     expect(dock.kind).toBe('lake');
     expect(distance(plan.core)).toBeLessThan(100);
     expect(distance(dock.shore)).toBeLessThan(50);
