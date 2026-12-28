@@ -150,6 +150,8 @@ export interface Scene {
   seed: number;
   population: number;
   biome?: string;
+  /** FMG climate retained alongside the regional drawing family. */
+  climate?: string;
   /** City scale estimate for glyph minimum sizes, not a surveyed measurement. */
   metersPerUnit?: number;
   bounds: LocalBounds;

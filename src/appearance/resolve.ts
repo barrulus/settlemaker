@@ -1,3 +1,4 @@
+import { climateProfile } from './climates.js';
 import { biomeThemeFor, BIOMES, type BiomeTheme } from './biomes.js';
 import { ART_TOKENS } from '../assets/artwork-data.js';
 import { SM_TOKENS } from '../assets/refined-style.js';
@@ -28,6 +29,7 @@ const SYMBOL_SLOTS = {
 export function resolveAppearance(
   biome?: string, palette?: Palette, style: Partial<RenderTheme> = {},
   skin?: ReturnType<typeof resolveSkin>,
+  terrain = skin ? skin.landscape.terrain : climateProfile(biome)?.terrain,
 ): { city: RenderTheme; village: BiomeTheme; tokens: Record<string, string | number> } {
   const regional = biomeThemeFor(biome);
   const overrides = Object.fromEntries(Object.entries(style).filter(([, value]) => value !== undefined));
@@ -35,7 +37,7 @@ export function resolveAppearance(
     ...themeFrom(palette ?? paletteForBiome(biome)),
     ...(!palette ? {
       waterEdge: regional.waterEdge, shadowColor: regional.shadowColor,
-      shadowOpacity: regional.shadowOpacity, roadCore: '#dfd3b3', ...skin?.city,
+      shadowOpacity: regional.shadowOpacity, roadCore: '#dfd3b3', ...terrain?.paints, ...skin?.city,
     } : {}),
     ...overrides,
   };
@@ -47,7 +49,7 @@ export function resolveAppearance(
       if (typeof value === 'string') tokens[key] = themedMaterial(value, palette);
     }
   }
-  const explicit = { ...(!palette ? skin?.city : {}), ...overrides };
+  const explicit = { ...(!palette ? terrain?.paints : {}), ...(!palette ? skin?.city : {}), ...overrides };
   for (const [key, token] of Object.entries(SYMBOL_SLOTS)) {
     if (palette || Object.hasOwn(explicit, key)) tokens[token] = city[key as keyof typeof SYMBOL_SLOTS];
   }
@@ -68,6 +70,18 @@ export function resolveAppearance(
       tokens[`--sm-infra-${b}-water`] = city.water ?? 'none';
     }
   }
+  // A pack may target just one regional material. Explicit user controls
+  // and named palettes still take priority over those author defaults.
+  if (terrain && !palette && skin) {
+    for (const [token, value] of Object.entries(skin.tokens)) {
+      const key = token.endsWith('-roof') ? 'buildingFill'
+        : token.endsWith('-leaf') ? 'treeFill'
+        : token.endsWith('-soil') ? 'fieldFill'
+        : token.endsWith('-turf') ? 'greenFill'
+        : token.endsWith('-water') ? 'water' : undefined;
+      if (key && !Object.hasOwn(overrides, key) && !Object.hasOwn(skin.city, key)) tokens[token] = value;
+    }
+  }
   if(palette || explicit.smInk!==undefined)tokens['--sm-city-roof-ink']=city.smInk;
   tokens['--sm-shadow-color'] = city.shadowColor;
   tokens['--sm-shadow-opacity'] = city.shadowOpacity;
@@ -76,7 +90,7 @@ export function resolveAppearance(
     paper: 'ground', water: 'water', waterEdge: 'waterEdge',
     shadowColor: 'shadowColor', shadowOpacity: 'shadowOpacity',
   } as const)) {
-    if (palette || Object.hasOwn(overrides, key)) {
+    if (palette || Object.hasOwn(overrides, key) || (terrain && !skin?.village && key in terrain.paints)) {
       Object.assign(village, { [target]: city[key as keyof RenderTheme] ?? 'none' });
     }
   }

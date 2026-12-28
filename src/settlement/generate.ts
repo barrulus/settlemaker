@@ -194,8 +194,9 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     timeGenerationStage('rural', observe, () => addRuralHousing(layout, development, seed));
     residents = timeGenerationStage('residents', observe, assign);
     addFishingJetties(layout, frontage.input);
-    timeGenerationStage('landscape', observe, () => dressSettlement(layout, seed, farmland,
-      options.skin ? biomeLandscape(options.skin, input.biome) : climateProfile(input.biome)));
+    const landscape = options.skin ? biomeLandscape(options.skin, input.biome) : climateProfile(input.biome);
+    if (landscape?.code) layout.scene.climate = landscape.code;
+    timeGenerationStage('landscape', observe, () => dressSettlement(layout, seed, farmland, landscape));
     const diagnostics = [...layout.diagnostics];
     if (frontage.adjustments.length) {
       const result = layout.site.waterContextResult ??= { version: 1, status: 'approximate', issues: [] };

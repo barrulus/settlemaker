@@ -2,6 +2,7 @@ import { HOUSING_VARIANTS } from '../assets/housing-data.js';
 import { roundedRingPath } from './rounded-ring.js';
 import { roadSurfaceRing } from '../village/road-surface.js';
 import { Point } from '../types/point.js';
+import { climateProfile } from '../appearance/climates.js';
 import { resolveAppearance, themedMaterial } from '../appearance/resolve.js';
 import { resolveSkin, type SettlementSkin } from '../assets/skins.js';
 import { landscapeHash } from '../assets/landscape-placement.js';
@@ -140,12 +141,14 @@ export function themeToCss(theme: RenderTheme, refined = false): string {
  * #fields #greens #water #roads #shadows #buildings #landmarks #walls.
  */
 export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string {
-  const skin = options.skin ? resolveSkin(options.skin, options.skinBiome ?? scene.biome) : undefined;
-  const { city: theme, tokens } = resolveAppearance(scene.biome, options.palette, options.theme, skin);
+  const profile = scene.climate ?? scene.biome;
+  const skin = options.skin ? resolveSkin(options.skin, options.skinBiome ?? profile) : undefined;
+  const terrain = skin ? skin.landscape.terrain : climateProfile(profile)?.terrain;
+  const { city: theme, tokens } = resolveAppearance(scene.biome, options.palette, options.theme, skin, terrain);
   const assets = options.assetSet ?? skin?.assets ?? assetSetFor(scene.biome);
   if(assets.name===SETTLEMENT_SET.name && !options.palette){
     const b=artworkBiome(scene.biome);
-    if(!options.theme?.buildingFill && !skin?.city.buildingFill)theme.buildingFill=String(ART_TOKENS[`--sm-city-${b}-roof`]);
+    if(!terrain && !options.theme?.buildingFill && !skin?.city.buildingFill)theme.buildingFill=String(ART_TOKENS[`--sm-city-${b}-roof`]);
     if(!options.theme?.landmarkFill && !skin?.city.landmarkFill)theme.landmarkFill=String(ART_TOKENS[`--sm-city-${b}-light`]);
     if(!options.theme?.buildingStroke && !skin?.city.buildingStroke)theme.buildingStroke=String(tokens['--sm-city-roof-ink']);
   }
@@ -216,7 +219,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     ? HOUSING_VARIANTS[s.id]?.[s.artworkVariant!] : undefined;
   const materialId = (s: SymbolInstance) => `glyph-${s.id}${housing(s) ? `-shape-${s.artworkVariant}` : ''}${defaultArt(s) && s.materialVariant ? `-tone-${s.materialVariant}` : ''}`;
   const shadowId = (s: SymbolInstance) => housing(s) ? `${materialId(s)}-sil` : `glyph-${s.id}-sil`;
-  const fixedRoof = options.theme?.buildingFill !== undefined
+  const fixedRoof = !!terrain || options.theme?.buildingFill !== undefined
     || (!options.palette && (skin?.city.buildingFill !== undefined
       || skin?.tokens[`--sm-city-${artworkBiome(scene.biome)}-roof`] !== undefined));
   const roofLighting = new Map<string, NonNullable<ReturnType<typeof prepareRoofLighting>>>();
@@ -421,7 +424,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   }
 
   const roofStyle = (bld: BuildingFeature): string => {
-    if(assets.name!==SETTLEMENT_SET.name||options.palette||options.theme?.buildingFill||skin?.city.buildingFill||!bld.ring.length)return '';
+    if(terrain||assets.name!==SETTLEMENT_SET.name||options.palette||options.theme?.buildingFill||skin?.city.buildingFill||!bld.ring.length)return '';
     const p=bld.ring[0],roll=landscapeHash(Math.round(p.x*10),Math.round(p.y*10),0x524f4f46);
     return roll<.45?'':` style="fill:${roofColour(scene.biome,1+Math.floor((roll-.45)/.55*4))}"`;
   };

@@ -63,8 +63,9 @@ be overridden. Unknown names retain the engine's temperate fallback.
 
 Use optional `flora`, `wetFlora` and `fields` lists to select plants, bank species
 and crops. Each list contains one or more matching slot IDs. Repetition adds weight.
-Use lowercase climate codes such as `cfb` for FMG-specific artwork. The base
-determines terrain, architecture and boundaries. Artwork replaces the resulting slots.
+Use lowercase climate codes such as `cfb` for FMG-specific artwork. A matching
+base retains climate-specific cover, farm density and material colours. The base
+determines the building family and boundaries. Artwork replaces the resulting slots.
 For example, a lunar biome based on tundra replaces `sm-house--tundra`, not
 `sm-house`. The returned model and GeoJSON retain the effective base biome and
 semantic IDs. Store the skin ID and requested custom biome alongside saved inputs.

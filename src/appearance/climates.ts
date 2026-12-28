@@ -1,14 +1,15 @@
+import { CLIMATE_TERRAIN } from './climate-terrain.js';
 import type { Biome } from './biomes.js';
 
 // Codes, labels and legend swatches follow FMG. Terrain, plants and crops
 // are artistic defaults using the available Natural regional drawings.
-function profile(code: string, name: string, color: string, base: Biome, plants: string[], crops: string[]) {
+function profile(code: keyof typeof CLIMATE_TERRAIN, name: string, color: string, base: Biome, plants: string[], crops: string[]) {
   const flora = plants.flatMap(kind => ['a', 'b', 'c'].map(v =>
     'sm-flora-' + kind + '-' + v + (base === 'tundra' && v === 'c' ? '-snow' : '') + '--' + base));
   const fields = crops.map(kind => 'sm-field-' + kind + '--' + base);
   Object.freeze(flora);
   Object.freeze(fields);
-  return Object.freeze({ code, name, color, base, flora, fields });
+  return Object.freeze({ code, name, color, base, flora, fields, terrain: CLIMATE_TERRAIN[code] });
 }
 
 export const KOPPEN_CLASSES = [
@@ -27,7 +28,7 @@ export const KOPPEN_CLASSES = [
   profile('Cwc', 'Cold subtropical highland', '#329632', 'temperate', ['spruce','hawthorn','wood-fern'], ['hay-meadow','ploughed-fallow']),
   profile('Cfa', 'Humid subtropical', '#c8ff50', 'temperate', ['oak','beech','wood-fern'], ['apple-orchard','grain-strips']),
   profile('Cfb', 'Temperate oceanic', '#64ff50', 'temperate', ['beech','oak','hawthorn'], ['hay-meadow','grain-strips','apple-orchard']),
-  profile('Cfc', 'Subpolar oceanic', '#32c800', 'coastal', ['windswept-pine','maritime-heath','marram-grass'], ['coastal-pasture','resting-field']),
+  profile('Cfc', 'Subpolar oceanic', '#32c800', 'coastal', ['maritime-heath','dune-sedge','windswept-pine','maritime-heath'], ['coastal-pasture','cut-meadow']),
   profile('Dsa', 'Hot dry-summer continental', '#ff00ff', 'temperate', ['oak','hawthorn','meadow-flowers'], ['grain-strips','harvested-stubble']),
   profile('Dsb', 'Warm dry-summer continental', '#c800c8', 'temperate', ['birch','oak','bramble'], ['grain-strips','ploughed-fallow']),
   profile('Dsc', 'Dry-summer subarctic', '#963296', 'tundra', ['dwarf-birch','heather','reindeer-lichen'], ['summer-grazing','rested-grazing']),

@@ -162,18 +162,18 @@ export function skinBiomeFor(skin: SettlementSkin, biome?: string): { name: stri
   return { name, base: preset?.base ?? normaliseVillageBiome(name) as SkinBaseBiome };
 }
 
-export function biomeLandscape(skin: SettlementSkin, biome?: string): BiomeLandscape {
+export function biomeLandscape(skin: SettlementSkin, biome?: string) {
   const { name } = skinBiomeFor(skin, biome);
   const preset = definition(skin).biomes?.[name];
   const climate = climateProfile(name);
   const profile = !preset || preset.base === climate?.base ? climate : undefined;
   const { flora = profile?.flora, wetFlora, fields = profile?.fields } = preset ?? {};
-  return { flora, wetFlora, fields };
+  return { flora, wetFlora, fields, terrain: profile?.terrain, code: profile?.code };
 }
 
 /** Internal render context, built without global registration or mutable defaults. */
 export function resolveSkin(skin: SettlementSkin, biome?: string): {
-  landscape: BiomeLandscape; assets: AssetSet; overrides: Set<string>; village: VillageTheme; city: Partial<RenderTheme>; tokens: Record<string, string | number>;
+  landscape: ReturnType<typeof biomeLandscape>; assets: AssetSet; overrides: Set<string>; village: VillageTheme; city: Partial<RenderTheme>; tokens: Record<string, string | number>;
 } {
   const def = definition(skin);
   const { name, base } = skinBiomeFor(skin, biome);
@@ -188,7 +188,7 @@ export function resolveSkin(skin: SettlementSkin, biome?: string): {
     landscape: biomeLandscape(skin, biome),
     assets: { ...SETTLEMENT_SET, glyphs },
     overrides: new Set(Object.keys(replacements)),
-    village: { ...villageThemeFor(base), ...def.village, ...preset?.village, tokens },
+    village: { ...villageThemeFor(preset ? base : name), ...def.village, ...preset?.village, tokens },
     city: { ...def.city, ...preset?.city }, tokens,
   };
 }

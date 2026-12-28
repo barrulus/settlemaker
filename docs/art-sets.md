@@ -70,6 +70,10 @@ Choose a terrain base from `temperate`, `desert`, `tundra`, `tropical`, `coastal
 
 `climates.json` lists all 30 FMG Köppen codes, names, legend colours and Natural profiles. Use `biome=Cwb` or `koppen=Cwb` on an FMG URL. Pass `biome: 'Cwb'` in the library. A burg can also supply `koppen` when `biome` is absent. To override that class, use a lowercase `cwb` biome key and its terrain base in your pack. FMG legend colours identify classes and do not recolour the ground.
 
+Each profile has a `terrain` record. Its `cover`, planting rate, cultivated fraction and Natural colours affect the settlement even at town scale. Cfc uses coastal building drawings with slate roofs and scattered pasture. The street renderer also draws heath, rock seams and peat pools. Cfb uses dense woodland and a mix of meadow, grain and orchard.
+
+For a custom Cfc pack, use `"cfc": { "base": "coastal" }` under `biomes` to inherit the climate. Replace regional icons or change the plant and field lists as needed. Choosing a different base drops that class's terrain defaults. Editing `climates.json` has no effect because it is a reference file.
+
 ## Use the physical engines
 
 From the engine checkout run `npm run art:pack -- path/to/folder my-set.skin.json`, or save the JSON in the builder. Run `npm run art:preview -- my-set.skin.json fenland` for fixed-seed comparisons. This Node example assumes a pack defining Fenland.

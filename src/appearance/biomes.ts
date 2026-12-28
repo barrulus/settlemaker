@@ -114,5 +114,9 @@ export function biomeThemeFor(biome?: string): BiomeTheme {
   // map gets the right ground rather than a silent temperate.
   const key = normaliseBiome(biome);
   const over = Object.hasOwn(BIOME_THEMES, key) ? BIOME_THEMES[key] : {};
-  return { ...TEMPERATE_THEME, ...over };
+  const paints = climateProfile(biome)?.terrain.paints;
+  return {
+    ...TEMPERATE_THEME, ...over,
+    ...(paints && { ground: paints.paper, water: paints.water }),
+  };
 }

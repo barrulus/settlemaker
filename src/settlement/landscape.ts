@@ -1,6 +1,7 @@
 import { buildingLots, countrysidePlan } from './countryside.js';
 import { Point } from '../types/point.js';
 import { SeededRandom } from '../utils/random.js';
+import type { ClimateTerrain } from '../appearance/climate-terrain.js';
 import type { BiomeLandscape } from '../assets/skins.js';
 import { ARTWORK_MANIFEST, floraKinds } from '../assets/artwork.js';
 import { buildFields } from '../village/dressing/fields.js';
@@ -21,7 +22,7 @@ import { coverageExceeded } from '../input/water-context.js';
 
 /** Both layout techniques hand their occupied ground to the same field and
  * woodland planner. No pixel scale or population-to-diameter conversion. */
-export function dressSettlement(layout: Layout, seed: number, farmland = true, mix?: BiomeLandscape): void {
+export function dressSettlement(layout: Layout, seed: number, farmland = true, mix?: BiomeLandscape & { terrain?: ClimateTerrain }): void {
   const { scene, site, green } = layout;
   const L = scene.layers;
   const harbourGround = harbourSolidRings(L.harbours);
@@ -113,13 +114,20 @@ export function dressSettlement(layout: Layout, seed: number, farmland = true, m
   // Keep the reserved ground and placement stream stable when artists change
   // the mix. A separate random stream makes repeated entries act as weights.
   if (mix) {
+    if (mix.terrain) {
+      const { cultivation, rate, plantScale } = mix.terrain;
+      const keep = new SeededRandom(seed ^ 0xb397);
+      L.fields = L.fields.filter(() => keep.float() < cultivation);
+      L.vegetation = L.vegetation.filter(() => keep.float() < Math.min(1, rate / 26));
+      for (const plant of L.vegetation) plant.scale *= plantScale;
+    }
     const draw = new SeededRandom(seed ^ 0x56ac);
     const pick = (pool: string[]) => pool[draw.int(0, pool.length)];
     const dry = new Set(floraKinds(site.biome));
     if (mix.flora?.length === 0) L.vegetation.length = 0;
     if (mix.fields?.length === 0) L.fields.length = 0;
     for (const plant of L.vegetation) {
-      const pool = dry.has(plant.kind) ? mix.flora : mix.wetFlora;
+      const pool = dry.has(plant.kind) ? mix.flora : mix.wetFlora ?? (mix.terrain ? mix.flora : undefined);
       if (pool) plant.kind = pick(pool);
     }
     if (mix.fields) for (const field of L.fields) field.glyph = pick(mix.fields);
