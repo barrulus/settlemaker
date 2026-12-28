@@ -5,7 +5,7 @@ import sharp from 'sharp';
 import {generateSettlement, createSkin} from '../src/index.js';
 import {HOUSING_VARIANTS} from '../src/assets/housing-data.js';
 import {SETTLEMENT_SET} from '../src/assets/asset-sets.js';
-import {ARTWORK_INK} from '../src/assets/artwork.js';
+import {ARTWORK_GLYPHS, ARTWORK_INK} from '../src/assets/artwork.js';
 import {assembleSvg} from '../src/output/assemble-svg.js';
 import {createSceneIndex} from '../src/scene/spatial-index.js';
 import {reviewSettlementGround} from '../src/settlement/quality.js';
@@ -14,6 +14,20 @@ const input={name:'Housing',population:2000,biome:'temperate',engine:'city' as c
   plaza:true,temple:false,port:false,citadel:false,capital:false,shanty:false,roadBearings:[20,145,270]};
 
 describe('medieval housing and urban ground',()=>{
+  it.each(['sm-city-market-hall--desert','sm-hut--desert','sm-hut-mud'])(
+    'retains fine plaster grain on %s at sprite resolution',async id=>{
+      const body=ARTWORK_GLYPHS[id].body.replace(/var\(--[^,]+,\s*([^)]+)\)/g,'$1');
+      const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">${body}</svg>`;
+      // Sample the open plaster above the awnings. Count local changes so
+      // a uniform tint or a few large wash polygons cannot pass as grit.
+      const patch=await sharp(Buffer.from(svg)).extract({left:84,top:90,width:40,height:26})
+        .extractChannel('red').raw().toBuffer();
+      let changes=0;
+      for(let i=40;i<patch.length;i++) if(Math.abs(patch[i]-patch[i-40])>3) changes++;
+      expect(changes).toBeGreaterThan(patch.length*.25);
+    },
+  );
+
   it('contains every roof and its shadow inside the shared measured fitting envelope',async()=>{
     expect(Object.keys(HOUSING_VARIANTS).filter(id=>id.startsWith('sm-city-'))).toHaveLength(20);
     expect(Object.keys(HOUSING_VARIANTS).filter(id=>!id.startsWith('sm-city-'))).toHaveLength(13);
