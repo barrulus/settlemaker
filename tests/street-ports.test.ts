@@ -36,11 +36,15 @@ describe('street port siting', () => {
     const { burg, seed } = await decodeBurgParam(readFileSync('tests/fixtures/asgeirhavn.txt', 'utf8').trim());
     const plan = planStreetSettlement(burg, { seed });
     const dock = plan.harbour!;
-    // The marker is almost 5 km away. Keep the original landing and
-    // leave the full 124 m old town plus a row of homes clear of water.
+    // The marker is almost 5 km away. Measure from the surveyed corner.
+    const corner = new Point(4890.719, -1267.930);
     expect(dock.kind).toBe('lake');
-    expect(dock.shore.x).toBeCloseTo(4834.51, 1);
-    expect(dock.shore.y).toBeCloseTo(-1257.98, 1);
+    expect(Point.distance(dock.shore, corner)).toBeGreaterThan(250);
+    expect(inWater(corner.add(new Point(-20, 25)), plan.water)).toBe(true);
+    expect(inWater(corner.add(new Point(-100, 100)), plan.water)).toBe(false);
+    const [arm] = plan.shelter!.arms;
+    expect(arm.axis[0].x).toBeGreaterThan(dock.shore.x);
+    expect(plan.shelter!.entrance.every(p => p.x < dock.shore.x)).toBe(true);
     expect(plan.bankDistanceM).toBeGreaterThan(150);
     expect(Point.distance(plan.core, dock.landing)).toBeLessThan(270);
     expect(plan.links.some(l => l.b === dock.landing)).toBe(true);
@@ -49,6 +53,44 @@ describe('street port siting', () => {
     expect(plan.blocks.some(b => b.fortified && b.lots.length)).toBe(true);
     expect(plan.exits).toHaveLength(2);
     expect(plan.blocked).toEqual([]);
+    expect(plan.unassigned).toBe(0);
+  });
+
+  it.each([-780, 780])('rounds both banks and shields the entrance from the river at x = %i', x => {
+    const centreline = [new Point(x, 2000), new Point(x, -200)];
+    if (x < 0) centreline.reverse();
+    const input: AzgaarBurgInput = {
+      ...riverBurg(5000), engine: 'auto', walls: true, plaza: true,
+      harbourSize: 'large', harbourWaterKind: 'ocean', harbourRiverId: undefined,
+      waterfront: { riverId: 'main', shoreKind: 'ocean' },
+      coastlineGeometry: [[
+        new Point(3000, 0), new Point(-3000, 0), new Point(-3000, -3000), new Point(3000, -3000),
+      ]],
+      rivers: [{ id: 'main', widthM: 180, meander: false, centreline }],
+    };
+    const saved = JSON.stringify(input);
+    const plan = planStreetSettlement(input, { seed: 123, bends: false });
+    expect(JSON.stringify(input)).toBe(saved);
+    const dock = plan.harbour!;
+    const side = Math.sign(x);
+    expect((x - dock.shore.x) * side).toBeGreaterThan(240);
+    expect((plan.shelter!.arms[0].axis[0].x - dock.shore.x) * side).toBeGreaterThan(0);
+    expect(plan.shelter!.entrance.every(p => (p.x - dock.shore.x) * side < 0)).toBe(true);
+    const unbuilt = planStreetSettlement({ ...input, port: false, waterfront: undefined }, { seed: 123, bends: false });
+    expect(unbuilt.water).toEqual(plan.water);
+    for (const sign of [-1, 1]) {
+      const at = (d: number) => new Point(x + sign * (90 + d), d);
+      expect(inWater(at(15), plan.water)).toBe(true);
+      expect(inWater(at(55), plan.water)).toBe(false);
+      const bank = plan.water.flat().filter(p => p.y >= 0 && p.y <= 110 && (p.x - x) * sign > 0 &&
+        Math.abs(p.x - x) <= 200);
+      expect(bank.length).toBeGreaterThan(8);
+      for (let i = 1; i + 1 < bank.length; i++) {
+        const incoming = bank[i].subtract(bank[i - 1]).norm();
+        const outgoing = bank[i + 1].subtract(bank[i]).norm();
+        expect(incoming.dot(outgoing)).toBeGreaterThan(0.97);
+      }
+    }
     expect(plan.unassigned).toBe(0);
   });
 

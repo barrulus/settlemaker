@@ -1,3 +1,4 @@
+import { inOutflow, riverSide } from './street-mouths.js';
 import { SeededRandom } from '../utils/random.js';
 import { Point } from '../types/point.js';
 import { boundsOfPoints } from '../geom/bounds.js';
@@ -164,6 +165,7 @@ export function streetBasin(
   function passage(arms: Arm[], { a, b, radius }: Clearance) {
     return (
       b.length + radius < limit &&
+      !inOutflow(site, b, radius) &&
       inWater(b, water) &&
       !edges.query(boundsOfPoints([a, b], radius)).some((e) => near(a, b, e.a, e.b, radius)) &&
       !arms.some((arm) => obstructs(arm.polygon, a, b, radius)) &&
@@ -197,6 +199,7 @@ export function streetBasin(
     return { arms, entrance, fishing: face.rows };
   }
 
+  const upstream = riverSide(site, main.shore, along);
   const ordered = [...quays].sort((a, b) => x(a.shore) - x(b.shore));
   for (let count = ordered.length; count > 1; count--)
     for (let start = 0; start + count <= ordered.length; start++) {
@@ -219,10 +222,10 @@ export function streetBasin(
       for (const extension of [Math.min(100, span * 0.24), 42]) {
         const inner = depth + extension,
           outer = inner + gap * 0.65;
-        const channel = left.u + span * 0.61;
+        const channel = left.u + span * (upstream > 0 ? 0.39 : 0.61);
         const arms = [
-          arm(left, 1, channel - gap / 2, outer, scale),
-          arm(right, -1, channel + gap / 2, inner, scale),
+          arm(left, 1, channel - gap / 2, upstream > 0 ? inner : outer, scale),
+          arm(right, -1, channel + gap / 2, upstream > 0 ? outer : inner, scale),
         ];
         if (!arms.every(({ polygon }) => clear(polygon))) continue;
         // Reserve a 24 m fairway from every turning circle, through the
@@ -242,7 +245,9 @@ export function streetBasin(
   // flank open and check the side approach around the end of the wall.
   const { centre, radius } = main.basin;
   const scale = input.harbourSize === 'large' ? 0.62 : 0.39;
-  for (const side of [1, -1]) {
+  // Root the arm on the river side, leaving the entrance downstream
+  // of its shelter. If it cannot fit, try another berth along the shore.
+  for (const side of upstream ? [-upstream] : [1, -1]) {
     const base = root(-side * (radius + 60 * scale), scale);
     if (!base || side * -base.u < radius + 20 * scale) continue;
     const head = side * (radius + 16 * scale);

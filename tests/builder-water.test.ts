@@ -84,16 +84,18 @@ describe('builder water', () => {
     expect(plan.unassigned).toBe(0);
   });
 
-  it('shares the north road at Aldford and ends the returning track at the pier', async () => {
-    const { burg, seedOverride: seed } = await parseSettlementUrl(new URLSearchParams({
-      name: 'Aldford', pop: '90', seed: '777353', walls: '1', plaza: '1', citadel: '1', port: '1',
+  it.each([25, 777353])('shares the north road at Aldford and keeps the relocated pier accessible (seed %i)', async seed => {
+    const { burg } = await parseSettlementUrl(new URLSearchParams({
+      name: 'Aldford', pop: '90', seed: String(seed), walls: '1', plaza: '1', citadel: '1', port: '1',
       oceanBearing: '167', river: '1', harbourSize: 'large', fishing: '0', biome: 'temperate',
       roads: '326:royal,109:royal,173:trail,289:town',
     }));
     const plan = planStreetSettlement(burg, { seed });
     expect(plan.unassigned).toBe(0);
     expect(plan.blocked).toEqual([]);
-    expect(plan.exits).toHaveLength(3);
+    // At 777353 the flare moves the pier east of the returning track.
+    // At 25 the track still lines up and can end at the landing.
+    expect(plan.exits).toHaveLength(seed === 25 ? 3 : 4);
     const approach = (deg: number) => plan.links.find(l => l.bearingDeg === deg)!;
     for (const deg of [326, 109, 173, 289]) {
       const { a, b } = approach(deg);
@@ -104,7 +106,8 @@ describe('builder water', () => {
     expect(plan.links.some(l => l.a === approach(326).b && l.b === fork)).toBe(true);
     const access = plan.links.filter(l => l.a === approach(173).b);
     expect(access).toHaveLength(1);
-    expect(access[0].b).toBe(plan.harbour!.landing);
+    if (seed === 25) expect(access[0].b).toBe(plan.harbour!.landing);
+    else expect(plan.links.some(l => l.a === plan.core && l.b === plan.harbour!.landing)).toBe(true);
     for (const { a, b } of plan.links) expect(drySegments(a, b, plan.water)[0]?.[1]).toBe(b);
 
     const through = planStreetSettlement({ ...burg, roadBearings: burg.roadBearings!.map(

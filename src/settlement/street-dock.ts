@@ -1,3 +1,4 @@
+import { inOutflow, riverSide } from './street-mouths.js';
 import { Point } from '../types/point.js';
 import type { Site } from '../village/types.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
@@ -105,7 +106,8 @@ export function inlandDock(
   if (!edge) return;
   const ring = water[edge.ring];
   const limit = site.surveyRadiusM ?? Infinity;
-  for (const side of [-1, 1]) {
+  const upstream = riverSide(site, main.shore, main.inland.rotate90());
+  for (const side of upstream ? [-upstream] : [-1, 1]) {
     const cut = mouth(ring, ring.indexOf(side === 1 ? edge.a : edge.b), side, main, scale, body.owns);
     if (!cut) continue;
     const u = main.inland.rotate90().scale(side),
@@ -178,7 +180,7 @@ export function inlandDock(
         { a: lane, b: at(width - 75, front + 92), radius: 12 * scale },
       ];
       if (
-        !inWater(offshore, water) ||
+        !inWater(offshore, water) || inOutflow(site, offshore, 12 * scale) ||
         fairway.some(
           ({ a, b, radius }) =>
             Math.max(a.length, b.length) + radius > limit ||
@@ -218,6 +220,9 @@ export function inlandDock(
         });
         road.push(landing);
       }
+      // Moving the cut away from the river must not strand the actual
+      // landing beyond the reach of the town's streets.
+      if (upstream && Point.distance(core, quays[0].landing) > Math.sqrt(site.population) * 3.55) continue;
       // Only a freight yard needs the service road past the final landing.
       if (yard) road.push(at(128, front - 14));
       const access = road.slice(1).map((b, i) => ({ a: road[i], b }));

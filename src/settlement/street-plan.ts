@@ -1,4 +1,5 @@
 import { resolveWallType } from '../input/wall-type.js';
+import { shapeMouths } from './street-mouths.js';
 import { streetHenge, wantsHenge } from './street-henge.js';
 import { streetJetties } from './fishing-jetties.js';
 import { Point } from '../types/point.js';
@@ -556,6 +557,7 @@ function streetNetwork(
         if (seekShelter && berth.piers.length < Math.max(2, main.piers.length)) continue;
         if (berth === main || dist(berth.shore, main.shore) > 150 || main.inland.dot(berth.inland) < 0.8)
           continue;
+        if (network.atMouth && dist(berth.landing, core) > reach) continue;
         const road = connect(core, berth.landing, berth, true);
         if (
           !road ||
@@ -600,6 +602,9 @@ function streetNetwork(
           const q = p.add(unit(angle).scale(reach * (0.09 + 0.06 * random.float())));
           if (dist(q, core) > reach * 0.72 || q.length >= limit) break;
           if ((basin && obstructs(basin, p, q, 5)) || (yard && nearSegment(...yard, p, q, 19))) break;
+          // Keep optional cross streets off the reserved freight frontage.
+          if (!dock && shoreQuays > 1 && network.atMouth &&
+              network.docks.some(d => dist(d.shore, nearestOnSegment(d.shore, p, q)) < 45)) break;
           const link = connect(p, q);
           if (!link || link.bridge) break;
           links.push(link);
@@ -947,6 +952,7 @@ export function planStreets(
   development?: DevelopmentOptions,
   farmland = false,
 ) {
+  site = shapeMouths(site, input);
   const { population } = site;
   const automatic = input?.engine === undefined || input.engine === 'auto';
   const profile = resolveDevelopment(population, site.flags.walls, {

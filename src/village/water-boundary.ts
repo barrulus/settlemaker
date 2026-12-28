@@ -196,6 +196,17 @@ export function prepareWaterBoundary(water: Point[][], radius: number, mode: 'su
   surveyKey?: SurveyKey): void {
   const union = surveyUnion(water, mode, surveyKey);
   const polygons = union.map(poly => poly.map(r => r.map(([x, y]) => new Point(x, y))));
+  storeBoundary(water, radius, polygons);
+}
+
+/** A local illustration may reshape exposed banks while retaining the
+ * original body indices and survey limits for ownership checks. */
+export function mapWaterBoundary(source: Point[][], water: Point[][], mapRing: (ring: Point[]) => Point[]) {
+  const { radius, polygons } = domains.get(source)!;
+  storeBoundary(water, radius, polygons.map(poly => poly.map(mapRing)));
+}
+
+function storeBoundary(water: Point[][], radius: number, polygons: Point[][][]) {
   const rings = polygons.flat();
   const paths: Point[][] = [];
   const crop = (a: Point, b: Point) => [a.x, a.y].some((v, axis) =>
