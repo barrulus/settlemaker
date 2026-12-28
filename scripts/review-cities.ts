@@ -7,8 +7,7 @@ import { execFileSync } from 'node:child_process';
 import sharp from 'sharp';
 import * as current from './internal-layout-review.js';
 import { buildingBudget } from '../src/generator/model.js';
-import { REFINED_GLYPHS } from '../src/assets/refined-glyphs.js';
-import { REFINED_INK } from '../src/assets/refined-ink.js';
+import { ARTWORK_GLYPHS, ARTWORK_INK } from '../src/assets/artwork.js';
 import type { AzgaarBurgInput } from '../src/input/azgaar-input.js';
 import { cropReviewSvg } from './city-review-crop.js';
 import type { Park } from '../src/wards/park.js';
@@ -77,7 +76,7 @@ function measure(result: current.GenerateSettlementResult) {
       const park = p.ward as Park;
       return { paths: park.paths?.length ?? 0, trees: park.trees?.length ?? 0 };
     }),
-    unavailablePhase1Symbols: [...new Set(m.symbols.filter(s => !REFINED_GLYPHS[s.id]).map(s => s.id))].sort(),
+    unavailablePhase1Symbols: [...new Set(m.symbols.filter(s => !ARTWORK_GLYPHS[s.id]).map(s => s.id))].sort(),
     degradedFlags: result.degradedFlags,
   };
 }
@@ -148,7 +147,7 @@ async function main() {
     dirty: execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).length > 0,
     baselineModule: baselinePath || null,
     notes: 'Synthetic inputs. Timings include generation + SVG + GeoJSON, exclude browser layout/paint. Heap deltas include GC noise. Painted areas are raster estimates. Building budgets are not housed population.',
-    measuredAssets: Object.keys(REFINED_INK).length, rows,
+    measuredAssets: Object.keys(ARTWORK_INK).length, rows,
   }, null, 2));
   writeFileSync(join(out, 'index.html'), `<!doctype html><meta charset="utf-8"><title>City neighbourhood review</title><style>body{font:16px system-ui;background:#eee;margin:24px}section{display:flex;gap:16px}section>div{flex:1;min-width:0}img{display:block;width:100%}article{background:white;padding:16px;margin:24px 0}p{font-size:14px}</style><h1>City neighbourhoods</h1><p>Whole map, matched core crops, and park details. Click images for SVG. One ordinary house style, one temple, and recorded street/alley frontage. Difficult lots retain polygon fallback. The existing housing budget shortfall remains. Access overlays show building-centre connections in pink and retained footprints in blue.</p><a href="metrics.json">Numerical report</a>${cards.join('')}`);
 }

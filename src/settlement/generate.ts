@@ -8,7 +8,8 @@ import { coverageExceeded, WaterContextError } from '../input/water-context.js';
 import { paletteForTheme, type ThemeName } from '../output/palette.js';
 import type { RenderTheme } from '../output/render-theme.js';
 import type { SettlementSkin } from '../assets/skins.js';
-import { skinBiomeFor } from '../assets/skins.js';
+import { climateProfile } from '../appearance/climates.js';
+import { biomeLandscape, skinBiomeFor } from '../assets/skins.js';
 import { resolveDevelopment, type DevelopmentOptions } from './development.js';
 import { allocateResidents, type SettlementModel } from './model.js';
 import { blockLayout, frontageLayout, LAND_GROWTH, nextSuburbSupply, surveyedTownSupply, type HousingSupply, type Layout } from './layouts.js';
@@ -62,6 +63,7 @@ export interface PlannedSettlement {
 /** One physical planning pipeline. The development preset selects a layout
  * technique, followed by common resident, landscape, rendering and export stages. */
 export function createSettlementModel(input: AzgaarBurgInput, options: SettlementOptions = {}): SettlementModel {
+  if (input.biome == null && input.koppen) input = { ...input, biome: input.koppen };
   for (const key of ['svg', 'geojson', 'village'] as const) {
     if ((options as Record<string, unknown>)[key] !== undefined) {
       throw new TypeError(`The ${key} generation option is retired. Use theme, style, skin and render for physical output; GeoJSON always uses settlemaker/physical-plan.`);
@@ -192,7 +194,8 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     timeGenerationStage('rural', observe, () => addRuralHousing(layout, development, seed));
     residents = timeGenerationStage('residents', observe, assign);
     addFishingJetties(layout, frontage.input);
-    timeGenerationStage('landscape', observe, () => dressSettlement(layout, seed, farmland));
+    timeGenerationStage('landscape', observe, () => dressSettlement(layout, seed, farmland,
+      options.skin ? biomeLandscape(options.skin, input.biome) : climateProfile(input.biome)));
     const diagnostics = [...layout.diagnostics];
     if (frontage.adjustments.length) {
       const result = layout.site.waterContextResult ??= { version: 1, status: 'approximate', issues: [] };
@@ -231,6 +234,6 @@ export function planSettlement(input: AzgaarBurgInput, options: SettlementOption
   const model = createSettlementModel(input, options);
   const palette = options.theme === undefined ? undefined : paletteForTheme(options.theme);
   return { kind: 'planned', model,
-    svg: timeGenerationStage('svg', options.onStageTiming, () => renderSettlement(model, { ...options.render, palette, theme: options.style, skin: options.skin, skinBiome: input.biome })),
+    svg: timeGenerationStage('svg', options.onStageTiming, () => renderSettlement(model, { ...options.render, palette, theme: options.style, skin: options.skin, skinBiome: input.biome ?? input.koppen })),
     geojson: timeGenerationStage('geojson', options.onStageTiming, () => exportSettlement(model)) };
 }

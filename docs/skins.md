@@ -19,12 +19,12 @@ const burg = {
 };
 
 // Browser example. Applications choose where to store/host their skin files.
-const response = await fetch('/skins/moon-glass.skin.json');
+const response = await fetch('/symbols/fenland.skin.json');
 if (!response.ok) throw new Error('Could not load skin');
 const skin = createSkin(await response.json());
 
 const result = generateSettlement(
-  { ...burg, biome: 'moon-wastes' },
+  { ...burg, biome: 'fenland' },
   { seed: 42, skin },
 );
 ```
@@ -37,23 +37,16 @@ Create the handle in the same module instance that generates or renders the map.
 For a worker, another independently loaded bundle, or saved data, transfer the
 definition JSON and call `createSkin` there. There is no runtime-handle wire format.
 
-Start with [Moon Glass](examples/moon-glass.skin.json), a small working example
-that replaces snowy dwellings with crystal homes and colours their surroundings.
-Everything it omits inherits the bundled artwork. Use the
-[JSON Schema](skins.schema.json) for editor assistance; `createSkin` additionally
-checks artwork slots, SVG fragments, aliases, and numeric values at runtime.
-
-For a complete technological set, use [Copperline](../symbols/copperline/README.md)
-([JSON](examples/copperline.skin.json), [SVG preview](../symbols/copperline/preview.svg)).
-It replaces all 713 runtime slots and includes `industrial`, `steampunk`, and `modern`
-biome presets, all using the existing temperate terrain behaviour.
+Start with [Fenland](../artwork/examples/fenland.skin.json) or the
+[editable Natural folder](art-sets.md). The [JSON schema](skins.schema.json)
+supports editor validation. The loader also checks slot IDs and SVG fragments.
 
 ## Version 1 format
 
 | Property | Meaning |
 | --- | --- |
 | `version` | Required integer `1`; unsupported versions are rejected. |
-| `id` | Required lowercase slug, e.g. `moon-glass`. |
+| `id` | Required lowercase slug, e.g. `fenland`. |
 | `name` | Required nonempty display name. |
 | `glyphs` | Optional map of exact engine artwork slot IDs to `{body, sil?}`. |
 | `tokens` | Optional material CSS properties such as `--sm-ink`. |
@@ -68,8 +61,10 @@ are trimmed and matched without case sensitivity. Custom names/aliases take
 precedence over the built-in FMG vocabulary. Existing biome names can themselves
 be overridden. Unknown names retain the engine's temperate fallback.
 
-The base chooses the existing terrain behaviour: dwelling selection, field and
-vegetation decks, and boundary choices. Artwork replaces the resulting slots.
+Use optional `flora`, `wetFlora` and `fields` lists to select plants, bank species
+and crops. Each list contains one or more matching slot IDs. Repetition adds weight.
+Use lowercase climate codes such as `cfb` for FMG-specific artwork. The base
+determines terrain, architecture and boundaries. Artwork replaces the resulting slots.
 For example, a lunar biome based on tundra replaces `sm-house--tundra`, not
 `sm-house`. The returned model and GeoJSON retain the effective base biome and
 semantic IDs. Store the skin ID and requested custom biome alongside saved inputs.
@@ -159,8 +154,8 @@ engine extensions beyond skin version 1.
 `generateSettlement(burg, {skin})` supports skins for both layouts. For existing models:
 
 ```ts
-renderSettlement(model, { skin, skinBiome: 'moon-wastes' });
-assembleSvg(scene, { skin, skinBiome: 'moon-wastes' });
+renderSettlement(model, { skin, skinBiome: 'fenland' });
+assembleSvg(scene, { skin, skinBiome: 'fenland' });
 ```
 
 These lower-level functions only render: generate the model with the desired base
@@ -196,9 +191,7 @@ artwork derived from the bundled symbols, consult [symbols/LICENSE](../symbols/L
 
 The [gallery](gallery.md) demonstrates real library output. Its
 [generator script](../scripts/generate-examples.mjs) shows complete inputs for both
-planners. For original alternative artwork and regeneration commands, inspect
-[Copperline](../symbols/copperline/README.md). Its GPL-3.0-only terms are separate
-from the default collections' rendered-output exception.
+planners.
 
 ## Common mistakes
 

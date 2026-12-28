@@ -4,32 +4,7 @@
   "symbolCredits": "symbols/CREDITS",
   "symbolLicence": "symbols/LICENSE",
   "notice": "NOTICE",
-  "sets": {
-    "moon-glass": {
-      "name": "Moon Glass",
-      "file": "docs/examples/moon-glass.skin.json",
-      "coverage": 2,
-      "biomes": [
-        "moon-wastes"
-      ]
-    },
-    "copperline": {
-      "name": "Copperline",
-      "file": "docs/examples/copperline.skin.json",
-      "coverage": 713,
-      "biomes": [
-        "industrial",
-        "steampunk",
-        "modern"
-      ]
-    },
-    "verdigris": {
-      "name": "Verdigris",
-      "file": "artwork/sets/verdigris.skin.json",
-      "coverage": 2,
-      "biomes": []
-    }
-  },
+  "defaultSet": "natural",
   "drawings": {
     "sm-house": {
       "collection": "village",
@@ -10080,6 +10055,212 @@
     }
   },
   "slots": {
+    "sm-stone-circle": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [30, 30],
+      "rotation": "invariant",
+      "zBand": "structure",
+      "minScale": 0.3,
+      "inkBounds": [8.875, 9.5, 54.625, 54.875]
+    },
+    "sm-well": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [3.6, 3.6],
+      "rotation": "invariant",
+      "zBand": "structure",
+      "minScale": 0.5,
+      "inkBounds": [11.75, 11.875, 52.375, 52.375]
+    },
+    "sm-well--desert": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [3.6, 3.6],
+      "rotation": "invariant",
+      "zBand": "structure",
+      "minScale": 0.5,
+      "inkBounds": [12.75, 13.625, 50.75, 50.75]
+    },
+    "sm-well--tundra": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [3.6, 3.6],
+      "rotation": "invariant",
+      "zBand": "structure",
+      "minScale": 0.5,
+      "inkBounds": [12.625, 12.75, 51, 51.5]
+    },
+    "sm-well--tropical": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [3.6, 3.6],
+      "rotation": "invariant",
+      "zBand": "structure",
+      "minScale": 0.5,
+      "inkBounds": [11.125, 11.875, 53.625, 53.125]
+    },
+    "sm-well--coastal": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [3.6, 3.6],
+      "rotation": "invariant",
+      "zBand": "structure",
+      "minScale": 0.5,
+      "inkBounds": [12.625, 12.875, 51.25, 50.625]
+    },
+    "sm-green-round-a": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [30, 30],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-green-round-b": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [30, 30],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-green-lens-a": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [40, 16],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-green-lens-b": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [40, 16],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-green-lens-long-a": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [56, 14],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-green-lens-long-b": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [56, 14],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-green-triangle-a": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [34, 30],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-green-triangle-b": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [34, 30],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-green-square-a": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [34, 26],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-green-square-b": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [34, 26],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-green-d-a": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [32, 24],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-green-d-b": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [32, 24],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.25,
+      "biome": "temperate",
+      "category": "green"
+    },
+    "sm-edge-hedge": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [8, 2],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.3
+    },
+    "sm-edge-wall": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [8, 1.4],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.3
+    },
+    "sm-edge-fence": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [6, 1.4],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.3
+    },
+    "sm-edge-ditch": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [10, 2.4],
+      "rotation": "free",
+      "zBand": "parcel",
+      "minScale": 0.3
+    },
     "sm-house": {
       "viewBox": [0, 0, 64, 64],
       "anchor": [32, 32],
@@ -10146,6 +10327,17 @@
       "biome": "temperate",
       "category": "dwelling"
     },
+    "sm-tent": {
+      "viewBox": [0, 0, 64, 64],
+      "anchor": [32, 32],
+      "footprint": [6.4, 6.4],
+      "rotation": "free",
+      "zBand": "structure",
+      "minScale": 0.4,
+      "inkBounds": [7.5, 8.5, 56.5, 53.5],
+      "biome": "temperate",
+      "category": "dwelling"
+    },
     "sm-inn": {
       "viewBox": [0, 0, 64, 64],
       "anchor": [32, 32],
@@ -10189,15 +10381,6 @@
       "inkBounds": [8, 11, 56, 54.75],
       "biome": "temperate",
       "category": "faith"
-    },
-    "sm-stone-circle": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [30, 30],
-      "rotation": "invariant",
-      "zBand": "structure",
-      "minScale": 0.3,
-      "inkBounds": [8.875, 9.5, 54.625, 54.875]
     },
     "sm-kit-wall": {
       "viewBox": [0, 0, 64, 64],
@@ -10265,39 +10448,6 @@
       "biome": "temperate",
       "category": "fortification"
     },
-    "sm-well": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [3.6, 3.6],
-      "rotation": "invariant",
-      "zBand": "structure",
-      "minScale": 0.5,
-      "inkBounds": [11.75, 11.875, 52.375, 52.375]
-    },
-    "sm-tree-deciduous": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [7, 7],
-      "rotation": "free",
-      "zBand": "canopy",
-      "minScale": 0.3
-    },
-    "sm-tree-deciduous-small": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [5.4, 5.4],
-      "rotation": "free",
-      "zBand": "canopy",
-      "minScale": 0.3
-    },
-    "sm-tree-conifer": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [6.2, 6.2],
-      "rotation": "free",
-      "zBand": "canopy",
-      "minScale": 0.3
-    },
     "sm-house--desert": {
       "viewBox": [0, 0, 64, 64],
       "anchor": [32, 32],
@@ -10330,15 +10480,6 @@
       "inkBounds": [5.875, 19.75, 58.125, 48.5],
       "biome": "desert",
       "category": "dwelling"
-    },
-    "sm-well--desert": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [3.6, 3.6],
-      "rotation": "invariant",
-      "zBand": "structure",
-      "minScale": 0.5,
-      "inkBounds": [12.75, 13.625, 50.75, 50.75]
     },
     "sm-house--tundra": {
       "viewBox": [0, 0, 64, 64],
@@ -10373,15 +10514,6 @@
       "biome": "tundra",
       "category": "dwelling"
     },
-    "sm-well--tundra": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [3.6, 3.6],
-      "rotation": "invariant",
-      "zBand": "structure",
-      "minScale": 0.5,
-      "inkBounds": [12.625, 12.75, 51, 51.5]
-    },
     "sm-house--tropical": {
       "viewBox": [0, 0, 64, 64],
       "anchor": [32, 32],
@@ -10415,15 +10547,6 @@
       "biome": "tropical",
       "category": "dwelling"
     },
-    "sm-well--tropical": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [3.6, 3.6],
-      "rotation": "invariant",
-      "zBand": "structure",
-      "minScale": 0.5,
-      "inkBounds": [11.125, 11.875, 53.625, 53.125]
-    },
     "sm-house--coastal": {
       "viewBox": [0, 0, 64, 64],
       "anchor": [32, 32],
@@ -10456,87 +10579,6 @@
       "inkBounds": [6.875, 19.875, 57.125, 47.625],
       "biome": "coastal",
       "category": "dwelling"
-    },
-    "sm-well--coastal": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [3.6, 3.6],
-      "rotation": "invariant",
-      "zBand": "structure",
-      "minScale": 0.5,
-      "inkBounds": [12.625, 12.875, 51.25, 50.625]
-    },
-    "sm-palm-date--desert": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [6.6, 6.6],
-      "rotation": "free",
-      "zBand": "canopy",
-      "minScale": 0.3
-    },
-    "sm-olive--desert": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [5.4, 5.4],
-      "rotation": "free",
-      "zBand": "canopy",
-      "minScale": 0.3
-    },
-    "sm-scrub--desert": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [4.4, 4.4],
-      "rotation": "invariant",
-      "zBand": "canopy",
-      "minScale": 0.3
-    },
-    "sm-conifer--tundra": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [6.2, 6.2],
-      "rotation": "free",
-      "zBand": "canopy",
-      "minScale": 0.4
-    },
-    "sm-snag--tundra": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [6.2, 6.2],
-      "rotation": "free",
-      "zBand": "canopy",
-      "minScale": 0.4
-    },
-    "sm-palm-fan--tropical": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [7.2, 7.2],
-      "rotation": "free",
-      "zBand": "canopy",
-      "minScale": 0.3
-    },
-    "sm-broadleaf--tropical": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [7, 7],
-      "rotation": "free",
-      "zBand": "canopy",
-      "minScale": 0.3
-    },
-    "sm-dune-grass--coastal": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [4, 4],
-      "rotation": "invariant",
-      "zBand": "canopy",
-      "minScale": 0.45
-    },
-    "sm-tamarisk--coastal": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [5.4, 5.4],
-      "rotation": "free",
-      "zBand": "canopy",
-      "minScale": 0.3
     },
     "sm-inn--desert": {
       "viewBox": [0, 0, 64, 64],
@@ -10757,225 +10799,6 @@
       "inkBounds": [14, 14, 50, 50],
       "biome": "coastal",
       "category": "fortification"
-    },
-    "sm-green-round-a": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [30, 30],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-green-round-b": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [30, 30],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-green-lens-a": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [40, 16],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-green-lens-b": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [40, 16],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-green-lens-long-a": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [56, 14],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-green-lens-long-b": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [56, 14],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-green-triangle-a": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [34, 30],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-green-triangle-b": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [34, 30],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-green-square-a": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [34, 26],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-green-square-b": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [34, 26],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-green-d-a": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [32, 24],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-green-d-b": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [32, 24],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.25,
-      "biome": "temperate",
-      "category": "green"
-    },
-    "sm-field-plough": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [16, 16],
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-field-stubble": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [16, 16],
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-field-fallow": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [16, 16],
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-field-pasture": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [12, 12],
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-field-orchard": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [24, 24],
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-field-vine": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [16, 16],
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-field-paddy--tropical": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [24, 24],
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-field-irrigated--desert": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [24, 24],
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-edge-hedge": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [8, 2],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-edge-wall": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [8, 1.4],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-edge-fence": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [6, 1.4],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-edge-ditch": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [10, 2.4],
-      "rotation": "free",
-      "zBand": "parcel",
-      "minScale": 0.3
-    },
-    "sm-tent": {
-      "viewBox": [0, 0, 64, 64],
-      "anchor": [32, 32],
-      "footprint": [6.4, 6.4],
-      "rotation": "free",
-      "zBand": "structure",
-      "minScale": 0.4,
-      "inkBounds": [7.5, 8.5, 56.5, 53.5],
-      "biome": "temperate",
-      "category": "dwelling"
     },
     "sm-fort": {
       "viewBox": [0, 0, 64, 64],

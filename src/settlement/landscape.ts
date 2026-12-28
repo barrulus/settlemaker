@@ -1,7 +1,8 @@
 import { buildingLots, countrysidePlan } from './countryside.js';
 import { Point } from '../types/point.js';
 import { SeededRandom } from '../utils/random.js';
-import { ARTWORK_MANIFEST } from '../assets/artwork.js';
+import type { BiomeLandscape } from '../assets/skins.js';
+import { ARTWORK_MANIFEST, floraKinds } from '../assets/artwork.js';
 import { buildFields } from '../village/dressing/fields.js';
 import { buildVegetation } from '../village/dressing/vegetation.js';
 import { radialExtent } from '../village/dressing/extent.js';
@@ -20,7 +21,7 @@ import { coverageExceeded } from '../input/water-context.js';
 
 /** Both layout techniques hand their occupied ground to the same field and
  * woodland planner. No pixel scale or population-to-diameter conversion. */
-export function dressSettlement(layout: Layout, seed: number, farmland = true): void {
+export function dressSettlement(layout: Layout, seed: number, farmland = true, mix?: BiomeLandscape): void {
   const { scene, site, green } = layout;
   const L = scene.layers;
   const harbourGround = harbourSolidRings(L.harbours);
@@ -109,6 +110,20 @@ export function dressSettlement(layout: Layout, seed: number, farmland = true): 
   const vegetation = buildVegetation(site, green, lanes, lots, [], fields.blocks, extent, farmland ? edge : null, extent.maxM, rng, reservations, samplingScale);
   if (samplingScale > 1) layout.diagnostics.push(`landscape vegetation sampled at ${samplingScale.toFixed(2)} times the base spacing`);
   L.vegetation.push(...vegetation.map(v => ({ at: v.position, kind: v.glyph, scale: (ARTWORK_MANIFEST[v.glyph]?.footprint?.[0] ?? 7) * (v.scale ?? 1), rotationDeg: 0 })));
+  // Keep the reserved ground and placement stream stable when artists change
+  // the mix. A separate random stream makes repeated entries act as weights.
+  if (mix) {
+    const draw = new SeededRandom(seed ^ 0x56ac);
+    const pick = (pool: string[]) => pool[draw.int(0, pool.length)];
+    const dry = new Set(floraKinds(site.biome));
+    if (mix.flora?.length === 0) L.vegetation.length = 0;
+    if (mix.fields?.length === 0) L.fields.length = 0;
+    for (const plant of L.vegetation) {
+      const pool = dry.has(plant.kind) ? mix.flora : mix.wetFlora;
+      if (pool) plant.kind = pick(pool);
+    }
+    if (mix.fields) for (const field of L.fields) field.glyph = pick(mix.fields);
+  }
   // Bounds include the full painted footprint of trees and symbols. Approach
   // lengths and off-map water polygons never decide the frame.
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;

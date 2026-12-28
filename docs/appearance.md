@@ -8,6 +8,18 @@ For the shared metre-based model, density profiles and explicit resident allocat
 see [shared settlement planning](settlement-planning.md). The `engine` controls
 below select physical development presets; both return the same model and units.
 
+## Natural and FMG climate
+
+Natural is the built-in artwork for both settlement planners. Colour presets
+operate on that artwork. Use a [local art pack](art-sets.md) to change drawings.
+
+`KOPPEN_CLASSES` records the 30 FMG class codes, names and legend colours.
+`koppenFor('Cwb')` returns the Subtropical highland profile. The profiles
+reuse Natural architecture and terrain with different flora and crop lists.
+The colour is a legend swatch. Ice cap (EF) omits planted vegetation and crops.
+Use `ET` to request the climate profile explicitly. The existing regional
+name `tundra` keeps its broader plant selection.
+
 ## Choose the planner independently
 
 The engine choice is generation data. Save it on the burg alongside population,

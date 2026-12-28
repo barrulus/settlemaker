@@ -114,9 +114,7 @@ code when creating a skin.
   variation, preserving the POI kind and its placement clearances.
 
 Older version-2 scenes remain readable: field `glyph`, wall `material` and
-`layers.bridges` and symbol `materialVariant` are additive optional properties. The original `REFINED_SET`
-and `SCHEMATIC_SET` remain explicit rendering alternatives. The default is
-`SETTLEMENT_SET`. `symbols: false` still exposes real city building polygons.
+`layers.bridges` and symbol `materialVariant` are additive optional properties. Natural is the only built-in set. Use a pack for custom drawings. `symbols: false` still exposes real city building polygons.
 
 ## Source and regeneration
 

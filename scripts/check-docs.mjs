@@ -16,7 +16,7 @@ const pages = ['artwork/README.md', 'scripts/art/README.md', 'src/assets/README.
   'docs/appearance.md', 'docs/settlement-planning.md', 'docs/geojson.md', 'docs/scene-schema.md', 'docs/url-api.md', 'docs/water-context-v1.md',
   'docs/skins.md', 'docs/current-symbol-library.md', 'docs/artwork-integration.md',
   'docs/fmg-embed-zoom.md', 'docs/development.md', 'docs/test-urls.md', 'docs/gallery.md',
-  'docs/schema-v3.md', 'symbols/copperline/README.md', `docs/releases/${pkg.version}.md`];
+  'docs/schema-v3.md', `docs/releases/${pkg.version}.md`];
 const withoutCode = text => text.replace(/```[^\n]*\n[\s\S]*?```/g, '');
 function anchors(path) {
   const counts = new Map();
@@ -52,14 +52,13 @@ for (const page of pages) {
   }
 }
 assert.equal(SETTLEMAKER_VERSION, pkg.version);
-assert.equal(Object.keys(SKIN_SLOTS).length, 713);
+assert.equal(Object.keys(SKIN_SLOTS).length, 693);
 const gallery = JSON.parse(read('docs/examples/gallery/fixtures.json'));
 assert.equal(gallery.generatorVersion, pkg.version, 'Regenerate the gallery for this release');
-const copperline = createSkin(JSON.parse(read('docs/examples/copperline.skin.json')));
 const night = { ...gallery.fixtures.find(f => f.id === 'temperate-city'), id: 'temperate-city-night', theme: 'night' };
 for (const fixture of [...gallery.fixtures, night]) {
   const { svg } = generateSettlement(fixture.burg, {
-    seed: fixture.seed, theme: fixture.theme, skin: fixture.skin ? copperline : undefined,
+    seed: fixture.seed, theme: fixture.theme,
   });
   assert.ok(read('docs/examples/gallery/' + fixture.id + '.svg') === svg,
     'Stale SVG for ' + fixture.id + '. Run npm run docs:images.');
@@ -75,19 +74,19 @@ const work = mkdtempSync(join(tmpdir(), 'settlemaker-docs-'));
 const entry = pathToFileURL(join(root, 'dist/index.js')).href;
 const blocks = (page, language) => [...read(page).matchAll(new RegExp('```' + language + '\\n([\\s\\S]*?)```', 'g'))].map(m => m[1]);
 const imports = code => code.replaceAll("from 'settlemaker'", `from '${entry}'`).replaceAll("import('settlemaker')", `import('${entry}')`)
-  .replaceAll("import.meta.resolve('settlemaker/docs/examples/copperline.skin.json')", JSON.stringify(pathToFileURL(join(root, 'docs/examples/copperline.skin.json')).href));
+  .replaceAll("import.meta.resolve('settlemaker/artwork/examples/fenland.skin.json')", JSON.stringify(pathToFileURL(join(root, 'artwork/examples/fenland.skin.json')).href));
 function run(name, code) {
   const path = join(work, name + '.mjs');
   writeFileSync(path, imports(code));
   try { execFileSync(process.execPath, [path], { cwd: work, stdio: ['ignore', 'ignore', 'inherit'] }); }
   catch (error) { throw new Error(`Example failed: ${name}`, { cause: error }); }
 }
-writeFileSync(join(work, 'my-set.skin.json'), read('artwork/sets/verdigris.skin.json'));
+writeFileSync(join(work, 'my-set.skin.json'), read('artwork/examples/fenland.skin.json'));
 run('art-sets', blocks('docs/art-sets.md', 'js')[0]);
-assert.ok(readFileSync(join(work, 'city.svg'), 'utf8').includes('verdigris-row'));
-assert.ok(readFileSync(join(work, 'village.svg'), 'utf8').includes('verdigris-cottage'));
+assert.ok(readFileSync(join(work, 'city.svg'), 'utf8').includes('pollard'));
+assert.ok(readFileSync(join(work, 'village.svg'), 'utf8').includes('pollard'));
 const quick = blocks('README.md', 'js');
-run('readme', quick.join('\n') + '\nif (!result.svg.includes("<svg") || !moonVillage.svg.includes("#68748c")) throw new Error("README output missing");');
+run('readme', quick.join('\n') + '\nif (!result.svg.includes("<svg") || !fenVillage.svg.includes("pollard")) throw new Error("README output missing");');
 for (const [i, code] of blocks('docs/getting-started.md', 'js').entries()) run(`getting-started-${i}`, code);
 for (const [i, code] of blocks('docs/appearance.md', 'js').entries()) run(`appearance-${i}`, code);
 run('physical-planning', blocks('docs/settlement-planning.md', 'js').join('\n'));

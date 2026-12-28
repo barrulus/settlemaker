@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "id": "fenland",
+  "name": "Fenland",
+  "biomes": {
+    "fenland": {
+      "base": "temperate",
+      "aliases": ["fens", "marshland"],
+      "flora": ["sm-flora-willow-a--temperate", "sm-flora-willow-a--temperate", "sm-flora-birch-b--temperate"],
+      "wetFlora": ["sm-flora-reedbed-a--temperate", "sm-flora-willow-a--temperate"],
+      "fields": ["sm-field-hay-meadow--temperate", "sm-field-wet-sedge-meadow--tundra"],
+      "city": { "paper": "#b6c49b", "water": "#7eb3ac" },
+      "village": { "ground": "#b6c49b", "water": "#7eb3ac" },
+      "glyphs": {
+        "sm-flora-willow-a--temperate": {
+          "body": "<g id=\"pollard\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M30 54L33 26M32 37L18 23M32 36L47 21\" stroke=\"#624332\" stroke-width=\"6\" fill=\"none\"/><path d=\"M7 44Q3 14 23 15Q32 1 44 14Q62 17 56 46L50 35L45 48L38 32L33 44L24 32L18 49L14 35Z\" fill=\"#527659\" stroke=\"#354f3d\" stroke-width=\"2\"/><path d=\"M10 35Q11 17 23 19M18 38Q18 21 26 18M26 28Q27 10 36 13M38 28Q38 14 44 19M47 35Q49 23 45 21\" stroke=\"#b1c877\" stroke-width=\"3\" fill=\"none\"/></g>",
+          "sil": "<ellipse cx=\"32\" cy=\"30\" rx=\"25\" ry=\"19\" fill=\"currentColor\"/>"
+        }
+      }
+    }
+  }
+}

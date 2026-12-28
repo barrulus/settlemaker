@@ -4,20 +4,20 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {greenGround,greenPalettes} from './art/greens.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
-const bundle=await build({entryPoints:[`${root}src/assets/refined-glyphs.ts`],bundle:true,write:false,format:'esm',platform:'node'});
-const {REFINED_GLYPHS}=await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
+const bundle=await build({entryPoints:[`${root}src/assets/natural-details.ts`],bundle:true,write:false,format:'esm',platform:'node'});
+const {GREEN_OUTLINES}=await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
 const out=`${root}symbols/greens`;
 mkdirSync(`${out}/individual`,{recursive:true});
 const svg=body=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${body}</svg>\n`;
-const greens=Object.entries(REFINED_GLYPHS).filter(([id])=>id.startsWith('sm-green-'));
+const greens=Object.entries(GREEN_OUTLINES).filter(([id])=>id.startsWith('sm-green-'));
 const manifest={};let sections='';
 let sheet='<rect width="1120" height="1320" fill="#f5f2ea"/><text x="32" y="44" font-family="Georgia,serif" font-size="28" fill="#33262e">Commons, lawns and village greens</text>';
 let row=0;
 for(const biome of Object.keys(greenPalettes)){
   let tiles='';let column=0;
   sheet+=`<text x="32" y="${86+row*244}" font-family="sans-serif" font-size="16" fill="#426677">${biome.toUpperCase()}</text>`;
-  for(const [base,g] of greens){
-    const id=`${base}--${biome}`,d=g.body.match(/<path[^>]* d="([^"]+)"/)[1];
+  for(const [base,d] of greens){
+    const id=`${base}--${biome}`;
     const body=greenGround(d,biome,{id,seed:base.endsWith('-b')?1:0});
     writeFileSync(`${out}/individual/${id}.svg`,svg(body));
     const x=38+(column%6)*180,y=100+row*244+Math.floor(column/6)*110;

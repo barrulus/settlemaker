@@ -81,7 +81,7 @@ export function sanitizeThemeOverrides(value: unknown): Partial<RenderTheme> {
 
 const FLAT_DATA_PARAMS = [
   'name', 'pop', 'seed', 'port', 'citadel', 'walls', 'wallType', 'plaza', 'temple',
-  'shanty', 'capital', 'trade', 'river', 'riverBearing', 'fishing', 'henge', 'oceanBearing', 'harbourSize', 'biome', 'urbanDensity', 'coreCapacity',
+  'shanty', 'capital', 'trade', 'river', 'riverBearing', 'fishing', 'henge', 'oceanBearing', 'harbourSize', 'biome', 'koppen', 'urbanDensity', 'coreCapacity',
   'roads', 'engine', 'group',
 ] as const;
 
@@ -241,7 +241,7 @@ export async function parseSettlementUrl(
       ...(bool(params, 'trade') ? { trade: true } : {}),
       ...(oceanBearing !== undefined ? { oceanBearing } : {}),
       ...(harbourSizeRaw === 'large' || harbourSizeRaw === 'small' ? { harbourSize: harbourSizeRaw } : {}),
-      ...(params.get('biome') !== null ? { biome: params.get('biome')! } : {}),
+      ...((params.has('biome') || params.has('koppen')) ? { biome: params.get('biome') ?? params.get('koppen')! } : {}),
       ...(roadsRaw !== null ? { roadBearings: parseRoads(roadsRaw) } : {}),
       ...(urbanDensity !== undefined && urbanDensity > 0 ? { urbanDensity } : {}),
       ...(coreCapacity !== undefined && coreCapacity > 0 ? { coreCapacity } : {}),
@@ -254,6 +254,10 @@ export async function parseSettlementUrl(
     random = true;
   }
 
+  if (burg.biome == null && typeof burg.koppen === 'string') {
+    const { koppen, ...rest } = burg;
+    burg = { ...rest, biome: koppen };
+  }
   try { resolveSettlementEngine(burg.population, burg.engine); }
   catch (error) { throw new UrlCodecError('engine', (error as Error).message); }
 

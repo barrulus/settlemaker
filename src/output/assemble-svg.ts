@@ -14,7 +14,6 @@ import type { BuildingFeature, Scene, ScenePoint, SymbolInstance } from '../scen
 import type { AssetSet } from '../assets/asset-sets.js';
 import { assetSetFor, SETTLEMENT_SET } from '../assets/asset-sets.js';
 import { blend, cssHex, type RenderTheme } from './render-theme.js';
-import { REFINED_MANIFEST } from '../assets/refined-manifest.js';
 import { refinedStyle, resolveVarFallbacks } from '../assets/refined-style.js';
 import { linkedBuildingIds } from '../scene/symbol-buildings.js';
 import { WALL_GATE_CLEARANCE, wallTowerCanvas } from '../assets/fortification-dimensions.js';
@@ -144,7 +143,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const skin = options.skin ? resolveSkin(options.skin, options.skinBiome ?? scene.biome) : undefined;
   const { city: theme, tokens } = resolveAppearance(scene.biome, options.palette, options.theme, skin);
   const assets = options.assetSet ?? skin?.assets ?? assetSetFor(scene.biome);
-  if(assets.name==='settlement' && !options.palette){
+  if(assets.name===SETTLEMENT_SET.name && !options.palette){
     const b=artworkBiome(scene.biome);
     if(!options.theme?.buildingFill && !skin?.city.buildingFill)theme.buildingFill=String(ART_TOKENS[`--sm-city-${b}-roof`]);
     if(!options.theme?.landmarkFill && !skin?.city.landmarkFill)theme.landmarkFill=String(ART_TOKENS[`--sm-city-${b}-light`]);
@@ -169,7 +168,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     !!options.palette || options.theme?.buildingFill !== undefined, ringPath) : undefined;
   const renderedBuildings = new Set<string>();
   const visibleSymbols = (showSymbols ? L.symbols : []).filter(s => {
-    const meta = (assets.manifest ?? REFINED_MANIFEST)[s.id];
+    const meta = (assets.manifest ?? ARTWORK_MANIFEST)[s.id];
     if (!meta) return false;
     if (!assets.glyphs?.[s.id]) return false;            // no glyph asset for this id
     if (meta.footprint !== null) {
@@ -211,8 +210,8 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     return t.x+radius>=b.min_x&&t.x-radius<=b.max_x&&t.y+radius>=b.min_y&&t.y-radius<=b.max_y;
   });
   if(L.walls.some(w=>!options.cullOffscreenArtwork||visibleTowers(w).length) && assets.glyphs?.[towerId]) glyphIds.add(towerId);
-  const defaultArt = (s: SymbolInstance) => assets.name === 'settlement' && !skin?.overrides.has(s.id);
-  const nativeArtwork = (s: { id: string }) => assets.name === 'settlement' && !skin?.overrides.has(s.id) && (!options.assetSet || options.assetSet===SETTLEMENT_SET);
+  const defaultArt = (s: SymbolInstance) => assets.name === SETTLEMENT_SET.name && !skin?.overrides.has(s.id);
+  const nativeArtwork = (s: { id: string }) => assets.name === SETTLEMENT_SET.name && !skin?.overrides.has(s.id) && (!options.assetSet || options.assetSet===SETTLEMENT_SET);
   const housing = (s: SymbolInstance) => nativeArtwork(s) && Number.isInteger(s.artworkVariant)
     ? HOUSING_VARIANTS[s.id]?.[s.artworkVariant!] : undefined;
   const materialId = (s: SymbolInstance) => `glyph-${s.id}${housing(s) ? `-shape-${s.artworkVariant}` : ''}${defaultArt(s) && s.materialVariant ? `-tone-${s.materialVariant}` : ''}`;
@@ -422,7 +421,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   }
 
   const roofStyle = (bld: BuildingFeature): string => {
-    if(assets.name!=='settlement'||options.palette||options.theme?.buildingFill||skin?.city.buildingFill||!bld.ring.length)return '';
+    if(assets.name!==SETTLEMENT_SET.name||options.palette||options.theme?.buildingFill||skin?.city.buildingFill||!bld.ring.length)return '';
     const p=bld.ring[0],roll=landscapeHash(Math.round(p.x*10),Math.round(p.y*10),0x524f4f46);
     return roll<.45?'':` style="fill:${roofColour(scene.biome,1+Math.floor((roll-.45)/.55*4))}"`;
   };
@@ -458,7 +457,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   if (L.walls.length > 0) {
     parts.push('<g id="walls">');
     for (const wallF of L.walls) {
-      if(assets.name==='settlement'){
+      if(assets.name===SETTLEMENT_SET.name){
         parts.push(wallArtwork(wallF,scene.biome,options.cullOffscreenArtwork?b:undefined,L.roads));
         const g=assets.glyphs?.[towerId];
         if(g && (!wallF.material || wallF.material === 'curtain'))for(const t of visibleTowers(wallF)){

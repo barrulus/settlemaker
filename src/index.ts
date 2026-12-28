@@ -13,6 +13,7 @@ export type { SettlementGeoJson, SettlementRenderOptions } from './settlement/ou
 export type { SettlementModel, SettlementBuilding, SettlementDistrict, SettlementPlacement, ResidentAccount } from './settlement/model.js';
 export type { DevelopmentOptions, DevelopmentProfile } from './settlement/development.js';
 
+export { KOPPEN_CLASSES, koppenFor, climateProfile } from './appearance/climates.js';
 export { BIOMES, normaliseBiome, biomeThemeFor } from './appearance/biomes.js';
 export type { Biome, BiomeTheme } from './appearance/biomes.js';
 export { paletteForTheme, PALETTES, PALETTE_DEFAULT, paletteForBiome } from './output/palette.js';
@@ -32,9 +33,10 @@ export type { WaterContextV1, WaterContextResult, WaterIssueCode } from './input
 export { ROUTE_CLASS_ORDER } from './village/route-class.js';
 export type { RouteType } from './village/route-class.js';
 
-export { createSkin, skinBiomeFor, SKIN_VERSION, SKIN_SLOTS, SKIN_TOKENS } from './assets/skins.js';
+export { readArtPack } from './assets/art-pack.js';
+export { createSkin, resolveSkin, skinBiomeFor, SKIN_VERSION, SKIN_SLOTS, SKIN_TOKENS } from './assets/skins.js';
 export type { SkinDefinition, SkinStyle, SkinBiome, SkinBaseBiome, SkinGlyph, SettlementSkin } from './assets/skins.js';
-export { SCHEMATIC_SET, REFINED_SET, SETTLEMENT_SET, assetSetFor } from './assets/asset-sets.js';
+export { NATURAL_SET, SETTLEMENT_SET, assetSetFor } from './assets/asset-sets.js';
 export type { AssetSet, GlyphAsset } from './assets/asset-sets.js';
 export { ARTWORK_GLYPHS, ARTWORK_MANIFEST, ARTWORK_INK } from './assets/artwork.js';
 

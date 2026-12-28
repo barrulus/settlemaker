@@ -19,8 +19,7 @@ See the [migration guide](docs/migration-physical.md) for the retired API.
 
 The bundled artwork depicts medieval settlements. Portable **skins** can replace
 buildings, vegetation, field textures and material colours for your own setting,
-without forking the engine. Copperline includes industrial, steampunk and modern
-examples. The city generator builds on
+without forking the engine. The city generator builds on
 [watabou's TownGeneratorOS](https://github.com/watabou/TownGeneratorOS).
 
 <p align="center">
@@ -316,46 +315,27 @@ Using `burg` from the first example:
 ```js
 import { createSkin } from 'settlemaker';
 
-const skin = createSkin({
-  version: 1,
-  id: 'moon-glass',
-  name: 'Moon Glass',
-  tokens: { '--sm-stone': '#badcea' },
-  biomes: {
-    lunar: {
-      base: 'tundra',
-      village: { ground: '#68748c' },
-      city: { paper: '#68748c' },
-    },
-  },
-});
-
-const moonVillage = generateSettlement(
-  { ...burg, biome: 'lunar' },
-  { seed: 2, skin },
-);
-await writeFile('moon-village.svg', moonVillage.svg);
+import { readFile } from 'node:fs/promises';
+const example = new URL(import.meta.resolve('settlemaker/artwork/examples/fenland.skin.json'));
+const skin = createSkin(JSON.parse(await readFile(example, 'utf8')));
+const fenVillage = generateSettlement({ ...burg, population: 300, biome: 'fenland' },
+  { seed: 42, farmland: true, skin });
+await writeFile('fenland.svg', fenVillage.svg);
 ```
 
 For artwork replacement, `SKIN_SLOTS` supplies the supported IDs, view boxes,
-anchors and placement constraints. Skin format 1 exposes **713 runtime slots**.
+anchors and placement constraints. Skin format 1 exposes **693 runtime slots**.
 The downloadable default artwork contains **1,277 drawings**; catalogue drawings
 and runtime slots serve different purposes.
 
-<p align="center">
-  <a href="https://raw.githubusercontent.com/barrulus/settlemaker/v5.0.0/docs/examples/gallery/copperline-village.svg"><img src="https://raw.githubusercontent.com/barrulus/settlemaker/v5.0.0/docs/examples/gallery/copperline-village.png" width="420" alt="Copperline industrial artwork applied to the village engine" /></a>
-  <a href="https://raw.githubusercontent.com/barrulus/settlemaker/v5.0.0/docs/examples/gallery/copperline-city.svg"><img src="https://raw.githubusercontent.com/barrulus/settlemaker/v5.0.0/docs/examples/gallery/copperline-city.png" width="420" alt="Copperline steampunk artwork applied to the city engine" /></a>
-</p>
-
-Copperline covers all runtime slots and supplies `industrial`, `steampunk` and
-`modern` presets. Skins change presentation and select an existing biome base;
-they do not add new planning algorithms, occupancy rules or GeoJSON categories.
+Natural is the only built-in set. The optional Fenland pack adds pollarded
+willows, wetland plants and meadow fields. All 30 FMG Köppen codes can select
+regional Natural profiles, for example `biome: 'Dfc'`.
 Some roads, walls and bridges are generated geometry rather than replaceable SVG
 slots. Read the authoring guide for the supported controls and limits.
 
 [Create a skin](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/skins.md)
 · [JSON schema](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/skins.schema.json)
-· [Copperline](https://github.com/barrulus/settlemaker/blob/v5.0.0/symbols/copperline/README.md)
 · [Artwork catalogue](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/current-symbol-library.md)
 
 ## Choose your integration
@@ -386,5 +366,4 @@ The seven default artwork collections are distributed under **CC BY 4.0 with a
 rendered-output exception**, described in
 [symbols/LICENSE](https://github.com/barrulus/settlemaker/blob/v5.0.0/symbols/LICENSE).
 Their [credits](https://github.com/barrulus/settlemaker/blob/v5.0.0/symbols/CREDITS)
-ship with the package. **Copperline is GPL-3.0-only** and is outside that artwork
-exception. Keep each collection's terms with redistributed artwork.
+ship with the package. Keep each collection's terms with redistributed artwork.

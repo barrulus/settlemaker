@@ -6,5 +6,6 @@ These reference files predate the current [fixture gallery](../../docs/gallery.m
 - `city/tundra-review.png` preserves the standalone review formerly in `symbols/city/`.
 
 Do not use these as generator inputs or add them to the public catalogue.
-For current map images, use `npm run docs:images`. Keep design inputs such as
-`wireframe.png` and frozen runtime compatibility modules in their original locations.
+For current map images, use `npm run docs:images`. The `editions/` snapshot preserves Schematic, Refined, Batch001, Copperline,
+Moon Glass and Verdigris with historical tools and examples. Paths in the
+archived tools describe the old checkout. They are no longer build inputs.

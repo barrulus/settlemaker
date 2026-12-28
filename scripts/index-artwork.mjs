@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import {
-  ARTWORK_GLYPHS, ARTWORK_INK, createSkin, SETTLEMAKER_VERSION, SKIN_SLOTS, SKIN_TOKENS, SKIN_VERSION,
+  ARTWORK_GLYPHS, ARTWORK_INK, SETTLEMAKER_VERSION, SKIN_SLOTS, SKIN_TOKENS, SKIN_VERSION,
 } from '../dist/index.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -55,22 +55,10 @@ for (const [id, slot] of Object.entries(SKIN_SLOTS)) {
   };
 }
 
-// Keep the established Moon Glass and Copperline download paths.
-const files = ['docs/examples/moon-glass.skin.json', 'docs/examples/copperline.skin.json',
-  ...readdirSync(join(root, 'artwork/sets')).filter(f => f.endsWith('.skin.json')).sort().map(f => 'artwork/sets/' + f)];
-const sets = {};
-for (const file of files) {
-  const definition = json(file);
-  const { id, name } = createSkin(definition);
-  if (Object.hasOwn(sets, id)) throw Error('Duplicate skin ID ' + id);
-  const layers = [definition, ...Object.values(definition.biomes ?? {})];
-  const coverage = new Set(layers.flatMap(layer => Object.keys(layer.glyphs ?? {}))).size;
-  sets[id] = { name, file, coverage, biomes: Object.keys(definition.biomes ?? {}) };
-}
 const index = {
   engineVersion: SETTLEMAKER_VERSION, skinVersion: SKIN_VERSION,
   symbolCredits: 'symbols/CREDITS', symbolLicence: 'symbols/LICENSE', notice: 'NOTICE',
-  sets, drawings, slots, tokens: SKIN_TOKENS,
+  defaultSet: 'natural', drawings, slots, tokens: SKIN_TOKENS,
 };
 // Keep coordinate arrays on one line for readable diffs.
 const content = JSON.stringify(index, null, 2).replace(/\[\s+(-?[\d.]+(?:,\s+-?[\d.]+)*)\s+\]/g,

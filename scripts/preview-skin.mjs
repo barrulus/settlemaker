@@ -4,7 +4,8 @@ import { resolve } from 'node:path';
 import { createSkin, generateSettlement, SETTLEMAKER_VERSION } from '../dist/index.js';
 
 const [, , source, biome = 'temperate'] = process.argv;
-const file = source ?? new URL('../artwork/sets/verdigris.skin.json', import.meta.url);
+if (!source) throw Error('Usage: npm run art:preview -- my-set.skin.json [biome]');
+const file = source;
 const skin = createSkin(JSON.parse(readFileSync(file, 'utf8')));
 const out = resolve('output', 'skin-preview', skin.id);
 mkdirSync(out, { recursive: true });

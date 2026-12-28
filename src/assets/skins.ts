@@ -4,6 +4,7 @@ import { SM_TOKENS } from './refined-style.js';
 import { skinSvg } from './skin-svg.js';
 import { normaliseVillageBiome, villageThemeFor, VILLAGE_BIOMES, TEMPERATE_THEME, type VillageTheme } from '../village/theme.js';
 import { themeFrom, type RenderTheme } from '../output/render-theme.js';
+import { climateProfile } from '../appearance/climates.js';
 import { PALETTES } from '../output/palette.js';
 
 export const SKIN_VERSION = 1 as const;
@@ -15,7 +16,13 @@ export interface SkinStyle {
   village?: Partial<Omit<VillageTheme, 'tokens'>>;
   city?: Partial<RenderTheme>;
 }
-export interface SkinBiome extends SkinStyle {
+export interface BiomeLandscape {
+  /** Weighted slot lists. Omitted lists inherit the terrain's native mix. */
+  flora?: string[];
+  wetFlora?: string[];
+  fields?: string[];
+}
+export interface SkinBiome extends SkinStyle, BiomeLandscape {
   /** Existing terrain behaviour used for generation, independently of the artwork. */
   base: SkinBaseBiome;
   aliases?: string[];
@@ -112,8 +119,17 @@ export function createSkin(input: unknown): SettlementSkin {
     for (const [key, raw] of Object.entries(biomes)) {
       if (!ID.test(key)) throw new Error(`skin.biomes.${key}: expected a lowercase slug`);
       const biome = record(raw, `skin.biomes.${key}`);
-      keys(biome, ['base', 'aliases', ...styleKeys], `skin.biomes.${key}`);
+      keys(biome, ['base', 'aliases', 'flora', 'wetFlora', 'fields', ...styleKeys], `skin.biomes.${key}`);
       if (![...VILLAGE_BIOMES, 'steppe'].includes(biome.base as SkinBaseBiome)) throw new Error(`skin.biomes.${key}.base: unknown terrain behaviour`);
+      for (const list of ['flora', 'wetFlora', 'fields']) {
+        const pool = biome[list];
+        if (pool === undefined) continue;
+        const category = list === 'fields' ? 'field' : 'flora';
+        if (!Array.isArray(pool) || !pool.length || pool.some(id =>
+          typeof id !== 'string' || SKIN_SLOTS[id]?.category !== category)) {
+          throw new Error(`skin.biomes.${key}.${list}: expected a nonempty list of ${category} slot IDs`);
+        }
+      }
       if (biome.aliases !== undefined) {
         if (!Array.isArray(biome.aliases)) throw new Error(`skin.biomes.${key}.aliases: expected an array`);
         for (const alias of biome.aliases) {
@@ -141,14 +157,23 @@ export function skinBiomeFor(skin: SettlementSkin, biome?: string): { name: stri
   const key = biome?.trim().toLowerCase() || 'temperate';
   const name = Object.hasOwn(def.biomes ?? {}, key) ? key
     : Object.entries(def.biomes ?? {}).find(([, b]) => b.aliases?.some(a => a.trim().toLowerCase() === key))?.[0]
-      ?? normaliseVillageBiome(key);
+      ?? climateProfile(key)?.code.toLowerCase() ?? normaliseVillageBiome(key);
   const preset = Object.hasOwn(def.biomes ?? {}, name) ? def.biomes![name] : undefined;
   return { name, base: preset?.base ?? normaliseVillageBiome(name) as SkinBaseBiome };
 }
 
+export function biomeLandscape(skin: SettlementSkin, biome?: string): BiomeLandscape {
+  const { name } = skinBiomeFor(skin, biome);
+  const preset = definition(skin).biomes?.[name];
+  const climate = climateProfile(name);
+  const profile = !preset || preset.base === climate?.base ? climate : undefined;
+  const { flora = profile?.flora, wetFlora, fields = profile?.fields } = preset ?? {};
+  return { flora, wetFlora, fields };
+}
+
 /** Internal render context, built without global registration or mutable defaults. */
 export function resolveSkin(skin: SettlementSkin, biome?: string): {
-  assets: AssetSet; overrides: Set<string>; village: VillageTheme; city: Partial<RenderTheme>; tokens: Record<string, string | number>;
+  landscape: BiomeLandscape; assets: AssetSet; overrides: Set<string>; village: VillageTheme; city: Partial<RenderTheme>; tokens: Record<string, string | number>;
 } {
   const def = definition(skin);
   const { name, base } = skinBiomeFor(skin, biome);
@@ -160,6 +185,7 @@ export function resolveSkin(skin: SettlementSkin, biome?: string): {
     glyphs[id] = { ...glyphs[id], body: art.body, sil: art.sil ?? '' };
   }
   return {
+    landscape: biomeLandscape(skin, biome),
     assets: { ...SETTLEMENT_SET, glyphs },
     overrides: new Set(Object.keys(replacements)),
     village: { ...villageThemeFor(base), ...def.village, ...preset?.village, tokens },
