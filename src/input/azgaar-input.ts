@@ -68,6 +68,8 @@ export interface AzgaarBurgInput {
   riverBearing?: number;
   /** Explicit fishing piers. Omit to retain automatic FMG landings. */
   fishing?: boolean;
+  /** Request or suppress a stone circle. Omit for occasional village henges. */
+  henge?: boolean;
   /** Requested harbour size when port is enabled. */
   harbourSize?: 'large' | 'small';
   /** Water used by this port; never inferred from the burg's "Naval" label. */

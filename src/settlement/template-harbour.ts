@@ -82,6 +82,34 @@ export function portBody(site: Site, input: AzgaarBurgInput) {
   return { kind, owns, coastRingCount: coast };
 }
 
+/** A wide river joining a lake can fill the whole preview. Trace a short
+ * cross-section from town, stopping only on the same surveyed river. */
+export function oppositeRiverBank(
+  site: Site,
+  input: AzgaarBurgInput | undefined,
+  core: Point,
+  water: Point[][],
+  harbour?: Harbour,
+) {
+  const id = input?.waterfront?.riverId;
+  if (!input || !id || !harbour || harbour.kind === 'river' || !input.coastlineGeometry?.length) return;
+  const river = portBody(site, { ...input, harbourWaterKind: 'river', harbourRiverId: id });
+  if (!river) return;
+  const reach = Math.max(80, Math.sqrt(site.population) * 3.55);
+  const banks = waterBoundarySegments(site.water)
+    .map(([a, b]) => ({ a, b, p: nearestOnSegment(core, a, b) }))
+    .filter(({ a, b, p }) => Point.distance(core, p) <= reach && river.owns(a.add(b).scale(0.5)))
+    .sort((a, b) => Point.distance(core, a.p) - Point.distance(core, b.p));
+  for (const { a, b, p } of banks) {
+    const inward = b.subtract(a).rotate90().norm();
+    if (core.subtract(p).dot(inward) >= 0) continue;
+    const start = p.add(inward.scale(0.5));
+    if (!inWater(start, water)) continue;
+    const far = drySegments(start, p.add(inward.scale(2 * reach)), water)[0]?.[0];
+    if (far && far.length < (site.surveyRadiusM ?? Infinity) && river.owns(far)) return far;
+  }
+}
+
 export function harbourReach(site: Site, input?: AzgaarBurgInput) {
   const marketWalk = 1.85 * Math.sqrt(site.population);
   const shoreReach = input?.harbourSize === 'large' && site.population >= 10000 ? 380 : 0;

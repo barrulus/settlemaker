@@ -1,3 +1,4 @@
+import { streetHenge, wantsHenge } from './street-henge.js';
 import { streetJetties } from './fishing-jetties.js';
 import { Point } from '../types/point.js';
 import { SeededRandom } from '../utils/random.js';
@@ -12,7 +13,7 @@ import { oldTown, oldTownRadius, gateApproach } from './old-town.js';
 import { sharedLanes, joinLanes } from './street-lanes.js';
 import { boundsOfPoints, overlapsBounds } from '../geom/bounds.js';
 import { MAX_BRIDGE_SPAN, prepareApproaches, type Link } from './template-plan.js';
-import { HAMLET_PORT_LIMIT, portBody } from './template-harbour.js';
+import { HAMLET_PORT_LIMIT, portBody, oppositeRiverBank } from './template-harbour.js';
 import { streetScale, urbanDensity } from './street-scale.js';
 import { streetLots } from './street-lots.js';
 import { assembleCore } from './street-core.js';
@@ -531,12 +532,23 @@ function streetNetwork(
   let dock = targetQuays
     ? inlandDock(site, input, main, network.water, links, core, reserveRadius, targetQuays)
     : undefined;
-  // On a curved coast the nearest landing may point the basin straight
-  // into the old town. Try nearby berths on this bank before giving up.
-  if (!dock && targetQuays && main && main.kind !== 'river') {
+  // A river mouth can leave room for piers but no safe breakwater.
+  // Keep the town fixed and try nearby sites along the same bank.
+  // Multiple quays share a basin and must be assessed together later.
+  const shoreQuays = Math.min(5, 1 + Math.floor(site.population / 55000));
+  const seekShelter =
+    !targetQuays &&
+    shoreQuays === 1 &&
+    input?.harbourSize === 'large' &&
+    input.waterfront?.riverId &&
+    main &&
+    main.kind !== 'river' &&
+    !streetBasin(site, input, network.water, [main], links);
+  if (!dock && (targetQuays || seekShelter) && main && main.kind !== 'river') {
     const access = links.findIndex((l) => l.b === main.landing && !l.bridge && l.a === core);
     if (access >= 0) {
       for (const berth of network.docks) {
+        if (seekShelter && berth.piers.length < Math.max(2, main.piers.length)) continue;
         if (berth === main || dist(berth.shore, main.shore) > 150 || main.inland.dot(berth.inland) < 0.8)
           continue;
         const road = connect(core, berth.landing, berth, true);
@@ -554,8 +566,12 @@ function streetNetwork(
           continue;
         const proposed = links.slice();
         proposed[access] = road;
-        dock = inlandDock(site, input, berth, network.water, proposed, core, reserveRadius, targetQuays);
-        if (!dock) continue;
+        if (seekShelter) {
+          if (!streetBasin(site, input, network.water, [berth], proposed)) continue;
+        } else {
+          dock = inlandDock(site, input, berth, network.water, proposed, core, reserveRadius, targetQuays);
+          if (!dock) continue;
+        }
         links[access] = road;
         network.harbour = berth;
         break;
@@ -605,9 +621,8 @@ function streetNetwork(
   // along this same measured bank, never cutting a new basin from the land.
   const quays = network.harbour ? [network.harbour] : [];
   if (network.harbour && network.harbour.kind !== 'river' && input?.harbourSize === 'large') {
-    const target = Math.min(5, 1 + Math.floor(site.population / 55000));
     for (const dock of network.docks) {
-      if (quays.length >= target) break;
+      if (quays.length >= shoreQuays) break;
       if (dock.inland.dot(network.harbour.inland) < 0.76 || dock.piers.length < 2) continue;
       if (
         quays.some(
@@ -1340,15 +1355,20 @@ export function planStreets(
   const joined = joinLanes(packedLanes, links, blocks, walls, edges);
   const jetties = shelter?.fishing.length ? [] : streetJetties(site, input, core, blocks, walls, links, joined,
     quays, shelter?.dock ? [shelter.dock] : shelter?.arms.map(arm => arm.polygon));
+  const waterfront = quays.concat(jetties);
+  const henge = wantsHenge(seed, resolveSettlementEngine(population, input?.engine) === 'village', input?.henge)
+    ? streetHenge(seed, network, blocks, walls, joined, crops, waterfront, shelter) : undefined;
   return {
+    henge,
     landmarks,
     water,
     port: site.flags.port,
     harbour: quays[0],
-    quays: quays.concat(jetties),
+    quays: waterfront,
     shelter,
     markerWet,
     core,
+    oppositeBank: oppositeRiverBank(site, input, core, water, harbour),
     bankDistanceM: Number.isFinite(bankDistanceM) ? bankDistanceM : undefined,
     coreOffsetM: core.length,
     blocks,
