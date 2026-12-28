@@ -1,35 +1,22 @@
 # SettleMaker
 
-**Generate settlement maps. Bring your own world.**
+Generate villages, walled cities, harbours and floor plans from a seed in Node.js or the browser.
 
-Version 5 introduces a street block planner for villages and cities. It fits
-homes, civic buildings, roads, walls and working harbours around the supplied
-water geometry. The physical model API remains available for existing
-SVG and GeoJSON integrations. See the
-[5.0.0 release notes](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/releases/5.0.0.md)
-and [migration guide](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/migration-physical.md).
+![Aldford’s walled centre, bridge and harbour at the mouth of a river](https://raw.githubusercontent.com/barrulus/settlemaker/v5.1.0/docs/examples/gallery/aldford-harbour.jpg)
 
-SettleMaker is a procedural map engine for Node.js and browsers. Give it a
-settlement's population, roads, terrain and seed; get an SVG map, local GeoJSON
-and a model you can inspect. The physical planner combines dispersed village
-plots and dense city blocks with shared landscape, rendering, resident accounting
-and GeoJSON in metres. Use the default export `planStreetSettlement` for the web viewer’s street geometry.
-The named `generateSettlement` examples below use the physical model API.
-See the [migration guide](docs/migration-physical.md) for the retired API.
+[Open Aldford in the web viewer](https://settlemaker.com/fmg?name=Aldford&seed=1479&pop=4700&river=1&roads=18:main,142:town,267:local&port=1&oceanBearing=68&harbourSize=large&walls=1&citadel=1&plaza=1&temple=1&koppen=Cfb&biome=Temperate%20deciduous%20forest) · 4,700 residents · seed 1479
 
-The bundled artwork depicts medieval settlements. Portable **skins** can replace
-buildings, vegetation, field textures and material colours for your own setting,
-without forking the engine. The city generator builds on
-[watabou's TownGeneratorOS](https://github.com/watabou/TownGeneratorOS).
+**New in 5.1** — Combine any of the 30 FMG Köppen climates with local
+vegetation, replace Natural artwork with an art pack, or explore a building
+one floor at a time. [Release notes](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/releases/5.1.0.md)
 
-<p align="center">
-  <a href="https://raw.githubusercontent.com/barrulus/settlemaker/v5.0.0/docs/examples/gallery/temperate-village.svg"><img src="https://raw.githubusercontent.com/barrulus/settlemaker/v5.0.0/docs/examples/gallery/temperate-village.png" width="420" alt="Ashford: a generated temperate village with individual homes, roads and fields" /></a>
-  <a href="https://raw.githubusercontent.com/barrulus/settlemaker/v5.0.0/docs/examples/gallery/temperate-city.svg"><img src="https://raw.githubusercontent.com/barrulus/settlemaker/v5.0.0/docs/examples/gallery/temperate-city.png" width="420" alt="Thornwall: a generated walled city using the current city artwork" /></a>
-</p>
+The default export, `planStreetSettlement`, produces the street geometry
+shown above. The web viewer supplies the canvas artwork. Use the named
+`generateSettlement` export for physical models, SVG maps and local GeoJSON.
+[Explore the SVG gallery and exact inputs](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/gallery.md)
+or read the [migration guide](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/migration-physical.md).
 
-Ashford, population 300, and Thornwall, population 10,000. Both are real
-`generateSettlement` outputs, seed 2. Click an image for the full SVG.
-[Explore the gallery and exact inputs](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/gallery.md).
+The city generator builds on [watabou's TownGeneratorOS](https://github.com/watabou/TownGeneratorOS).
 
 ## Install and generate a map
 
@@ -81,7 +68,7 @@ In a browser app, import from `settlemaker` through your bundler, or serve the
 standalone ESM file `node_modules/settlemaker/dist/settlemaker.browser.js` yourself.
 The engine needs no rendering service or runtime artwork downloads.
 
-[Node, browser and TypeScript setup](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/getting-started.md)
+[Node, browser and TypeScript setup](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/getting-started.md)
 
 ## What the engine produces
 
@@ -102,10 +89,16 @@ Layouts and SVGs are repeatable for the same inputs, seed, rendering options and
 package version. Physical GeoJSON has no changing timestamp. Save the
 input, seed, package version and any skin alongside output you want to reproduce.
 
-[API and input reference](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/api.md)
-· [GeoJSON, scale and identity](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/geojson.md)
+[API and input reference](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/api.md)
+· [GeoJSON, scale and identity](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/geojson.md)
 
 ## Cave maps
+
+| Glacial cave · seed 175 | Dungeon · seed 99 |
+| :---: | :---: |
+| ![Glacial passages connecting ice chambers and blue pools](https://raw.githubusercontent.com/barrulus/settlemaker/v5.1.0/docs/examples/gallery/glacial-cave.jpg) | ![Stone dungeon rooms joined by narrow corridors and stairs](https://raw.githubusercontent.com/barrulus/settlemaker/v5.1.0/docs/examples/gallery/dungeon.jpg) |
+
+The cave uses glacial geology, pools and tundra colours. The dungeon uses the coastal palette. Both use medium size and generated contents.
 
 `planCave` creates a single level with a western entrance. The same unsigned
 32-bit seed, geology and size give the same footprint at every water level.
@@ -170,6 +163,12 @@ are available in `UNDERGROUND_CONTENTS[plan.kind]`. Use `kind: 'cave'` for
 natural geology and water options.
 
 ## Houses and castles
+
+| Tavern · seed 59 | Crypt · seed 38 |
+| :---: | :---: |
+| ![Tavern floor plan with a kitchen, common room and bedrooms](https://raw.githubusercontent.com/barrulus/settlemaker/v5.1.0/docs/examples/gallery/tavern.jpg) | ![Two burial galleries flanking a central aisle in a crypt](https://raw.githubusercontent.com/barrulus/settlemaker/v5.1.0/docs/examples/gallery/crypt.jpg) |
+
+Use `kind: 'house'` with `preset: 'tavern'` for the temperate tavern, or `kind: 'crypt'` for the desert crypt. Both show level 1 at medium size with generated contents.
 
 The same API supports buildings. Level 1 is the ground floor and increasing
 numbers go upstairs. Castles default to three floors. For houses,
@@ -257,16 +256,20 @@ hole for the inner enclosure.
 
 ## Biomes, roads and water
 
-The default artwork covers **temperate, desert, tundra, tropical and coastal**
-settlements. These select different buildings, vegetation and landscape rules;
-changing a biome can change the generated layout. A coastal artwork choice alone
-does not supply a shoreline: provide water geometry or `oceanBearing`.
+Millhaven has 380 residents and one river crossing. Each view uses seed 143
+and the same roads. Open a climate name to explore that map in the web viewer.
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/barrulus/settlemaker/v5.0.0/docs/examples/gallery/desert-village.png" width="280" alt="Qasra: desert village with native buildings and field textures" />
-  <img src="https://raw.githubusercontent.com/barrulus/settlemaker/v5.0.0/docs/examples/gallery/tundra-village.png" width="280" alt="Snowmere: tundra village with snowy roofs and natural ground" />
-  <img src="https://raw.githubusercontent.com/barrulus/settlemaker/v5.0.0/docs/examples/gallery/tropical-village.png" width="280" alt="Reedbank: tropical village beside a supplied river" />
-</p>
+| [Hot desert · BWh](https://settlemaker.com/fmg?name=Millhaven&seed=143&pop=380&river=1&roads=30:main,192:town,285:local&temple=1&plaza=1&koppen=BWh&biome=Hot%20desert) | [Subarctic · Dfd](https://settlemaker.com/fmg?name=Millhaven&seed=143&pop=380&river=1&roads=30:main,192:town,285:local&temple=1&plaza=1&koppen=Dfd&biome=Tundra) | [Tropical rainforest · Af](https://settlemaker.com/fmg?name=Millhaven&seed=143&pop=380&river=1&roads=30:main,192:town,285:local&temple=1&plaza=1&koppen=Af&biome=Tropical%20rainforest) |
+| :---: | :---: | :---: |
+| ![Millhaven in a hot desert with earthen roofs and sparse scrub](https://raw.githubusercontent.com/barrulus/settlemaker/v5.1.0/docs/examples/gallery/millhaven-desert.jpg) | ![Millhaven in a very cold subarctic climate with snow on the roofs](https://raw.githubusercontent.com/barrulus/settlemaker/v5.1.0/docs/examples/gallery/millhaven-subarctic.jpg) | ![Millhaven surrounded by tropical rainforest and planted fields](https://raw.githubusercontent.com/barrulus/settlemaker/v5.1.0/docs/examples/gallery/millhaven-rainforest.jpg) |
+
+Send the climate code in `koppen` and the local vegetation name in `biome`.
+For example, `{ koppen: 'Cfc', biome: 'Grassland' }` selects subpolar oceanic
+terrain with sparse planting. Switch the biome to `Temperate deciduous forest`
+to change the vegetation while keeping the climate.
+
+Without a climate, the five Natural regions are temperate, desert, tundra,
+tropical and coastal. To add a shoreline, supply water geometry or `oceanBearing`.
 
 Supply every real road approach independently, using clockwise bearings from
 north. `through: true` describes a continuing route; it does not create an
@@ -278,8 +281,8 @@ coast from `oceanBearing`. Both physical layouts support measured `waterContext`
 and polygon/river input in local metres. `port` requests infrastructure, rather than controlling whether
 water is visible.
 
-[Road and water inputs](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/api.md#roads)
-· [Measured-water contract](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/water-context-v1.md)
+[Road and water inputs](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/api.md#roads)
+· [Measured-water contract](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/water-context-v1.md)
 
 ## Shared themes and independent population
 
@@ -334,21 +337,21 @@ regional Natural profiles, for example `biome: 'Dfc'`.
 Some roads, walls and bridges are generated geometry rather than replaceable SVG
 slots. Read the authoring guide for the supported controls and limits.
 
-[Create a skin](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/skins.md)
-· [JSON schema](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/skins.schema.json)
-· [Artwork catalogue](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/current-symbol-library.md)
+[Create a skin](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/skins.md)
+· [JSON schema](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/skins.schema.json)
+· [Artwork catalogue](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/current-symbol-library.md)
 
 ## Choose your integration
 
 | Task | Guide |
 | --- | --- |
-| Generate and save maps in Node or a browser app | [Getting started](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/getting-started.md) |
-| Understand every input and rendering option | [Library API](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/api.md) |
-| Join features, place output on a map or crop tiles | [GeoJSON and coordinates](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/geojson.md) |
-| Embed the separately hosted renderer in an iframe | [URL adapter contract](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/url-api.md) |
-| Render an existing city scene | [Scene and rendering contract](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/scene-schema.md) |
-| Draw a complete alternative setting | [Skin authoring](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/skins.md) |
-| Build, test or regenerate documentation | [Development](https://github.com/barrulus/settlemaker/blob/v5.0.0/docs/development.md) |
+| Generate and save maps in Node or a browser app | [Getting started](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/getting-started.md) |
+| Understand every input and rendering option | [Library API](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/api.md) |
+| Join features, place output on a map or crop tiles | [GeoJSON and coordinates](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/geojson.md) |
+| Embed the separately hosted renderer in an iframe | [URL adapter contract](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/url-api.md) |
+| Render an existing city scene | [Scene and rendering contract](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/scene-schema.md) |
+| Draw a complete alternative setting | [Skin authoring](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/skins.md) |
+| Build, test or regenerate documentation | [Development](https://github.com/barrulus/settlemaker/blob/v5.1.0/docs/development.md) |
 
 The npm library runs in your application. The website at
 [settlemaker.com](https://settlemaker.com) is a separate application with its own
@@ -358,12 +361,12 @@ codec does not transport skins or fetch arbitrary skin files.
 ## License and attribution
 
 The engine is **GPL-3.0-only**. See
-[LICENSE](https://github.com/barrulus/settlemaker/blob/v5.0.0/LICENSE) and
-[NOTICE](https://github.com/barrulus/settlemaker/blob/v5.0.0/NOTICE) for the terms,
+[LICENSE](https://github.com/barrulus/settlemaker/blob/v5.1.0/LICENSE) and
+[NOTICE](https://github.com/barrulus/settlemaker/blob/v5.1.0/NOTICE) for the terms,
 upstream attribution and dependency notices.
 
 The seven default artwork collections are distributed under **CC BY 4.0 with a
 rendered-output exception**, described in
-[symbols/LICENSE](https://github.com/barrulus/settlemaker/blob/v5.0.0/symbols/LICENSE).
-Their [credits](https://github.com/barrulus/settlemaker/blob/v5.0.0/symbols/CREDITS)
+[symbols/LICENSE](https://github.com/barrulus/settlemaker/blob/v5.1.0/symbols/LICENSE).
+Their [credits](https://github.com/barrulus/settlemaker/blob/v5.1.0/symbols/CREDITS)
 ship with the package. Keep each collection's terms with redistributed artwork.

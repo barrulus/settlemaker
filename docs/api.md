@@ -5,7 +5,7 @@
 The default export and `planStreetSettlement(burg, options?)` produce the street
 layout used by the v5 web viewer. Pass a burg and optional `seed`, `development`,
 `farmland` and `bends`. The returned `StreetSettlement` includes local geometry,
-lots, capacities and the final water boundaries. See the [v5 release notes](releases/5.0.0.md).
+lots, capacities and the final water boundaries. See the [5.1 release notes](releases/5.1.0.md).
 
 For non-ports with a matching `waterfront.riverId`, the street planner
 looks for a dry town centre beside the named river while keeping the surveyed
