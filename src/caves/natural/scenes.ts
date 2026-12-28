@@ -1,6 +1,7 @@
 import type { Biome } from '../../appearance/biomes.js';
 import { symbolScale, isBuilding } from '../underground.js';
 import type { CaveRenderOptions } from '../render.js';
+import { planTrees } from './foliage.js';
 import { grain, flora } from './textures.js';
 import type { Plan, Building } from './types.js';
 import type { Position } from '../plan.js';
@@ -30,6 +31,7 @@ import {
 } from './svg.js';
 import { entryArt, openEntry, westEntry } from './entrances.js';
 import { materials, lighting, pattern, surfaces } from './materials.js';
+import { planDrawing } from '../plan-art.js';
 import { drawings, groups } from './stamps.js';
 import { furnish } from './rooms.js';
 
@@ -480,7 +482,16 @@ export function scene(p: Plan, biome: Biome, options: CaveRenderOptions) {
       ? { ...m, stone: mix(m.stone, geology === 'glacial' ? '#93c4d6' : '#534952', 0.78) }
       : m,
   );
+  const drawing = (id: string) => planDrawing(options.art, p.kind, id, biome) ?? art[id];
   const used = new Set([...body.matchAll(/xlink:href="#s-([a-z-]+)"/g)].map((match) => match[1]));
+  const trees = () => !options.art ? flora[biome] : planTrees(biome).map((original, i) => {
+    const replacement = planDrawing(options.art, p.kind, i ? 'tree-b' : 'tree-a', biome);
+    return replacement ? group(replacement, 'id="plant' + i + '"') : original;
+  }).join('');
+  // Ruins can use the same drawing at both room and wall scale. Define
+  // local gradients only once when both symbols are present.
+  const chips = used.has('debris') && planDrawing(options.art, p.kind, 'debris', biome)
+    ? '<use xlink:href="#s-debris"/>' : drawing('debris');
   const defs =
     lighting(m) +
     surfaces(m) +
@@ -495,10 +506,10 @@ export function scene(p: Plan, biome: Biome, options: CaveRenderOptions) {
           line('M0 ' + grid + 'V0H' + grid, ink, Math.min(0.09, grid * 0.09), 0.54),
         )
       : '') +
-    (body.includes('#plant') ? flora[biome] : '') +
+    (body.includes('#plant') ? trees() : '') +
     pattern('noise', 18, 18, '<image width="18" height="18" xlink:href="' + grain + '"/>') +
-    (p.ruined ? group(art.debris, 'id="chip"') + group(art['fallen-door'], 'id="fallen-door"') : '') +
-    [...used].map((id) => group(art[id], 'id="s-' + id + '"')).join('');
+    (p.ruined ? group(chips, 'id="chip"') + group(drawing('fallen-door'), 'id="fallen-door"') : '') +
+    [...used].map((id) => group(drawing(id), 'id="s-' + id + '"')).join('');
   const name =
     p.kind === 'cave'
       ? p.type + ' cave'

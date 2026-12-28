@@ -1,11 +1,11 @@
 /** Portable, inert SVG fragments: no scripts, CSS, external resources or entities. */
-const TAGS = new Set(['g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'defs', 'clipPath']);
+const TAGS = new Set(['g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'defs', 'clipPath', 'radialGradient', 'linearGradient', 'stop']);
 const ATTRS = new Set([
   'id', 'class', 'd', 'points', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'width', 'height',
   'cx', 'cy', 'r', 'rx', 'ry', 'transform', 'fill', 'stroke', 'stroke-width',
   'stroke-linecap', 'stroke-linejoin', 'stroke-miterlimit', 'stroke-dasharray',
   'stroke-dashoffset', 'fill-rule', 'clip-rule', 'opacity', 'fill-opacity',
-  'stroke-opacity', 'clip-path', 'clipPathUnits', 'vector-effect', 'color',
+  'stroke-opacity', 'clip-path', 'clipPathUnits', 'vector-effect', 'color', 'offset', 'stop-color', 'stop-opacity',
 ]);
 
 /** Validate syntax and scope fragment-local IDs to this artwork slot. */
@@ -36,9 +36,9 @@ export function skinSvg(value: unknown, path: string, prefix: string): string {
         if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(val) || ids.has(val)) throw new Error(`${path}: invalid or duplicate id`);
         ids.add(val);
         val = `${prefix}-${val}`;
-      } else if (key === 'clip-path') {
+      } else if (key === 'clip-path' || ((key === 'fill' || key === 'stroke') && val.startsWith('url('))) {
         const ref = /^url\(#([A-Za-z][A-Za-z0-9_-]*)\)$/.exec(val);
-        if (!ref) throw new Error(`${path}: clip-path must reference a local id`);
+        if (!ref) throw new Error(`${path}: ${key} must reference a local id`);
         refs.push(ref[1]);
         val = `url(#${prefix}-${ref[1]})`;
       } else if (/url\s*\(|[;{}]/i.test(val)) {
@@ -51,6 +51,6 @@ export function skinSvg(value: unknown, path: string, prefix: string): string {
     return `<${name}${rewritten}${selfClosing}>`;
   });
   if (value.slice(at).trim() || stack.length) throw new Error(`${path}: malformed SVG fragment`);
-  if (refs.some(id => !ids.has(id))) throw new Error(`${path}: missing local clip-path id`);
+  if (refs.some(id => !ids.has(id))) throw new Error(`${path}: missing local clip-path id or gradient`);
   return result;
 }

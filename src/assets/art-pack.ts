@@ -1,3 +1,4 @@
+import { svgBody, unchanged } from './art-files.js';
 import { createSkin, SKIN_SLOTS, type SkinDefinition } from './skins.js';
 
 /** Same extracted folder format in browsers and Node. Paths are relative to pack.json.
@@ -8,7 +9,6 @@ export async function readArtPack(files: ReadonlyMap<string, string>): Promise<S
   const definition: SkinDefinition = JSON.parse(manifest);
   createSkin(definition);
   const originals = JSON.parse(files.get('natural.json') ?? '{}');
-  const encoder = new TextEncoder();
   for (const [file, svg] of files) {
     if (!/\.svg$/i.test(file)) continue;
     const match = /^(?:icons|biomes\/([a-z][a-z0-9-]*))\/(sm-[a-z0-9-]+)(\.sil)?\.svg$/.exec(file);
@@ -16,23 +16,15 @@ export async function readArtPack(files: ReadonlyMap<string, string>): Promise<S
     const [, biome, id, shadow] = match;
     if (!Object.hasOwn(SKIN_SLOTS, id)) throw Error(file + ': unknown slot');
     if (biome && !Object.hasOwn(definition.biomes ?? {}, biome)) throw Error(file + ': declare this biome in pack.json');
-    if (!biome && originals[file]) {
-      const digest = await crypto.subtle.digest('SHA-256', encoder.encode(svg));
-      const hex = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
-      if (hex === originals[file]) continue;
-    }
+    if (!biome && await unchanged(svg, originals[file])) continue;
     const expected = SKIN_SLOTS[id].viewBox.join(' ');
-    const doc = /^\s*(?:<\?xml[^>]*>\s*)?<svg\s+([^>]*)>([\s\S]*)<\/svg>\s*$/.exec(svg);
-    const box = doc?.[1].match(/(?:^|\s)viewBox\s*=\s*["']([^"']+)["']/)?.[1];
-    if (!doc || box?.trim().split(/[\s,]+/).map(Number).join(' ') !== expected)
-      throw Error(file + ': expected an SVG with viewBox="' + expected + '"');
     const style = biome ? definition.biomes![biome] : definition;
     const glyphs = style.glyphs ??= {};
     const glyph = glyphs[id] ??= { body: '' };
     const part = shadow ? 'sil' : 'body';
     if (glyph[part]) throw Error(file + ': duplicate drawing in pack.json');
     // Discard the document wrapper. Only validated elements can reach a renderer.
-    glyph[part] = doc[2].trim();
+    glyph[part] = svgBody(file, svg, expected);
   }
   createSkin(definition);
   return definition;

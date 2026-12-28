@@ -1,6 +1,6 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { readArtPack } from '../dist/index.js';
+import { readArtPack, readPlanPack } from '../dist/index.js';
 
 const [, , directory, target = 'my-set.skin.json'] = process.argv;
 if (!directory) throw Error('Usage: npm run art:pack -- folder [output.skin.json]');
@@ -15,6 +15,7 @@ async function visit(folder) {
   }
 }
 await visit('');
-const definition = await readArtPack(files);
+const read = JSON.parse(files.get('pack.json') ?? '{}').generator ? readPlanPack : readArtPack;
+const definition = await read(files);
 await writeFile(target, JSON.stringify(definition, null, 2) + '\n');
 console.log('Validated', definition.name, 'and wrote', target);

@@ -1,6 +1,24 @@
 # Build a Natural art pack
 
-## Replace a drawing
+## Choose your generator
+
+On **Symbols → Build your own art set**, choose the download for your renderer. The street viewer uses the same pack for towns and villages. The physical library offers separate village and city starters. All three use the same settlement format, so you can reuse compatible drawings across them. The six [plan generators](#house-castle-cave-dungeon-mine-and-crypt-packs) each have their own format target.
+
+| Natural ZIP | SVG slots | When to use it |
+| --- | ---: | --- |
+| Street viewer | 520 | 436 standard slots plus 84 plants available through custom biome lists |
+| Physical village | 335 | Village buildings, compounds, towers, flora and fields |
+| Physical city | 413 | City architecture, rural homes, wells, compounds, towers, flora and fields |
+| House | 270 | All house presets, including mills and temples |
+| Castle | 215 | Castle rooms, defences, yards and ruins |
+| Cave | 60 | Rock formations and chamber contents |
+| Dungeon | 130 | Fittings, contents and access between floors |
+| Mine | 80 | Ore, supports, carts, tools and hoists |
+| Crypt | 95 | Tombs, sanctuaries and damage |
+
+Counts include regional variants. Shared files count once per ZIP. The full settlement reference retains all 693 slots, including 117 without an identified placement in the current generators. Download **Generator coverage** to look up each ID. A conditional slot needs the right layout, feature or preset. Biome mixes depend on planting and crop selection. An empty generator list marks a reference drawing or procedural example.
+
+## Replace a settlement drawing
 
 1. In the settlement generator open **Appearance → Download Natural icons**. Unzip the file. The same download is under **Build your own art set** on the Symbols page.
 2. Rename your pack in `pack.json`. Use a lowercase `id` such as `river-towns`. Leave `version` at 1.
@@ -22,7 +40,7 @@
 
 - One file replaces every material variant of that slot. Regional IDs differ. For example, `sm-house--desert.svg` affects desert houses. An optional `sm-house--desert.sil.svg` supplies a matching shadow with `fill="currentColor"`.
 - Omit files you do not change. Keep `natural.json` intact. It records original file hashes so untouched drawings continue to inherit Natural.
-- Use paths, circles, rectangles, ellipses, lines, polygons, polylines, groups or local clip paths. Put paints and transforms on inner elements. Export plain SVG without scripts, text, external references, CSS or embedded images. Keep each fragment below 250,000 characters.
+- Use paths, circles, rectangles, ellipses, lines, polygons, polylines, groups, local gradients or local clip paths. Put paints and transforms on inner elements. Export plain SVG without scripts, text, external references, CSS or embedded images. Keep each fragment below 250,000 characters.
 - Streets, walls, water and harbours include procedural geometry. Street fields use crop textures. Physical field tiles use SVG slots. Plan stamps and map markers have separate renderers.
 
 ## Add a biome
@@ -71,6 +89,40 @@ for (const engine of ['village', 'city']) {
   await writeFile(engine + '.svg', map.svg);
 }
 ```
+
+## House, castle, cave, dungeon, mine and crypt packs
+
+In the generator, use **Menu → Artwork → Download Natural icons**. Each ZIP covers one generator, including preset-specific fittings and every regional edition it uses. All house presets share the house pack. Two generators may draw the same object, such as a bat, but load independent replacements.
+
+1. Unzip the cave pack. Keep `"generator": "cave"` in `pack.json`. Choose an ID and name.
+2. Replace `icons/sm-plan-bat--temperate.svg` with the SVG below. The origin is the centre of a 100-unit square. Put all paint on the inner elements.
+3. Load the folder under **Artwork**. Choose Temperate, select a chamber and add a bat. Check the picker, map and exported SVG.
+4. Save portable JSON to share the edits. Reload it under **Artwork** in a cave. Switching generators keeps each choice in this tab. Restore Natural clears just the current generator.
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100">
+  <path fill="#783871" d="M-44-20 -8-10 0-23 8-10 44-20 26 12 12 8 0 28 -12 8 -26 12Z"/>
+</svg>
+```
+
+For Node, run `npm run art:pack -- path/to/cave my.cave.json`. Use `createPlanArt(JSON.parse(...))` with the saved JSON or pass a map of relative filenames and text to `readPlanPack` first. Here is the equivalent single-override definition.
+
+```js
+import { createPlanArt, planUnderground, renderUnderground } from 'settlemaker';
+
+const art = createPlanArt({
+  version: 1, generator: 'cave', id: 'violet', name: 'Violet',
+  glyphs: {
+    'sm-plan-bat--temperate': {
+      body: '<path fill="#783871" d="M-44-20 -8-10 0-23 8-10 44-20 26 12 12 8 0 28 -12 8 -26 12Z"/>',
+    },
+  },
+});
+const plan = planUnderground({ kind: 'cave', seed: 381 });
+const svg = renderUnderground(plan, { art, biome: 'temperate', creatures: ['bat'] });
+```
+
+Use `planSlots('house')` to list valid IDs. Plan packs use the five Natural regions. Custom climates and planting lists apply to settlements. Survey geometry, fitted doors, walls, tracks and surface textures remain procedural. The plans gallery includes six standalone studies without a placement route. The ZIPs also include the trees, fallen doors and split altars used outside the gallery.
 
 Include credits, licence, tested engine version and a sample seed with your pack.
 Retain the Natural licence and credits when redistributing its drawings.

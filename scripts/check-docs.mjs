@@ -83,6 +83,7 @@ function run(name, code) {
 }
 writeFileSync(join(work, 'my-set.skin.json'), read('artwork/examples/fenland.skin.json'));
 run('art-sets', blocks('docs/art-sets.md', 'js')[0]);
+run('plan-art', blocks('docs/art-sets.md', 'js')[1] + '\nif (!svg.includes("#783871")) throw new Error("Missing custom bat");');
 assert.ok(readFileSync(join(work, 'city.svg'), 'utf8').includes('pollard'));
 assert.ok(readFileSync(join(work, 'village.svg'), 'utf8').includes('pollard'));
 const quick = blocks('README.md', 'js');

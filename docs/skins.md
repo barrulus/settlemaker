@@ -120,11 +120,13 @@ required for skin authoring.
    their local x-axis. The engine supplies pattern scaling, rotation, and clipping.
 
 Supported elements: `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`,
-`polygon`, `defs`, `clipPath`. Supported attributes cover geometry (`d`, `points`,
+`polygon`, `defs`, `clipPath`, `linearGradient`, `radialGradient`, `stop`. Supported attributes cover geometry (`d`, `points`,
 coordinates, sizes, radii, `transform`), `id`, `class`, fill/stroke and their opacity,
 width, linecap, linejoin, miterlimit, dasharray, dashoffset and rule attributes,
 `opacity`, `color`, `clip-path`, `clipPathUnits`, and `vector-effect`.
 
+Gradient stops accept `offset`, `stop-color` and `stop-opacity`. Use
+`fill="url(#local-id)"` or the same syntax for stroke to reference a gradient.
 Local clipping uses `clip-path="url(#local-id)"` and a `clipPath` defined in the
 same fragment. IDs are automatically prefixed per slot and fragment to prevent
 collisions. Cross-fragment references are unsupported. SVG scripts, event handlers,
@@ -138,9 +140,10 @@ characters. Theme colours use hex (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`) or
 
 A partial skin is useful immediately. For complete replacement, cover all slots
 used by the selected base biomes, including their dwelling variants, landmarks,
-trees, greens, field tiles, and edge stamps. Replacement keys match exact slots;
-replacing `sm-house` does not replace its biome variants. Catalog entries describe
-available artwork; the generator only paints assets used by the current model.
+trees and physical field tiles. See the [generator packs](art-sets.md) for
+placement coverage. Compatibility drawings such as green and boundary stamps
+remain in the full settlement reference. Replacement keys match exact slots.
+Replace each regional variant of `sm-house` separately.
 Some features are generated geometry: city walls/roads/building fallbacks and the
 village's junction-shaped green, bridges, and road surfaces. Skin colour options
 cover the exposed theme properties; these features are not all SVG asset slots.
