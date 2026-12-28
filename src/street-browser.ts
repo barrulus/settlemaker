@@ -2,6 +2,7 @@
  * The full catalogue and physical model exporters remain in the main entry. */
 export { planStreetSettlement } from './settlement/streets.js';
 export { SETTLEMAKER_VERSION } from './version.js';
+export { isWallType, resolveWallType, WALL_TYPES, type WallType } from './input/wall-type.js';
 export { resolveSettlementEngine, VILLAGE_POP_CEILING } from './input/settlement-engine.js';
 export { ROUTE_CLASS_ORDER } from './village/route-class.js';
 export { BIOMES, biomeThemeFor, normaliseBiome } from './appearance/biomes.js';

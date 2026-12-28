@@ -1,3 +1,4 @@
+import type { WallType } from './wall-type.js';
 import type { SettlementEngine } from './settlement-engine.js';
 import { normaliseVillageBiome } from '../village/theme.js';
 import type { WaterContextV1 } from './water-context.js';
@@ -47,6 +48,8 @@ export interface AzgaarBurgInput {
   port: boolean;
   citadel: boolean;
   walls: boolean;
+  /** Material override. Omit to follow population and biome. */
+  wallType?: WallType;
   plaza: boolean;
   temple: boolean;
   shanty: boolean;

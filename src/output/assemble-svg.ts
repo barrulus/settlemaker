@@ -461,7 +461,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
       if(assets.name==='settlement'){
         parts.push(wallArtwork(wallF,scene.biome,options.cullOffscreenArtwork?b:undefined,L.roads));
         const g=assets.glyphs?.[towerId];
-        if(g)for(const t of visibleTowers(wallF)){
+        if(g && (!wallF.material || wallF.material === 'curtain'))for(const t of visibleTowers(wallF)){
           // Leave real gate openings clear, even where a legacy tower coincides with a gate vertex.
           parts.push(symbolMarkup({id:towerId,at:t,scale:wallTowerCanvas(wallF.large),rotationDeg:0,zBand:'structure'}));
         }

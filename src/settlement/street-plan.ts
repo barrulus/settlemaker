@@ -1,3 +1,4 @@
+import { resolveWallType } from '../input/wall-type.js';
 import { streetHenge, wantsHenge } from './street-henge.js';
 import { streetJetties } from './fishing-jetties.js';
 import { Point } from '../types/point.js';
@@ -1435,6 +1436,7 @@ export function planStreets(
     links,
     blocked,
     exits: exits.map((l) => l.course?.at(-1) ?? l.b),
+    wallType: resolveWallType(population, site.biome, input?.wallType),
     walls,
     lanes: joined,
     buildings,
