@@ -74,6 +74,13 @@ Each profile has a `terrain` record. Its `cover`, planting rate, cultivated frac
 
 For a custom Cfc pack, use `"cfc": { "base": "coastal" }` under `biomes` to inherit the climate. Replace regional icons or change the plant and field lists as needed. Choosing a different base drops that class's terrain defaults. Editing `climates.json` has no effect because it is a reference file.
 
+For the street map’s wild ground, edit both the `a` and `b` variants of these files under `icons/`. To limit the change to Cfc, put them under `biomes/cfc/` instead.
+
+- `sm-flora-rock-lichen-a--tundra.svg` supplies scattered rocks and exposed slate across scrub regions.
+- `sm-flora-maritime-heath-a--coastal.svg` and `sm-flora-dune-sedge-a--coastal.svg` supply coastal scrub. Cold regions use heather and sedge tussocks. Dry regions use sage scrub and bunchgrass.
+
+Peat pools follow the terrain seed. The street SVG embeds wild ground at the export scale. Zoom in before saving a detailed view.
+
 ## Use the physical engines
 
 From the engine checkout run `npm run art:pack -- path/to/folder my-set.skin.json`, or save the JSON in the builder. Run `npm run art:preview -- my-set.skin.json fenland` for fixed-seed comparisons. This Node example assumes a pack defining Fenland.
