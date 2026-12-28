@@ -1,7 +1,7 @@
 # Authoring settlement skins
 
 Try the [art set walkthrough](art-sets.md) first. This page describes
-**skin format 1** for SettleMaker 5.0. The older `AssetSet` API is for trusted
+**skin format 1** for SettleMaker 5.1. The older `AssetSet` API is for trusted
 city rendering code. Portable skins use `createSkin` instead.
 
 A skin is a versioned JSON document containing SVG artwork, material colours,

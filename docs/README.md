@@ -1,6 +1,6 @@
 # SettleMaker documentation
 
-These guides describe SettleMaker 5.0. The declarations shipped in `dist/`
+These guides describe SettleMaker 5.1. The declarations shipped in `dist/`
 and the corresponding [source](../src/index.ts) are the complete type reference.
 
 ## Start here
@@ -36,6 +36,7 @@ and the corresponding [source](../src/index.ts) are the complete type reference.
 
 - [Development](development.md): build, checks, documentation images and release workflow.
 - [Example URLs](test-urls.md): reproducible fixtures for integration checks.
+- [5.1.0 release notes](releases/5.1.0.md) cover FMG climates, Natural artwork and new planning options.
 - [5.0.0 release notes](releases/5.0.0.md) introduce street block planning.
 - [4.2.0 release notes](releases/4.2.0.md) cover river junctions and measured survey coverage.
 - [4.1.0 release notes](releases/4.1.0.md) cover surveyed water, district crossings and interactive rendering.
@@ -47,7 +48,7 @@ and the corresponding [source](../src/index.ts) are the complete type reference.
 
 | Contract | Current value | Meaning |
 | --- | --- | --- |
-| npm package | 5.0.0 | A specific engine and documentation release. |
+| npm package | 5.1.0 | A specific engine and documentation release. |
 | Physical GeoJSON `metadata.schema_version` | 1 | Separate `settlemaker/physical-plan` contract in local metres. |
 | `SettlementModel.version` | 1 | Physical planner model structure; generator revision is recorded separately. |
 | `Scene.version` | 2 | Shared physical scene for both layouts. |
