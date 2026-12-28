@@ -1015,7 +1015,7 @@ export function drawings(m: Materials) {
 }
 
 export function stamp(id: string, biome: Biome = 'temperate') {
-  if (!ids.includes(id)) throw new Error('Unknown stamp: ' + id);
+  if (!ids.includes(id) && id !== 'split-altar' && id !== 'fallen-door') throw new Error('Unknown stamp: ' + id);
   const m = materials(biome);
   return svg(label(id) + ' · ' + label(biome), '-50 -50 100 100', drawings(m)[id], lighting(m));
 }

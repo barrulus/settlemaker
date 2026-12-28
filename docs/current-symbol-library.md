@@ -14,10 +14,9 @@ slots used by the generator and by portable skins.
 | Greens | 60 | Biome-specific green and ground variants | [symbols.json](../symbols/greens/symbols.json) |
 | Markers | 36 | Map markers, separate from automatic settlement placement | [markers.json](../symbols/markers/markers.json) |
 
-Counts exclude structure silhouettes and combined sprites. The four ordinary
-temperate housing slots also carry eight saved appearances each in
-`symbols/city/housing-variants.json`; these reuse the same slots and are not
-additional standalone catalogue SVGs. Every drawing has a
+Counts exclude structure silhouettes and combined sprites. Twenty city and
+thirteen village slots each carry eight appearances in their collection’s
+`housing-variants.json`. These appearances share slots and count once per slot. Every drawing has a
 standalone SVG: markers sit directly in their collection directory; the other
 collections use `individual/`. View boxes vary; preserve their aspect ratios.
 A drawing's presence in a download does not promise the engine automatically
@@ -25,7 +24,11 @@ places it or that a portable skin can add a new placement category.
 
 ## Runtime slots and portable skins
 
-The public `SKIN_SLOTS` catalogue contains **713 supported runtime slots**,
+The [generated artwork index](../artwork/index.json) joins the collections to
+the current skin contract by exact ID. Follow the [art set guide](art-sets.md)
+to test a replacement against the public SVG renderer.
+
+The public `SKIN_SLOTS` catalogue contains **693 supported runtime slots**,
 including compatibility IDs. It provides each slot's view box, anchor, footprint,
 rotation, z-band and minimum scale. Use it as the exact contract when replacing
 engine artwork. For example, some native field slots use 32-unit art boxes even
@@ -38,22 +41,13 @@ console.log(SKIN_SLOTS['sm-house']);
 console.log(SKIN_TOKENS);
 ```
 
-The current city default is `SETTLEMENT_SET`. Some older exports in `src/assets`
-remain for compatibility and shared placement metadata; they are not additional
-download collections. The retired `symbols/batch001` and `symbols/refined`
-directories are not required for skin authoring or current source generation.
+The only built-in artwork is `NATURAL_SET`. The [art pack guide](art-sets.md)
+covers downloading and editing SVGs, JSON export and custom biome profiles.
 
 [Skin authoring](skins.md) explains inert SVG fragments, tokens, silhouettes,
 partial coverage and inherited biomes. [Artwork integration](artwork-integration.md)
 explains how existing planners select and fit the drawings. The [gallery](gallery.md)
 shows actual public-API output rather than assembled catalogue illustrations.
-
-## Copperline
-
-[Copperline](../symbols/copperline/README.md) is a separate, complete example skin.
-It maps 51 original drawings and shared variants across all 713 runtime slots,
-with industrial, steampunk and modern presets. It is not included in the 1,277
-count for the seven default collections.
 
 ## Source and licensing
 
@@ -63,6 +57,5 @@ placement measurements into browser-safe source modules. See
 [regeneration](artwork-integration.md#source-and-regeneration).
 
 The seven default collections use [CC BY 4.0 with a rendered-output exception](../symbols/LICENSE),
-with attribution in [CREDITS](../symbols/CREDITS). Copperline uses the repository's
-[GPL-3.0-only license](../LICENSE). The engine's code license and the default
+with attribution in [CREDITS](../symbols/CREDITS). The engine's code license and the default
 artwork license are separate; `NOTICE` records the scopes and provenance.

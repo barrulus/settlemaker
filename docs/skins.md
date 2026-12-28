@@ -1,8 +1,8 @@
 # Authoring settlement skins
 
-This is the portable **skin format 1** contract for SettleMaker 3.1. Start here
-to create a personalised setting; the older `AssetSet` API is for trusted city
-rendering code and is not required to distribute a skin.
+Try the [art set walkthrough](art-sets.md) first. This page describes
+**skin format 1** for SettleMaker 5.0. The older `AssetSet` API is for trusted
+city rendering code. Portable skins use `createSkin` instead.
 
 A skin is a versioned JSON document containing SVG artwork, material colours,
 and optional named biomes. The same skin works with villages and cities in Node
@@ -19,12 +19,12 @@ const burg = {
 };
 
 // Browser example. Applications choose where to store/host their skin files.
-const response = await fetch('/skins/moon-glass.skin.json');
+const response = await fetch('/symbols/fenland.skin.json');
 if (!response.ok) throw new Error('Could not load skin');
 const skin = createSkin(await response.json());
 
 const result = generateSettlement(
-  { ...burg, biome: 'moon-wastes' },
+  { ...burg, biome: 'fenland' },
   { seed: 42, skin },
 );
 ```
@@ -37,23 +37,16 @@ Create the handle in the same module instance that generates or renders the map.
 For a worker, another independently loaded bundle, or saved data, transfer the
 definition JSON and call `createSkin` there. There is no runtime-handle wire format.
 
-Start with [Moon Glass](examples/moon-glass.skin.json), a small working example
-that replaces snowy dwellings with crystal homes and colours their surroundings.
-Everything it omits inherits the bundled artwork. Use the
-[JSON Schema](skins.schema.json) for editor assistance; `createSkin` additionally
-checks artwork slots, SVG fragments, aliases, and numeric values at runtime.
-
-For a complete technological set, use [Copperline](../symbols/copperline/README.md)
-([JSON](examples/copperline.skin.json), [SVG preview](../symbols/copperline/preview.svg)).
-It replaces all 713 runtime slots and includes `industrial`, `steampunk`, and `modern`
-biome presets, all using the existing temperate terrain behaviour.
+Start with [Fenland](../artwork/examples/fenland.skin.json) or the
+[editable Natural folder](art-sets.md). The [JSON schema](skins.schema.json)
+supports editor validation. The loader also checks slot IDs and SVG fragments.
 
 ## Version 1 format
 
 | Property | Meaning |
 | --- | --- |
 | `version` | Required integer `1`; unsupported versions are rejected. |
-| `id` | Required lowercase slug, e.g. `moon-glass`. |
+| `id` | Required lowercase slug, e.g. `fenland`. |
 | `name` | Required nonempty display name. |
 | `glyphs` | Optional map of exact engine artwork slot IDs to `{body, sil?}`. |
 | `tokens` | Optional material CSS properties such as `--sm-ink`. |
@@ -68,8 +61,11 @@ are trimmed and matched without case sensitivity. Custom names/aliases take
 precedence over the built-in FMG vocabulary. Existing biome names can themselves
 be overridden. Unknown names retain the engine's temperate fallback.
 
-The base chooses the existing terrain behaviour: dwelling selection, field and
-vegetation decks, and boundary choices. Artwork replaces the resulting slots.
+Use optional `flora`, `wetFlora` and `fields` lists to select plants, bank species
+and crops. Each list contains one or more matching slot IDs. Repetition adds weight.
+Use lowercase climate codes such as `cfb` for FMG-specific artwork. A matching
+base retains climate-specific cover, farm density and material colours. The base
+determines the building family and boundaries. Artwork replaces the resulting slots.
 For example, a lunar biome based on tundra replaces `sm-house--tundra`, not
 `sm-house`. The returned model and GeoJSON retain the effective base biome and
 semantic IDs. Store the skin ID and requested custom biome alongside saved inputs.
@@ -125,11 +121,13 @@ required for skin authoring.
    their local x-axis. The engine supplies pattern scaling, rotation, and clipping.
 
 Supported elements: `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`,
-`polygon`, `defs`, `clipPath`. Supported attributes cover geometry (`d`, `points`,
+`polygon`, `defs`, `clipPath`, `linearGradient`, `radialGradient`, `stop`. Supported attributes cover geometry (`d`, `points`,
 coordinates, sizes, radii, `transform`), `id`, `class`, fill/stroke and their opacity,
 width, linecap, linejoin, miterlimit, dasharray, dashoffset and rule attributes,
 `opacity`, `color`, `clip-path`, `clipPathUnits`, and `vector-effect`.
 
+Gradient stops accept `offset`, `stop-color` and `stop-opacity`. Use
+`fill="url(#local-id)"` or the same syntax for stroke to reference a gradient.
 Local clipping uses `clip-path="url(#local-id)"` and a `clipPath` defined in the
 same fragment. IDs are automatically prefixed per slot and fragment to prevent
 collisions. Cross-fragment references are unsupported. SVG scripts, event handlers,
@@ -143,9 +141,10 @@ characters. Theme colours use hex (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`) or
 
 A partial skin is useful immediately. For complete replacement, cover all slots
 used by the selected base biomes, including their dwelling variants, landmarks,
-trees, greens, field tiles, and edge stamps. Replacement keys match exact slots;
-replacing `sm-house` does not replace its biome variants. Catalog entries describe
-available artwork; the generator only paints assets used by the current model.
+trees and physical field tiles. See the [generator packs](art-sets.md) for
+placement coverage. Compatibility drawings such as green and boundary stamps
+remain in the full settlement reference. Replacement keys match exact slots.
+Replace each regional variant of `sm-house` separately.
 Some features are generated geometry: city walls/roads/building fallbacks and the
 village's junction-shaped green, bridges, and road surfaces. Skin colour options
 cover the exposed theme properties; these features are not all SVG asset slots.
@@ -159,8 +158,8 @@ engine extensions beyond skin version 1.
 `generateSettlement(burg, {skin})` supports skins for both layouts. For existing models:
 
 ```ts
-renderSettlement(model, { skin, skinBiome: 'moon-wastes' });
-assembleSvg(scene, { skin, skinBiome: 'moon-wastes' });
+renderSettlement(model, { skin, skinBiome: 'fenland' });
+assembleSvg(scene, { skin, skinBiome: 'fenland' });
 ```
 
 These lower-level functions only render: generate the model with the desired base
@@ -196,9 +195,7 @@ artwork derived from the bundled symbols, consult [symbols/LICENSE](../symbols/L
 
 The [gallery](gallery.md) demonstrates real library output. Its
 [generator script](../scripts/generate-examples.mjs) shows complete inputs for both
-planners. For original alternative artwork and regeneration commands, inspect
-[Copperline](../symbols/copperline/README.md). Its GPL-3.0-only terms are separate
-from the default collections' rendered-output exception.
+planners.
 
 ## Common mistakes
 

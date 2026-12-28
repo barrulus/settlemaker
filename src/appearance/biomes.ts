@@ -1,3 +1,5 @@
+import { climateProfile } from './climates.js';
+
 /** Shared regional defaults for village and city rendering. */
 /** Regional surface and shadow colours shared by both renderers. */
 export interface BiomeTheme {
@@ -101,6 +103,8 @@ export function normaliseBiome(biome?: string): string {
   if (key === '') return 'temperate';
   if ((BIOMES as readonly string[]).includes(key)) return key;
   if (EXTRA_CANONICAL_BIOMES.has(key)) return key;
+  const climate = climateProfile(key);
+  if (climate) return climate.base;
   return Object.hasOwn(FMG_BIOME_MAP, key) ? FMG_BIOME_MAP[key] : 'temperate';
 }
 
@@ -110,5 +114,9 @@ export function biomeThemeFor(biome?: string): BiomeTheme {
   // map gets the right ground rather than a silent temperate.
   const key = normaliseBiome(biome);
   const over = Object.hasOwn(BIOME_THEMES, key) ? BIOME_THEMES[key] : {};
-  return { ...TEMPERATE_THEME, ...over };
+  const paints = climateProfile(biome)?.terrain.paints;
+  return {
+    ...TEMPERATE_THEME, ...over,
+    ...(paints && { ground: paints.paper, water: paints.water }),
+  };
 }

@@ -88,8 +88,10 @@ export interface AzgaarBurgInput {
    * the physical planner reports this ignored field.
    */
   coreCapacity?: number;
-  /** Azgaar biome name (e.g. "desert", "temperate") — selects default asset set + palette. */
+  /** Regional name, FMG Köppen code or label, or a loaded pack biome. */
   biome?: string;
+  /** Optional FMG climate when no explicit biome is supplied. */
+  koppen?: string;
   /** Trade-center burg — guarantees a market/plaza ward (Azgaar wishlist). */
   trade?: boolean;
   /**

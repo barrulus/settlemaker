@@ -17,6 +17,7 @@ export interface StreetOptions {
 /** Local metres, anchored at the supplied burg. Includes the final banks
  * used for siting, so a renderer never needs to reconstruct the survey. */
 export function planStreetSettlement(input: AzgaarBurgInput, options: StreetOptions = {}) {
+  if (input.biome == null && input.koppen) input = { ...input, biome: input.koppen };
   const seed = options.seed ?? seedFromString(input.name);
   if (!Number.isSafeInteger(seed)) throw new RangeError('seed must be a safe integer');
   const survey = withBuilderRiver(options.bends === false ? input : illustrateRivers(input, seed), seed);

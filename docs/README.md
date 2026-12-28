@@ -10,7 +10,7 @@ and the corresponding [source](../src/index.ts) are the complete type reference.
 - [Shared physical planner](settlement-planning.md): development presets, mixed density, resident accounting, metre-based output and the expanded review.
 
 - [Getting started](getting-started.md): install, generate a map, use TypeScript or a browser.
-- [Gallery](gallery.md): current output across five biomes and both planners, plus Copperline.
+- [Gallery](gallery.md): current output across five biomes and both planners.
 - [Library API](api.md): input fields, engine selection, options, errors and reproducibility.
 - [GeoJSON and coordinates](geojson.md): physical schema 1, local metres, IDs, road geometry and tiling.
 
@@ -18,11 +18,12 @@ and the corresponding [source](../src/index.ts) are the complete type reference.
 
 ## Create a setting
 
+- [Build an art set](art-sets.md) with the Fenland example and fixed-seed comparison maps.
+- [Artwork directory](../artwork/README.md) with sources, generated files and a machine-readable slot index.
 - [Skin authoring](skins.md): portable JSON, SVG slots, biome inheritance and validation.
 - [Skin JSON schema](skins.schema.json): editor assistance for skin format 1.
 - [Current symbol library](current-symbol-library.md): downloadable collections versus runtime slots.
 - [Artwork integration](artwork-integration.md): how the planners place the current artwork.
-- [Copperline](../symbols/copperline/README.md): a complete example skin for technological settings.
 
 ## Integrate an application
 

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "verdigris",
+  "name": "Verdigris",
+  "tokens": {
+    "--verdigris-light": "#78cabb",
+    "--verdigris-dark": "#266758"
+  },
+  "glyphs": {
+    "sm-house-tiled": {
+      "body": "<g class=\"verdigris-cottage\" stroke=\"#24413b\" stroke-width=\"1.2\" stroke-linejoin=\"round\"><rect x=\"14\" y=\"19\" width=\"36\" height=\"27\" rx=\"1\" fill=\"var(--verdigris-dark, #266758)\"/><path d=\"M14 19H50L43 32H21Z\" fill=\"var(--verdigris-light, #78cabb)\"/><path d=\"M14 46L21 32H43L50 46M25 19V32M32 19V32M39 19V32\" fill=\"none\"/><path d=\"M20 32H44\" stroke=\"#f6cc78\" stroke-width=\"2\"/><rect x=\"39\" y=\"22\" width=\"4\" height=\"5\" fill=\"#dfac68\"/></g>",
+      "sil": "<rect x=\"14\" y=\"19\" width=\"36\" height=\"27\" rx=\"1\" fill=\"currentColor\"/>"
+    },
+    "sm-city-row-house-a": {
+      "body": "<g class=\"verdigris-row\" stroke=\"#24413b\" stroke-width=\"1.2\" stroke-linejoin=\"round\"><rect x=\"19\" y=\"11\" width=\"26\" height=\"42\" fill=\"var(--verdigris-dark, #266758)\"/><path d=\"M19 11L32 18V46L19 53Z\" fill=\"var(--verdigris-light, #78cabb)\"/><path d=\"M45 11L32 18V46L45 53M19 23H45M19 29H45M19 35H45M19 41H45\" fill=\"none\"/><path d=\"M32 17V47\" stroke=\"#f6cc78\" stroke-width=\"2\"/><rect x=\"36\" y=\"16\" width=\"5\" height=\"6\" fill=\"#dfac68\"/></g>",
+      "sil": "<rect x=\"19\" y=\"11\" width=\"26\" height=\"42\" fill=\"currentColor\"/>"
+    }
+  }
+}

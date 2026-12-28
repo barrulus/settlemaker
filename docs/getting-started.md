@@ -135,11 +135,11 @@ In Node, resolve the example distributed inside the installed package:
 import { readFile } from 'node:fs/promises';
 import { createSkin, generateSettlement } from 'settlemaker';
 
-const definitionUrl = import.meta.resolve('settlemaker/docs/examples/copperline.skin.json');
+const definitionUrl = import.meta.resolve('settlemaker/artwork/examples/fenland.skin.json');
 const definition = JSON.parse(await readFile(new URL(definitionUrl), 'utf8'));
 const skin = createSkin(definition);
 const result = generateSettlement({
-  name: 'Brassworks', population: 2000, biome: 'steampunk',
+  name: 'Reedbank', population: 300, biome: 'fenland',
   port: false, citadel: false, walls: false, plaza: true,
   temple: true, shanty: false, capital: false,
   roadBearings: [20, 145, 270],

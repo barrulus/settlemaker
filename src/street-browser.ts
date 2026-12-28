@@ -5,6 +5,7 @@ export { SETTLEMAKER_VERSION } from './version.js';
 export { isWallType, resolveWallType, WALL_TYPES, type WallType } from './input/wall-type.js';
 export { resolveSettlementEngine, VILLAGE_POP_CEILING } from './input/settlement-engine.js';
 export { ROUTE_CLASS_ORDER } from './village/route-class.js';
+export { KOPPEN_CLASSES, koppenFor, climateProfile } from './appearance/climates.js';
 export { BIOMES, biomeThemeFor, normaliseBiome } from './appearance/biomes.js';
 export { resolveAppearance, themedMaterial } from './appearance/resolve.js';
 export { PALETTES, paletteForBiome, paletteForTheme } from './output/palette.js';

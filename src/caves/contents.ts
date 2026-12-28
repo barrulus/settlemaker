@@ -1,5 +1,3 @@
-import type { Biome } from '../appearance/biomes.js';
-import { groups, stamp } from './natural/stamps.js';
 import { SeededRandom } from '../utils/random.js';
 import type { RoomUse, UndergroundPlan } from './underground.js';
 
@@ -103,14 +101,4 @@ export function populateCave(plan: UndergroundPlan): CaveContents {
     });
   }
   return { items, creatures };
-}
-
-// A centred 32-unit fragment for editor swatches. Namespace gradients
-// so separate symbols can share the same page as a complete plan.
-export function caveSymbol(kind: CaveSymbol, biome: Biome = 'temperate') {
-  if (![...groups.Items, ...groups.Creatures].includes(kind)) throw new RangeError('Unknown cave symbol');
-  const body = stamp(kind, biome)
-    .replace(/^<svg[^>]*>|<\/svg>$/g, '')
-    .replace(/(id="|url\(#)([\w-]+)/g, '$1swatch-' + kind + '-' + biome + '-$2');
-  return '<g transform="scale(.32)" stroke-linecap="round" stroke-linejoin="round">' + body + '</g>';
 }

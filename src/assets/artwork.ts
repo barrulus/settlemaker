@@ -3,24 +3,22 @@ import {greenGround} from './greens-art.js';
 import { flora } from './landscape-art.js';
 import { fieldTile } from './farms-art.js';
 import { henge } from './infrastructure-art.js';
-import type { RefinedGlyphMarkup } from './refined-glyphs.js';
 export { ART_TOKENS } from './artwork-data.js';
-import { REFINED_MANIFEST, type RefinedSymbolMeta } from './refined-manifest.js';
-import { REFINED_GLYPHS } from './refined-glyphs.js';
-import { REFINED_INK } from './refined-ink.js';
 import { ART_META, ART_GLYPHS, ART_INK } from './artwork-data.js';
 
-export interface ArtworkMeta extends RefinedSymbolMeta {
+import { DETAIL_GLYPHS, DETAIL_META, DETAIL_INK, GREEN_OUTLINES, type GlyphMarkup, type SymbolMeta } from './natural-details.js';
+
+export interface ArtworkMeta extends SymbolMeta {
   biome?: string; category?: string; family?: string; site?: string;
   layer?: string; season?: string; seed?: number; irrigation?: boolean; dryChannels?: boolean;
   natural?: boolean; conditional?: boolean;
   footprintPolygons?: number[][][]; courtyardVoids?: number[][];
   representedBuildings?: number | string | null; repeatPitch?: unknown;
 }
-/** Reviewed village art overrides the same legacy IDs; commons are drawn from their surveyed outlines; wells remain. */
-export const ARTWORK_MANIFEST: Record<string, ArtworkMeta> = {...REFINED_MANIFEST,...ART_META};
-export const ARTWORK_GLYPHS: Record<string, RefinedGlyphMarkup> = {...REFINED_GLYPHS,...ART_GLYPHS};
-const generated: Record<string, RefinedGlyphMarkup> = {};
+/** Assemble Natural from fixed details, generated regional drawings and surveyed commons. */
+export const ARTWORK_MANIFEST: Record<string, ArtworkMeta> = {...DETAIL_META,...ART_META};
+export const ARTWORK_GLYPHS: Record<string, GlyphMarkup> = {...DETAIL_GLYPHS,...ART_GLYPHS};
+const generated: Record<string, GlyphMarkup> = {};
 for(const [id,m] of Object.entries(ART_META)) {
   if(!['flora','field','henge'].includes(m.category??''))continue;
   Object.defineProperty(ARTWORK_GLYPHS,id,{enumerable:true,get(){
@@ -31,17 +29,14 @@ for(const [id,m] of Object.entries(ART_META)) {
     return generated[id]={body:wrap(drawing.body),sil:wrap(drawing.sil)};
   }});
 }
-export const ARTWORK_INK = {...REFINED_INK,...ART_INK};
+export const ARTWORK_INK = {...DETAIL_INK,...ART_INK};
 export { BIOMES } from '../appearance/biomes.js';
 export function artworkBiome(b?: string): string { const biome = normaliseBiome(b); return biome === 'steppe' ? 'temperate' : biome; }
 // Commons keep their original surveyed shapes. The base IDs remain temperate
 // aliases, and every biome-specific catalogue SVG is available in the registry.
-for(const [base,g] of Object.entries(REFINED_GLYPHS)){
-  if(!base.startsWith('sm-green-'))continue;
-  const d=g.body.match(/<path[^>]* d="([^"]+)"/)?.[1];
-  if(!d)continue;
+for(const [base,d] of Object.entries(GREEN_OUTLINES)){
   for(const b of BIOMES)for(const id of b==='temperate'?[base,`${base}--${b}`]:[`${base}--${b}`]){
-    ARTWORK_MANIFEST[id]={...REFINED_MANIFEST[base],biome:b,category:'green'};
+    ARTWORK_MANIFEST[id]={...DETAIL_META[base],biome:b,category:'green'};
     ARTWORK_GLYPHS[id]={body:greenGround(d,b,{id,seed:base.endsWith('-b')?1:0})};
   }
 }

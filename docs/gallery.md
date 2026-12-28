@@ -2,13 +2,12 @@
 
 These maps were generated with SettleMaker 5.0.0 through the public
 `generateSettlement` API. PNG previews and full SVGs come from the same output.
-The gallery covers all five built-in artwork biomes in both physical layouts, plus Copperline.
+The gallery covers all five built-in artwork biomes in both physical layouts.
 
 [Exact inputs and seeds](examples/gallery/fixtures.json) · [Regenerate the gallery](development.md#documentation-checks)
 
 Hosted preview links carry the saved inputs; the website's deployed generator may
-differ from this package version. Skins are loaded by the library API, so the
-Copperline examples link to their SVGs rather than an unsupported skin URL.
+differ from this package version.
 
 ## Ashford — temperate village
 
@@ -109,26 +108,6 @@ Population **12000** · seed **2** · engine **city**
 [![Saltmouth — port city](examples/gallery/coastal-city.png)](examples/gallery/coastal-city.svg)
 
 [Full SVG](examples/gallery/coastal-city.svg) · [Hosted preview](https://settlemaker.com/fmg?i=RY69DsIwDITfxXOGUCYy8godEYNpTRvJjaP8gGjVd8dFFMY7n7-7BR7gDgZuNQ3gFoiSCriSKhnofMGeGNwdOat-InPej5Fxxl0UmiLTrvKIobx-bx1GBf0xSbA_EyYfBqVdGmvN0dqrgYCTMqBFLpPUMoK2SKyMxUvQlZq0utTLJ9YJ5g1rYMR0k5paP28-YxpIXekIw7cH3MmuOoyoB9esbw)
-
-## Copperline — industrial village
-
-The same village planner with a complete replacement skin and industrial artwork.
-
-Population **250** · seed **2** · engine **village**
-
-[![Copperline — industrial village](examples/gallery/copperline-village.png)](examples/gallery/copperline-village.svg)
-
-[Full SVG](examples/gallery/copperline-village.svg) · [Skin JSON](examples/copperline.skin.json)
-
-## Brassworks — steampunk city
-
-Copperline machinery and brass materials on the existing city layout and semantic feature types.
-
-Population **2000** · seed **2** · engine **city**
-
-[![Brassworks — steampunk city](examples/gallery/copperline-city.png)](examples/gallery/copperline-city.svg)
-
-[Full SVG](examples/gallery/copperline-city.svg) · [Skin JSON](examples/copperline.skin.json)
 
 ## One layout, another palette
 

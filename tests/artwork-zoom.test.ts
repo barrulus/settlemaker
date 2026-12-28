@@ -4,9 +4,9 @@ import { assembleSvg } from '../src/output/assemble-svg.js';
 import { BIOMES, fieldKinds, floraKinds } from '../src/assets/artwork.js';
 import { createSceneIndex } from '../src/scene/spatial-index.js';
 import type { Scene } from '../src/scene/scene.js';
-import { SCHEMATIC_SET } from '../src/assets/asset-sets.js';
 import { PALETTE_BLUEPRINT } from '../src/output/palette.js';
 
+const emptySet = { name: 'empty', symbols: {} };
 const rect = (x: number, y: number, w: number, h = w) =>
   [{x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}];
 function fixture(biome: string): Scene {
@@ -27,7 +27,7 @@ async function raster(svg: string) {
 
 it.each([...BIOMES, 'steppe'])('preserves %s materials, outlines, flora and small structures across zoom thresholds', biome => {
   const scene = fixture(biome), before = JSON.stringify(scene);
-  for (const appearance of [{}, {palette:PALETTE_BLUEPRINT}, {assetSet:SCHEMATIC_SET}]) {
+  for (const appearance of [{}, {palette:PALETTE_BLUEPRINT}, {assetSet:emptySet}]) {
     const reference = assembleSvg(scene, appearance);
     for (const pixelsPerUnit of [.01,.3,.74,.76,1,1.99,2.01,2.66,2.68,4,16])
       expect(assembleSvg(scene, {...appearance,pixelsPerUnit})).toBe(reference);

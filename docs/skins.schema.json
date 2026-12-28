@@ -446,6 +446,30 @@
             "minLength": 1
           },
           "uniqueItems": true
+        },
+        "flora": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^sm-flora-"
+          }
+        },
+        "wetFlora": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^sm-flora-"
+          }
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^sm-field-"
+          }
         }
       },
       "required": [

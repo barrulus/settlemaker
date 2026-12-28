@@ -16,9 +16,7 @@ Use the public `encodeBurgParam` helper described in the [URL contract](url-api.
 Supply the complete input and an explicit seed. Route IDs and measured water
 require the compressed input tier; the flat tier cannot preserve them.
 
-Copperline examples are direct library calls. The URL protocol does not transport
-skins, so the gallery links those examples to their generated SVG and skin JSON
-instead of presenting a URL that would silently show default artwork.
+Use `biome=Cwb` to share an FMG climate. Local art packs travel separately as JSON.
 
 ## Regenerate and review
 

@@ -5,7 +5,12 @@ The 81 drawings in this collection have five regional editions each. Every file 
 [manifest](symbols.json) lists IDs, view boxes, categories, tags and biomes.
 The drawings use the [symbol licence](../LICENSE) and [credits](../CREDITS).
 
-The six plan generators share this artwork. The renderer fits walls, doors, stairs and
+Each generator has a [separate downloadable pack](../../docs/art-sets.md#house-castle-cave-dungeon-mine-and-crypt-packs).
+Use `planSlots(kind)` for exact membership, including trees and ruin details
+that only appear in the generator packs. Pass the handle from `createPlanArt`
+as `art` to `renderUnderground` or `renderCave`.
+
+The renderer fits walls, doors, stairs and
 entrances to live surveys. It keeps cave geology independent of the biome and places
 ore only at working faces. Moss and mushrooms are available for manual use.
 Crypts and ruined plans omit light sources. A lantern in a saved ruined building
@@ -18,7 +23,7 @@ const plan = planUnderground({ kind: 'house', preset: 'tavern', seed: 381 });
 const svg = renderUnderground(plan, { biome: 'coastal' });
 ```
 
-Pass the same biome option to `renderCave` or the editor's `caveSymbol`.
+Pass the same biome and art handle to `renderCave` or to `caveSymbol(kind, biome, art)` for editor swatches.
 The default is temperate. Other choices are coastal, desert, tropical and tundra.
 The plan itself is unchanged when switching palettes.
 

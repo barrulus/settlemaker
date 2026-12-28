@@ -1,14 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { assembleSvg } from '../src/output/assemble-svg.js';
-import { REFINED_SET } from '../src/assets/asset-sets.js';
+import { NATURAL_SET } from '../src/assets/asset-sets.js';
 import { buildScene } from '../src/scene/build-scene.js';
 import { SCENE_VERSION, type Scene } from '../src/scene/scene.js';
 import { Point } from '../src/types/point.js';
 import type { OriginShift } from '../src/generator/origin-shift.js';
 import { Model } from '../src/generator/model.js';
 import { mapToGenerationParams } from '../src/input/azgaar-input.js';
-import { type AzgaarBurgInput, SCHEMATIC_SET, generateSettlement } from '../src/index.js';
+import { type AzgaarBurgInput, generateSettlement } from '../src/index.js';
 
+const emptySet = { name: 'empty', symbols: {} };
 // Canonical test-model helper (pattern from tests/degraded-generation.test.ts).
 function mk(population: number, seed: number, overrides: Partial<AzgaarBurgInput> = {}): Model {
   return new Model(mapToGenerationParams({
@@ -35,7 +36,7 @@ function sceneWith(
 
 const WELL = { id: 'sm-well', at: { x: 0, y: 0 }, scale: 3.2, rotationDeg: 45, zBand: 'structure' as const };
 const MARK = { id: 'sm-mark-church', at: { x: 5, y: 5 }, scale: 4, rotationDeg: 0, zBand: 'overlay' as const };
-const TREE = { at: { x: -10, y: -10 }, kind: 'sm-tree-deciduous', scale: 2, rotationDeg: 0 };
+const TREE = { at: { x: -10, y: -10 }, kind: 'sm-flora-oak-a--temperate', scale: 2, rotationDeg: 0 };
 
 describe('assembler symbol path', () => {
   it('structure symbols land in #symbols with a sil shadow, offset outside rotation', () => {
@@ -51,9 +52,9 @@ describe('assembler symbol path', () => {
     // mark is deliberately not part of the default village artwork.
     const svg = assembleSvg(sceneWith([WELL, MARK, { ...WELL, id: 'sm-nonexistent' }], [TREE]), {
       assetSet: {
-        ...REFINED_SET,
-        manifest: { ...REFINED_SET.manifest, [MARK.id]: { footprint: null, minScale: 0 } },
-        glyphs: { ...REFINED_SET.glyphs, [MARK.id]: {
+        ...NATURAL_SET,
+        manifest: { ...NATURAL_SET.manifest, [MARK.id]: { footprint: null, minScale: 0 } },
+        glyphs: { ...NATURAL_SET.glyphs, [MARK.id]: {
           viewBox: [0, 0, 32, 32], anchor: [16, 16], body: '<circle cx="16" cy="16" r="4"/>', sil: '',
         } },
       },
@@ -100,7 +101,7 @@ describe('assembler symbol path', () => {
     const svg = assembleSvg(sceneWith([WELL], [TREE]));
     expect(svg).toContain('<g id="glyph-sm-well">');
     expect(svg).toContain('<g id="glyph-sm-well-sil">');
-    expect(svg).toContain('<g id="glyph-sm-tree-deciduous">');
+    expect(svg).toContain('<g id="glyph-sm-flora-oak-a--temperate">');
     expect(svg).not.toContain('<symbol id="glyph-');
   });
 
@@ -161,7 +162,7 @@ describe('glyph-backed buildings', () => {
     const overview=assembleSvg(scene,{pixelsPerUnit:.01});
     expect(overview).toContain('glyph-sm-city-courtyard-u');
     for(const id of ids)expect(overview).not.toContain(`<path class="craftsmen" data-building-id="${id}"`);
-    for(const options of [{symbols:false},{assetSet:SCHEMATIC_SET}]) {
+    for(const options of [{symbols:false},{assetSet:emptySet}]) {
       const fallback=assembleSvg(scene,options);
       for(const id of ids)expect(fallback).toContain(`<path class="craftsmen" data-building-id="${id}"`);
     }
@@ -189,7 +190,7 @@ describe('glyph-backed buildings', () => {
     for(const options of [{},{pixelsPerUnit:.01}]) {
       expect(assembleSvg(scene,options)).not.toContain('data-building-id="b0"');
     }
-    for(const options of [{symbols:false},{assetSet:SCHEMATIC_SET}]) {
+    for(const options of [{symbols:false},{assetSet:emptySet}]) {
       expect(assembleSvg(scene,options)).toContain('data-building-id="b0"');
     }
     expect(JSON.stringify(scene)).toBe(before);
@@ -204,14 +205,14 @@ describe('glyph-backed buildings', () => {
 
   // Finding 2: hideBacked used to suppress rects whenever showSymbols was
   // true, even for an asset set with no glyphs at all (assets.glyphs
-  // undefined, e.g. the public SCHEMATIC_SET) — leaving glyphBacked
+  // undefined, e.g. the public emptySet) — leaving glyphBacked
   // dwellings with nothing painted, contradicting scene-schema.md's
   // rect-fallback promise. It must fall back to the rect whenever the
   // active asset set can't paint a glyph, independent of `symbols`.
-  it('a glyph-less asset set (SCHEMATIC_SET) paints the footprint rect and emits no glyph-sm-house def', () => {
+  it('a glyph-less asset set (emptySet) paints the footprint rect and emits no glyph-sm-house def', () => {
     const scene = sceneWith([HOUSE_SYM]);
     scene.layers.buildings.push(HOUSE_RECT);
-    const svg = assembleSvg(scene, { assetSet: SCHEMATIC_SET });
+    const svg = assembleSvg(scene, { assetSet: emptySet });
     expect(svg).toMatch(/<g id="buildings">[\s\S]*M0\.00,0\.00/);
     expect(svg).not.toContain('glyph-sm-house');
   });

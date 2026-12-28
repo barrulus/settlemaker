@@ -1,3 +1,4 @@
+import type { PlanArt } from './plan-art.js';
 import type { Biome } from '../appearance/biomes.js';
 import type { CavePlan } from './plan.js';
 import type { CaveContents } from './contents.js';
@@ -8,6 +9,7 @@ import { scene } from './natural/scenes.js';
 export interface CaveRenderOptions extends Partial<CaveContents> {
   /** Natural material palette. Changing this preserves the survey and contents. */
   biome?: Biome;
+  art?: PlanArt;
   /** Spacing in metres, or zero for a clean illustration. */
   grid?: number;
   numbers?: boolean;

@@ -89,8 +89,7 @@ legacy polygon rendering; `true` continues to identify placed glyphs.
 including `palette`, partial `theme`, `skin`, `skinBiome`, `assetSet`, `symbols`
 and `clipId`, plus physical viewport `bounds`, display `width` and `detail`.
 
-The default asset set is **`SETTLEMENT_SET`**, containing the current native biome
-artwork. `REFINED_SET` and `SCHEMATIC_SET` remain explicit lower-level alternatives.
+The sole built-in set is `NATURAL_SET`. `SETTLEMENT_SET` aliases it.
 `assetSetFor` returns the current default. `paletteForBiome` supplies the same
 natural ground/water palette used by villages. Explicit `palette` recolours
 native artwork and procedural materials as well as the scene's drawing styles.

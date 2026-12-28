@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { generateFromBurg } from './helpers/layout-output.js';
 import { WardType } from '../src/types/interfaces.js';
 import { type AzgaarBurgInput } from '../src/index.js';
-import { SCHEMATIC_SET, assetSetFor } from '../src/assets/asset-sets.js';
+import { NATURAL_SET, assetSetFor } from '../src/assets/asset-sets.js';
 
 const parky: AzgaarBurgInput = {
   name: 'Parkville',
@@ -34,10 +34,10 @@ const parky: AzgaarBurgInput = {
 };
 
 describe('asset sets', () => {
-  it('schematic set remains available and refined artwork is the default', () => {
-    expect(SCHEMATIC_SET.symbols.tree).toContain('circle');
-    expect(assetSetFor(undefined).name).toBe('settlement');
-    expect(assetSetFor('desert').name).toBe('settlement');
+  it('uses Natural in every biome', () => {
+    expect(assetSetFor()).toBe(NATURAL_SET);
+    expect(assetSetFor(undefined).name).toBe('natural');
+    expect(assetSetFor('desert').name).toBe('natural');
   });
 
   it('park groves gain deterministic canopy glyph instances rendered as <use>', () => {

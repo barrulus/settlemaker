@@ -197,7 +197,8 @@ https://settlemaker.com/fmg?name=Ashford&pop=300&seed=2&biome=temperate&plaza=1&
 | `engine` | `auto` (default), `village` or `city`; saved as `burg.engine` in compressed inputs. Invalid values throw an `engine` error. |
 | `seed` | Optional numeric seed. |
 | `port`, `citadel`, `walls`, `plaza`, `temple`, `shanty`, `capital`, `trade` | True for `1` or `true`; otherwise false. |
-| `biome` | Input biome name. |
+| `biome` | Native region, FMG Köppen code or class name. For example, `Cwb` selects Subtropical highland. |
+| `koppen` | FMG climate when `biome` is absent. Both URL inputs and compressed burg objects accept this field. |
 | `urbanDensity`, `coreCapacity` | Optional positive numbers. |
 | `oceanBearing` | Generates a coast at this bearing, clockwise from north in degrees. Omit for an inland settlement. |
 | `river` | `1` generates a seeded river. With a coast, it flows into the sea. Supplied water surveys take precedence. |

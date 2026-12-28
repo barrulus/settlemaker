@@ -78,10 +78,8 @@ the symbols carry no obligation to anyone, because attribution cannot
 survive rasterisation and compositing into a larger map.  Attribution
 applies only to redistributing the symbol library itself as artwork.
 
-The separate Copperline example artwork under symbols/copperline and its
-portable skin in docs/examples/copperline.skin.json are GPL-3.0-only, as
-documented in symbols/copperline/README.md. The CC rendered-output exception
-above does not apply to Copperline.
+Historical Copperline artwork in artwork/archive/editions is GPL-3.0-only.
+The CC rendered-output exception does not apply to that archive.
 
 
 WATER POLYGON GEOMETRY DEPENDENCIES
