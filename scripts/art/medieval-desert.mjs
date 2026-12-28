@@ -1,3 +1,33 @@
+// Small, reusable clusters of pigment. Relative moves keep the compressed SVG
+// compact even on civic roofs which have room for hundreds of grains.
+function flecks(length, points) {
+  let d = '', x = 0, y = 0;
+  for (const [u,v] of points) {
+    d += `m${fmt(u-x)},${fmt(v-y)}h${length}`;
+    x = u+length;
+    y = v;
+  }
+  return d;
+}
+const fmt = value => Number(value.toFixed(2));
+const washes = [
+  'm-3-1 1-2 2 1 2-1 1 3-2 1-1 2-3-1Z',
+  'm-2-2 2 1 1-1 2 3-2 2-2-1-2-2Z',
+  'm-3-1 3-2 1 2 2 1-2 2-3-1Z',
+];
+const dustMarks = [
+  flecks(.45, [[0,0],[-1,-1],[1,1]]),
+  flecks(.45, [[0,0],[1,-1],[-1,1]]),
+];
+const gritMarks = [
+  flecks(.25, [[0,0],[1,1],[-2,0],[-1,-2],[2,-2],[-1,2]]),
+  flecks(.25, [[0,0],[-2,-1],[1,-2],[2,1],[-2,2],[0,2]]),
+];
+const fineMarks = [
+  flecks(.1, [[0,0],[.9,1.4],[-1,1],[-.7,-1],[-3,-.3],[-2.6,2],[-1.8,3],[0,2],[2.5,2.6],[2,.2],[1,-2],[-2.2,-3]]),
+  flecks(.1, [[0,0],[.8,-1],[-1,-.2],[.4,1],[1,2.1],[2.7,1],[-2,2.2],[-2.9,0],[-2,-1.7],[-.4,-3],[3,-2.1],[1.9,-.7]]),
+];
+
 /** Limewashed terrace roofs for the surveyed city panels.
  * Plaster stays matte; only the narrow parapet faces receive directional light.
  * The shared commerce/landmark authors can insert this flat group as a section.
@@ -9,7 +39,6 @@ export function desertRoof(family, variant = 0, options = {}) {
   const light = 'var(--sm-city-desert-light, #f0e6d4)';
   const wall = 'var(--sm-city-desert-wall, #b5aaa0)';
   const accent = 'var(--sm-city-desert-accent, #6c9c9e)';
-  const fmt = value => Number(value.toFixed(2));
   const rounded = (points, radius) => points.map((p, i) => {
     const toward = q => {
       const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -48,7 +77,6 @@ export function desertRoof(family, variant = 0, options = {}) {
     // Recess the walking surface inside the coping. Keep all relief inside
     // the surveyed panel, including on the tiny vents above larger terraces.
     const point = (u, v) => local([u, v]).map(fmt).join(',');
-    const grain = value => Math.round(value*4)/4;
     const wash = (d, fill, opacity) => `<path d="${d}" fill="${fill}" opacity="${opacity}"/>`;
     const box = (u, v, a, b) =>
       `M${point(u,v)}L${point(u+a,v)} ${point(u+a,v+b)} ${point(u,v+b)}Z`;
@@ -62,34 +90,47 @@ export function desertRoof(family, variant = 0, options = {}) {
       body += wash(box(p+1,bottom-.72,right-p-2,.55), light, .68);
     }
 
-    // Group trowel strokes by tone. The seed belongs to the drawing, so
-    // requesting another scale, palette or export cannot move the blemishes.
+    // Dirt catches against the parapet. Overlap broken washes, scuffs and
+    // fine grit, using the same ink and lime as the surrounding plaster.
+    // Bake these into each drawing once, including the SVG and review sheets.
     if (w > 14 && h > 14 && x1-x0 > 6 && y1-y0 > 6) {
       let seed = (q+1)*97 + Math.round(x0*431+y0*17+w*47+h*29);
       const random = () => (seed = Math.imul(seed,1664525)+1013904223 >>> 0) / 4294967296;
-      const count = Math.min(38, Math.ceil((x1-x0)*(y1-y0)/46));
-      // Broad patches of surviving limewash under the finer plaster grain.
-      // Work in relative panel coordinates, even on long cloister wings.
-      const inside = (a,b) => point(p+1+(right-p-2)*a, p+1+(bottom-p-2)*b);
-      for (let i=0; i<3; i++) {
-        const u = random()*.48, v = random()*.63;
-        const patch = [[0,.08],[.11,.06],[.12,.02],[.32,0],[.42,.05],[.5,.03],
-          [.46,.2],[.35,.23],[.31,.31],[.22,.27],[.18,.32],[.04,.26]];
-        body += wash('M'+patch.map(([a,b])=>inside(u+a,v+b)).join(' ')+'Z',i===1?ink:light,.1);
+      const width = (right-p)*s, height = (bottom-p)*s;
+      const area = width*height;
+      const left = x+p*s, top = y+p*s;
+      const snap = n => Math.round(n*2)/2;
+      // Repeat compact clumps of grit rather than storing coordinates for
+      // every grain. Use separate paths for each pigment and grain size.
+      const count = Math.ceil(Math.min(1800,area)/29);
+      for (const paint of [ink,light]) {
+        const dark = paint === ink;
+        const scatter = (margin, patterns) => {
+          if (width<2*margin || height<2*margin) return '';
+          let d = '';
+          for (let i=0; i<count; i++) {
+            let a = random(), b = random();
+            if (dark && i%3 === 0) {
+              // Vary which two walls collect the most dust.
+              a *= a;
+              b *= b;
+              if (q%2) a = 1-a;
+              if (q%4 < 2) b = 1-b;
+            }
+            const u = left+margin+a*(width-2*margin);
+            const v = top+margin+b*(height-2*margin);
+            d += `M${snap(u)},${snap(v)}`+patterns[Math.floor(random()*patterns.length)];
+          }
+          return d;
+        };
+        const stroke = (d,size,alpha) => d && `<path d="${d}" fill="none" stroke="${paint}" stroke-width="${size}" opacity="${alpha}"/>`;
+        const stains = scatter(3.5,washes);
+        if (stains) body += wash(stains,paint,dark ? .13 : .09);
+        body += stroke(scatter(2.6,dustMarks),1.55,dark ? .13 : .1);
+        body += stroke(scatter(3.1,gritMarks),.85,dark ? .18 : .13);
+        body += stroke(scatter(3.6,fineMarks),.44,dark ? .32 : .23);
       }
-      for (const [paint, opacity] of [[light,.28],[ink,.21]]) {
-        let d = '';
-        for (let i=0; i<count; i++) {
-          const u = p+2+random()*(right-p-5), v = p+2+random()*(bottom-p-4);
-          const a = Math.min((right-u)*.8, (.35+random()*1.6)*(i%4 ? 1 : 3));
-          const b = Math.min(bottom-v-1, a*(.18+random()*.39));
-          const [ox,oy] = local([u,v]);
-          // Quarter-unit grain keeps packed drawings compact at sprite resolution.
-          d += `M${grain(ox)},${grain(oy)}q${grain(a*s*.7)},${-grain(b*s)} ${grain(a*s)},0l${-grain(a*s*.7)},${grain(b*s*.65)}Z`;
-        }
-        body += wash(d,paint,opacity);
-      }
-      for (let i=0; i<Math.min(4, count/6); i++) {
+      for (let i=0; i<Math.min(4, area/260); i++) {
         const u=p+2+random()*(right-p-6),v=p+2+random()*(bottom-p-6);
         body += line([[u,v],[u+1.1,v+.6],[u+2.2,v+.4],[u+3,v+1.7]],.24,.37);
       }
