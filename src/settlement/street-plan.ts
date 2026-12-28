@@ -384,8 +384,8 @@ function streetNetwork(
     seed,
     input,
     'market',
-    targetQuays >= 2 ? reserveRadius : 0,
-    targetQuays > 0,
+    reserveRadius,
+    targetQuays,
   );
   const { links, core, stamps, approach, divert, banks, connect, limit } = network;
   const reach = Math.sqrt(site.population) * 3.55;
@@ -477,7 +477,8 @@ function streetNetwork(
   const firstMunicipal = bridges.length;
   // Larger towns also need cross-river local streets, especially where
   // FMG only supplied the port. Sample real bank normals at intervals.
-  if (site.freshwaterIrrigation && site.population >= 5000) {
+  const localCrossing = site.population >= 5000 || (network.atMouth && streetScale(site.population) === 1);
+  if (site.freshwaterIrrigation && localCrossing) {
     const candidates: { p: Point; n: Point; d: number }[] = [];
     const range = reach * 0.73;
     for (const [a, b] of banks) {
@@ -493,10 +494,13 @@ function streetNetwork(
       }
     }
     candidates.sort((a, b) => a.d - b.d);
+    // A short spit can fit a 50–60 m crossing and an approach, while
+    // a 110 m probe already runs out into the sea beyond the far bank.
+    const probes = network.atMouth ? [110, 165, 85, 60] : [110, 165, 60];
     for (const { p, n } of candidates) {
       if (bridges.length >= Math.min(7, 1 + Math.floor(Math.sqrt(site.population) / 85))) break;
       if (bridges.some((l) => l.bridge!.some((q) => dist(q, p) < 225))) continue;
-      for (const span of [110, 165, 60]) {
+      for (const span of probes) {
         const a = p.add(n.scale(-64)),
           b = p.add(n.scale(span));
         if (a.length >= limit || b.length >= limit) continue;
@@ -967,14 +971,14 @@ export function planStreets(
     : 0;
   const houses = walledPopulation / centreOccupancy;
   const targetQuays = excavate ? dockTarget(site, input) : 0;
-  const reserveRadius = targetQuays && houses ? oldTownRadius(houses) : 0;
+  const reserveRadius = houses ? oldTownRadius(houses) : 0;
 
   let network = streetNetwork(site, seed, input, targetQuays, reserveRadius);
   // Excavation is provisional until the quay, fairway and access roads fit.
   // Replan the approaches with no setback if every candidate was rejected.
   // Keep the large surface berths and the original shoreline in that case.
   if (targetQuays && !network.shelter && network.docks.length && network.docks[0].kind !== 'river') {
-    network = streetNetwork(site, seed, input, 0, 0);
+    network = streetNetwork(site, seed, input, 0, reserveRadius);
   }
   const {
     links,
@@ -1093,6 +1097,13 @@ export function planStreets(
   // Activate a crossing only when development reaches a bank. The short
   // continuation on the opposite side can then host the next frontage.
   const available = growth ? bridges.slice() : [];
+  // A short crossing at the mouth opens a second centre of trade. Give
+  // nearby plots a place in the queue, but only extendAcross can open
+  // their bank, once a connected street reaches this end of the bridge.
+  const bridgeheads = network.atMouth && growth ? bridges.map(({ bridge }) => {
+    const [a, b] = bridge!;
+    return dist(core, a) < dist(core, b) ? b : a;
+  }) : [];
   function extendAcross(p: Point) {
     for (let i = available.length - 1; i >= 0; i--) {
       const span = available[i];
@@ -1104,8 +1115,11 @@ export function planStreets(
         const direction = bank.subtract(other).norm(7);
         const near = bank.add(direction),
           far = other.subtract(direction);
-        if (!dryConnection(p, near) || !dryConnection(far, side === 0 ? span.b : span.a)) continue;
+        const end = side === 0 ? span.b : span.a;
+        if (!dryConnection(p, near) || !dryConnection(far, end)) continue;
         record(far);
+        // The first plot can face the approach beyond the bridge apron.
+        if (network.atMouth && dist(far, end) > 20) record(far.add(end.subtract(far).norm(20)));
         available.splice(i, 1);
         break;
       }
@@ -1199,9 +1213,13 @@ export function planStreets(
         // undulations leave wedges of country between the arterial routes.
         const band = Math.sin(x / (step * 1.35) + phase) * Math.cos(y / (step * 1.6) - phase);
         const slope = Math.sin((x + y * 0.35) / (step * 0.76) - phase);
-        const rank =
+        let rank =
           Math.sqrt(0.78 * x * x + 1.26 * y * y) *
           (1 + blend(0.04, 0.18) * band + blend(0.025, 0.095) * slope);
+        for (const head of bridgeheads) {
+          const viaBridge = radius * 0.62 + dist(p, head);
+          if (viaBridge < rank && dryConnection(head, p)) rank = viaBridge;
+        }
         const score =
           rank * (1 - blend(0.125, 0.25) * Math.max(0, 1 - street / (radius * 0.15 + 25))) +
           rng.float() * step * 0.13;

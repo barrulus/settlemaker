@@ -49,6 +49,41 @@ describe('builder water', () => {
     expect(withBuilderRiver({ ...input, riverBearing: 180 }, 7).rivers).toEqual(withBuilderRiver(input, 7).rivers);
   });
 
+  it.each([true, false])('sets the town back from a mouth and grows across a short bridge (port %s)', async port => {
+    const { burg, seedOverride: seed } = await parseSettlementUrl(new URLSearchParams({
+      name: 'Aldford', pop: '4700', seed: '1479', walls: '1', plaza: '1', citadel: '1', temple: '1',
+      oceanBearing: '68', river: '1', harbourSize: 'large', port: port ? '1' : '0',
+      roads: '18:main,142:town,267:local',
+    }));
+    const plan = planStreetSettlement(burg, { seed });
+    expect(plan.bankDistanceM).toBeGreaterThan(85);
+    expect(!!plan.harbour).toBe(port);
+    const [near, far] = plan.links.find(l => l.bridge)!.bridge!;
+    expect(Point.distance(near, far)).toBeLessThan(70);
+    const across = plan.blocks.filter(b => b.kind === 'homes' && b.lots.length &&
+      drySegments(plan.core, b.polygon[0], plan.water).length === 2);
+    expect(across.length).toBeGreaterThan(3);
+    expect(plan.blocked).toEqual([]);
+    expect(plan.unassigned).toBe(0);
+  });
+
+  it.each([4, 7])('connects a short spit without a supplied cross-river road (seed %i)', seed => {
+    const plan = planStreetSettlement({
+      ...town, population: 4200, port: true, river: true, oceanBearing: 90,
+      harbourSize: 'small', roadBearings: [], citadel: true,
+    }, { seed });
+    // Seed 7 needs a shorter approach before the sea. On seed 4 the
+    // first houses face the continuation beyond the bridge apron.
+    const spans = plan.links.filter(l => l.bridge);
+    expect(spans).toHaveLength(1);
+    const [a, b] = spans[0].bridge!;
+    const landing = Point.distance(plan.core, a) < Point.distance(plan.core, b) ? b : a;
+    expect(plan.blocks.some(block => block.kind === 'homes' && block.lots.length &&
+      block.polygon.some(p => Point.distance(p, landing) < 60 &&
+        drySegments(plan.core, p, plan.water).length === 2))).toBe(true);
+    expect(plan.unassigned).toBe(0);
+  });
+
   it('shares the north road at Aldford and ends the returning track at the pier', async () => {
     const { burg, seedOverride: seed } = await parseSettlementUrl(new URLSearchParams({
       name: 'Aldford', pop: '90', seed: '777353', walls: '1', plaza: '1', citadel: '1', port: '1',

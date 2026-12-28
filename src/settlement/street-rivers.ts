@@ -1,7 +1,7 @@
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
 import { validateWaterContext } from '../input/water-context.js';
 import { templateSite } from './template-site.js';
-import { distantPortJunction, MIN_LANDING_WIDTH } from './template-harbour.js';
+import { portJunction, MIN_LANDING_WIDTH } from './template-harbour.js';
 import { streetScale } from './street-scale.js';
 import { riverNetwork } from '../input/river-junctions.js';
 import { Point } from '../types/point.js';
@@ -34,7 +34,7 @@ export function illustrateRivers(input: AzgaarBurgInput, seed: number): AzgaarBu
     input.port && (input.harbourRiverId ?? (input.harbourWaterKind === 'river' ? riverId : undefined));
   const junction =
     input.port && riverId && !portRiver && input.coastlineGeometry?.length
-      ? distantPortJunction(templateSite(input, seed), input)
+      ? portJunction(templateSite(input, seed), input)?.focus
       : undefined;
   const reference = junction ?? origin;
   const target = !input.port || junction ? riverId : portRiver;

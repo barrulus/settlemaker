@@ -6,7 +6,7 @@ import { templateSite } from '../src/settlement/template-site.js';
 import { planStreetSettlement } from '../src/settlement/streets.js';
 import { planStreets } from '../src/settlement/street-plan.js';
 import { decodeBurgParam } from '../src/url/codec.js';
-import { nearestOnSegment } from '../src/generator/city-frontage.js';
+import { drySegments, nearestOnSegment } from '../src/generator/city-frontage.js';
 import { inWater } from '../src/generator/water-index.js';
 import { waterBoundarySegments } from '../src/village/water-boundary.js';
 
@@ -32,6 +32,26 @@ function riverBurg(population: number): AzgaarBurgInput {
 }
 
 describe('street port siting', () => {
+  it('gives Asgeirhavn a waterfront district on its own side of the wide lake outlet', async () => {
+    const { burg, seed } = await decodeBurgParam(readFileSync('tests/fixtures/asgeirhavn.txt', 'utf8').trim());
+    const plan = planStreetSettlement(burg, { seed });
+    const dock = plan.harbour!;
+    // The marker is almost 5 km away. Keep the original landing and
+    // leave the full 124 m old town plus a row of homes clear of water.
+    expect(dock.kind).toBe('lake');
+    expect(dock.shore.x).toBeCloseTo(4834.51, 1);
+    expect(dock.shore.y).toBeCloseTo(-1257.98, 1);
+    expect(plan.bankDistanceM).toBeGreaterThan(150);
+    expect(Point.distance(plan.core, dock.landing)).toBeLessThan(270);
+    expect(plan.links.some(l => l.b === dock.landing)).toBe(true);
+    expect(drySegments(plan.core, dock.landing, plan.water)).toEqual([[plan.core, dock.landing]]);
+    expect(plan.links.some(l => l.bridge)).toBe(false);
+    expect(plan.blocks.some(b => b.fortified && b.lots.length)).toBe(true);
+    expect(plan.exits).toHaveLength(2);
+    expect(plan.blocked).toEqual([]);
+    expect(plan.unassigned).toBe(0);
+  });
+
   it('keeps Ormanlı on Sazçay Fork with working piers on the lake', async () => {
     const { burg, seed } = await decodeBurgParam(readFileSync('tests/fixtures/ormanli.txt', 'utf8').trim());
     const plan = planStreetSettlement(burg, { seed });

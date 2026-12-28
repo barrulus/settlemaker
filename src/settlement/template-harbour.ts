@@ -121,9 +121,9 @@ export function harbourReach(site: Site, input?: AzgaarBurgInput) {
 /** A shore port can also belong to a river. Look for the nearest point
  * where its exposed bank meets the named shore, in either flow direction.
  * A nearby tributary or a survey end cap is not a river mouth. */
-export function distantPortJunction(site: Site, input: AzgaarBurgInput): Point | undefined {
+export function portJunction(site: Site, input: AzgaarBurgInput) {
   const id = input.waterfront?.riverId;
-  if ((!input.port && !input.river) || !id || !site.shorelines) return;
+  if (!id || !site.shorelines) return;
   const shore = portBody(site, input);
   if (!shore || shore.kind === 'river') return;
   const river = portBody(site, { ...input, harbourWaterKind: 'river', harbourRiverId: id });
@@ -135,12 +135,25 @@ export function distantPortJunction(site: Site, input: AzgaarBurgInput): Point |
       if ((!nearest || p.length < nearest.length) && river.owns(p)) nearest = p;
     }
   }
+  if (!nearest) return;
   // Keep the original marker if the junction is within a town's diameter
   // or there is too little surveyed land beyond it for a new centre.
   const { marketWalk, shoreReach } = harbourReach(site, input);
   const reach = Math.max(marketWalk, shoreReach);
-  if (nearest && nearest.length > 2 * reach && nearest.length + reach < (site.surveyRadiusM ?? Infinity))
-    return nearest;
+  const distant = nearest.length > 2 * reach && nearest.length + reach < (site.surveyRadiusM ?? Infinity);
+  // Use the local station for placement. Actual bridge spans are checked
+  // against the exposed banks when connecting streets.
+  let width = 0, distance = Infinity;
+  for (const channel of input.rivers ?? []) {
+    if (channel.id !== id) continue;
+    for (const [i, p] of channel.centreline.entries()) {
+      const d = Math.hypot(p.x - nearest.x, p.y - nearest.y);
+      if (d >= distance) continue;
+      distance = d;
+      width = channel.widthsM?.[i] ?? channel.widthM;
+    }
+  }
+  return { mouth: nearest, focus: distant ? nearest : undefined, width };
 }
 
 // A landing serving a hamlet needs room for one fishing skiff.

@@ -1,6 +1,6 @@
 import { fishingBanks } from './fishing-jetties.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
-import { distantPortJunction, harbourCandidates, harbourReach, type Harbour } from './template-harbour.js';
+import { HAMLET_PORT_LIMIT, harbourCandidates, harbourReach, portJunction, type Harbour } from './template-harbour.js';
 import { Point } from '../types/point.js';
 import { SeededRandom } from '../utils/random.js';
 import { boundsOfPoints, createBoundsIndex } from '../geom/bounds.js';
@@ -61,7 +61,7 @@ export function prepareApproaches(
   input?: AzgaarBurgInput,
   anchor: 'district' | 'market' = 'district',
   reserveRadius = 0,
-  reserveDock = false,
+  targetQuays = 0,
 ) {
   const random = new SeededRandom(seed);
   const stamps: Stamp[] = [];
@@ -151,7 +151,8 @@ export function prepareApproaches(
   // may itself be submerged, so test access from the proposed gate.
   const radius = Math.sqrt(site.population);
   const { marketWalk, shoreReach } = harbourReach(site, input);
-  const junction = input && anchor === 'market' ? distantPortJunction(site, input) : undefined;
+  const estuary = input && anchor === 'market' ? portJunction(site, input) : undefined;
+  const junction = estuary?.focus;
   let focus = origin;
   let docks: Harbour[] = [];
   if (input?.port && junction) {
@@ -198,9 +199,36 @@ export function prepareApproaches(
     }
     return best;
   }
-  // At a river mouth the market alone may fit on a narrow spit. Look
-  // inland on the marker's own bank for room for the whole old town.
+  const townRadius = reserveRadius || radius * 1.25;
+  const nearMouth = (p: Point) => !!estuary && Point.distance(p, estuary.mouth) <= 3 * townRadius;
+  // The survey origin can be kilometres from the mouth. Search from the
+  // chosen market, keeping the same bank and a dry route to the landing.
+  function roomAtMouth(start: Point, plaza: number, dock?: Harbour) {
+    if (!estuary || site.population < HAMLET_PORT_LIMIT || !nearMouth(start)) return;
+    // Leave room for a waterfront district on a wide channel. On a
+    // narrower river keep the bridgehead within reach of the market.
+    const desired = estuary.width > MAX_BRIDGE_SPAN
+      ? Math.min(townRadius * 1.4, radius * 2.4)
+      : townRadius * 0.8;
+    for (const clearance of [desired, desired * 0.75]) {
+      if (clearance <= plaza || fits(start, clearance)) break;
+      for (let i = 1; i <= 8; i++) {
+        let best: Point | undefined;
+        for (let j = 0; j < 24; j++) {
+          const p = advance(start, heading + (j * Math.PI) / 12, (i * clearance) / 4);
+          if (!fits(p, clearance) || drySegments(start, p, water)[0]?.[1] !== p) continue;
+          if (!dock) return p;
+          if (best && Point.distance(p, dock.landing) >= Point.distance(best, dock.landing)) continue;
+          const link = connect(p, dock.landing, dock);
+          if (link && !link.bridge) best = p;
+        }
+        if (best) return best;
+      }
+    }
+  }
+  // Multi-quay docks can instead serve a town across a short bridge.
   const reserve =
+    targetQuays >= 2 &&
     reserveRadius > 0 &&
     site.freshwaterIrrigation &&
     docks.length &&
@@ -256,7 +284,7 @@ export function prepareApproaches(
       const setback = Math.max(
         clearance + 14,
         radius * (site.flags.walls ? 1.65 : 1.1),
-        reserveDock ? portReach : 0,
+        targetQuays ? portReach : 0,
       );
       for (const dock of docks) {
         const normal = dock.inland.atan();
@@ -299,6 +327,12 @@ export function prepareApproaches(
     }
     if (!best) continue;
     harbour = best.dock;
+    const inland = !best.link.bridge && roomAtMouth(best.centre, t.radius, harbour);
+    if (inland) {
+      best.centre = inland;
+      best.angle = bearingTo(inland, harbour.landing);
+      best.link = { a: advance(inland, best.angle, t.radius), b: harbour.landing };
+    }
     // Face a real gate onto the quay. Prefer an orientation where the
     // remaining gates already line up with the external approaches.
     const options = t.exits
@@ -345,6 +379,7 @@ export function prepareApproaches(
         }
       }
       if (!centre) continue;
+      centre = roomAtMouth(centre, t.radius) ?? centre;
       const angle =
         !directions.length && nearby.length && nearby[0].p.length < t.radius * 2
           ? bearingTo(centre, nearby[0].p)
@@ -421,6 +456,7 @@ export function prepareApproaches(
     return false;
   }
   return {
+    atMouth: nearMouth(core),
     docks,
     approachLink,
     bearingTo,
