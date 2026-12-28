@@ -14,16 +14,19 @@ slots used by the generator and by portable skins.
 | Greens | 60 | Biome-specific green and ground variants | [symbols.json](../symbols/greens/symbols.json) |
 | Markers | 36 | Map markers, separate from automatic settlement placement | [markers.json](../symbols/markers/markers.json) |
 
-Counts exclude structure silhouettes and combined sprites. The four ordinary
-temperate housing slots also carry eight saved appearances each in
-`symbols/city/housing-variants.json`; these reuse the same slots and are not
-additional standalone catalogue SVGs. Every drawing has a
+Counts exclude structure silhouettes and combined sprites. Twenty city and
+thirteen village slots each carry eight appearances in their collection’s
+`housing-variants.json`. These appearances share slots and count once per slot. Every drawing has a
 standalone SVG: markers sit directly in their collection directory; the other
 collections use `individual/`. View boxes vary; preserve their aspect ratios.
 A drawing's presence in a download does not promise the engine automatically
 places it or that a portable skin can add a new placement category.
 
 ## Runtime slots and portable skins
+
+The [generated artwork index](../artwork/index.json) joins the collections to
+the current skin contract by exact ID. Follow the [art set guide](art-sets.md)
+to test a replacement against the public SVG renderer.
 
 The public `SKIN_SLOTS` catalogue contains **713 supported runtime slots**,
 including compatibility IDs. It provides each slot's view box, anchor, footprint,

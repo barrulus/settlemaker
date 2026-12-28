@@ -1,8 +1,8 @@
 # Authoring settlement skins
 
-This is the portable **skin format 1** contract for SettleMaker 3.1. Start here
-to create a personalised setting; the older `AssetSet` API is for trusted city
-rendering code and is not required to distribute a skin.
+Try the [art set walkthrough](art-sets.md) first. This page describes
+**skin format 1** for SettleMaker 5.0. The older `AssetSet` API is for trusted
+city rendering code. Portable skins use `createSkin` instead.
 
 A skin is a versioned JSON document containing SVG artwork, material colours,
 and optional named biomes. The same skin works with villages and cities in Node

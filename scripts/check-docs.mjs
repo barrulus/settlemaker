@@ -6,12 +6,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import ts from 'typescript';
-import { SETTLEMAKER_VERSION, SKIN_SLOTS, decodeBurgParam } from '../dist/index.js';
+import { SETTLEMAKER_VERSION, SKIN_SLOTS, decodeBurgParam, createSkin, generateSettlement } from '../dist/index.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const read = path => readFileSync(resolve(root, path), 'utf8');
-const pages = ['docs/migration-physical.md', 'README.md', 'docs/README.md', 'docs/getting-started.md', 'docs/api.md',
+const pages = ['artwork/README.md', 'scripts/art/README.md', 'src/assets/README.md', 'docs/art-sets.md',
+  'docs/migration-physical.md', 'README.md', 'docs/README.md', 'docs/getting-started.md', 'docs/api.md',
   'docs/appearance.md', 'docs/settlement-planning.md', 'docs/geojson.md', 'docs/scene-schema.md', 'docs/url-api.md', 'docs/water-context-v1.md',
   'docs/skins.md', 'docs/current-symbol-library.md', 'docs/artwork-integration.md',
   'docs/fmg-embed-zoom.md', 'docs/development.md', 'docs/test-urls.md', 'docs/gallery.md',
@@ -54,7 +55,14 @@ assert.equal(SETTLEMAKER_VERSION, pkg.version);
 assert.equal(Object.keys(SKIN_SLOTS).length, 713);
 const gallery = JSON.parse(read('docs/examples/gallery/fixtures.json'));
 assert.equal(gallery.generatorVersion, pkg.version, 'Regenerate the gallery for this release');
-for (const fixture of gallery.fixtures) {
+const copperline = createSkin(JSON.parse(read('docs/examples/copperline.skin.json')));
+const night = { ...gallery.fixtures.find(f => f.id === 'temperate-city'), id: 'temperate-city-night', theme: 'night' };
+for (const fixture of [...gallery.fixtures, night]) {
+  const { svg } = generateSettlement(fixture.burg, {
+    seed: fixture.seed, theme: fixture.theme, skin: fixture.skin ? copperline : undefined,
+  });
+  assert.ok(read('docs/examples/gallery/' + fixture.id + '.svg') === svg,
+    'Stale SVG for ' + fixture.id + '. Run npm run docs:images.');
   assert.equal(fixture.engine, fixture.burg.population <= 1000 ? 'village' : 'city');
   for (const ext of ['svg', 'png']) assert.ok(existsSync(join(root, `docs/examples/gallery/${fixture.id}.${ext}`)));
   if (fixture.previewUrl) {
@@ -71,9 +79,13 @@ const imports = code => code.replaceAll("from 'settlemaker'", `from '${entry}'`)
 function run(name, code) {
   const path = join(work, name + '.mjs');
   writeFileSync(path, imports(code));
-  try { execFileSync(process.execPath, [path], { cwd: work, stdio: 'pipe' }); }
-  catch (error) { throw new Error(`${name}: ${error.message}\n${error.stderr?.toString().slice(-3000) ?? ''}`); }
+  try { execFileSync(process.execPath, [path], { cwd: work, stdio: ['ignore', 'ignore', 'inherit'] }); }
+  catch (error) { throw new Error(`Example failed: ${name}`, { cause: error }); }
 }
+writeFileSync(join(work, 'my-set.skin.json'), read('artwork/sets/verdigris.skin.json'));
+run('art-sets', blocks('docs/art-sets.md', 'js')[0]);
+assert.ok(readFileSync(join(work, 'city.svg'), 'utf8').includes('verdigris-row'));
+assert.ok(readFileSync(join(work, 'village.svg'), 'utf8').includes('verdigris-cottage'));
 const quick = blocks('README.md', 'js');
 run('readme', quick.join('\n') + '\nif (!result.svg.includes("<svg") || !moonVillage.svg.includes("#68748c")) throw new Error("README output missing");');
 for (const [i, code] of blocks('docs/getting-started.md', 'js').entries()) run(`getting-started-${i}`, code);

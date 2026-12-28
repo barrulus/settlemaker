@@ -305,6 +305,8 @@ biomes can change both artwork and planning. Skins replace artwork for your sett
 
 ## Make it your own
 
+Start with the [art set guide](docs/art-sets.md) and [artwork directory](artwork/README.md).
+
 A skin is a JSON document loaded with `createSkin`. It can replace exact SVG
 slots, set material tokens and define named biomes that inherit existing terrain
 behaviour. Partial skins inherit any artwork they omit.

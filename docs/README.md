@@ -18,6 +18,8 @@ and the corresponding [source](../src/index.ts) are the complete type reference.
 
 ## Create a setting
 
+- [Build an art set](art-sets.md) with the Verdigris starter and fixed-seed comparison maps.
+- [Artwork directory](../artwork/README.md) with sources, generated files and a machine-readable slot index.
 - [Skin authoring](skins.md): portable JSON, SVG slots, biome inheritance and validation.
 - [Skin JSON schema](skins.schema.json): editor assistance for skin format 1.
 - [Current symbol library](current-symbol-library.md): downloadable collections versus runtime slots.
