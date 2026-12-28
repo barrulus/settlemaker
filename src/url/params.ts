@@ -228,7 +228,7 @@ export async function parseSettlementUrl(
       ...(bool(params, 'river') ? { river: true } : {}),
       ...(riverBearing !== undefined ? { riverBearing } : {}),
       ...(params.has('henge') ? { henge: bool(params, 'henge') } : {}),
-      ...(params.has('fishing') ? { fishing: bool(params, 'fishing') } : {}),
+      ...(params.has('fishing') ? { fishing: params.get('fishing') === 'beach' ? 'beach' : bool(params, 'fishing') } : {}),
       citadel: bool(params, 'citadel'),
       walls: bool(params, 'walls'),
       plaza: bool(params, 'plaza'),

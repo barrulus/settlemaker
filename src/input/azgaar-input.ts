@@ -66,8 +66,8 @@ export interface AzgaarBurgInput {
   river?: boolean;
   /** Downstream compass bearing for a generated inland river. Omit for a seeded direction. */
   riverBearing?: number;
-  /** Explicit fishing piers. Omit to retain automatic FMG landings. */
-  fishing?: boolean;
+  /** True for fishing piers, beach for a shore landing. Omit to retain automatic FMG landings. */
+  fishing?: boolean | 'beach';
   /** Request or suppress a stone circle. Omit for occasional village henges. */
   henge?: boolean;
   /** Requested harbour size when port is enabled. */

@@ -188,3 +188,17 @@ export function fishingJettyArtwork(ring: ScenePoint[], theme: RenderTheme): str
     + `<path transform="translate(${number(length-1)},0)" d="M.45,-.6Q.5,-.3.1,-.28a.31,.31 0 1 0 .21,.3a.2,.2 0 1 0 -.18,.2" fill="none" stroke="${light}" stroke-width=".07"/>`
     + '</g>';
 }
+
+/** The dry sill sits six metres up the bank. Only the bow touches water. */
+export function beachLandingArtwork(ring: ScenePoint[], theme: RenderTheme): string {
+  const [a, b, c] = ring;
+  const angle = Math.atan2(c.y - b.y, c.x - b.x) * 180 / Math.PI;
+  const { smInk: ink, smTimber: wood, roadCore: sand } = theme;
+  const transform = `translate(${number((a.x + b.x) / 2)},${number((a.y + b.y) / 2)}) rotate(${number(angle)})`;
+  return `<g data-landing="beach" transform="${transform}" stroke-linejoin="round">`
+    + `<path d="M0 0Q.8-3 3-3.4L5.7-3.8Q6 0 5.7 3.8L3 3.1Q1 3 0 0Z" fill="${sand}" opacity=".8"/>`
+    + `<path d="M1.6-1.3V1.3M2.8-1.25V1.25M4-1.3V1.3" stroke="${wood}" stroke-width=".24"/>`
+    + `<path d="M1.2-.5Q4-1.3 6.5 0Q4 1.3 1.2.5Z" fill="${wood}" stroke="${ink}" stroke-width=".15"/>`
+    + `<path d="M2-.52V.52M3.2-.6V.6M4.4-.53V.53" stroke="${sand}" stroke-width=".17"/>`
+    + `<path d="M1.3 0L.8 1.4" stroke="${ink}" stroke-width=".07"/><circle cx=".8" cy="1.4" r=".17" fill="${wood}"/></g>`;
+}

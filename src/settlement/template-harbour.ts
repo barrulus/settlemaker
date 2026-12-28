@@ -10,6 +10,8 @@ import { riverPolygons } from '../village/rivers.js';
 
 export interface Harbour {
   fishing?: boolean;
+  /** A dry haul-out with a skiff and no built pier. */
+  beach?: boolean;
   riverId?: string;
   kind: 'ocean' | 'lake' | 'river';
   landing: Point;

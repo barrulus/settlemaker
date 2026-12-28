@@ -20,7 +20,7 @@ import { linkedBuildingIds } from '../scene/symbol-buildings.js';
 import { WALL_GATE_CLEARANCE, wallTowerCanvas } from '../assets/fortification-dimensions.js';
 import { artworkPaintRadius } from '../assets/artwork-bounds.js';
 import { waterInView } from '../scene/water-view.js';
-import { fishingJettyArtwork, harbourArtwork } from './harbour-artwork.js';
+import { beachLandingArtwork, fishingJettyArtwork, harbourArtwork } from './harbour-artwork.js';
 import { harbourSolidRings } from '../scene/harbours.js';
 import { compactRoofStrokes, distantCrown, DisplayRoofs } from './display-detail.js';
 import { prepareRoofLighting } from './roof-lighting.js';
@@ -397,6 +397,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     parts.push('</g>');
   }
 
+  for (const p of L.piers) if (p.kind === 'beach-landing') parts.push(beachLandingArtwork(p.ring, theme));
   const jetties = L.piers.filter(p => p.kind === 'fishing-jetty');
   if (jetties.length) parts.push(`<g id="fishing-jetties" clip-path="url(#${clipId})">${jetties.map(p => fishingJettyArtwork(p.ring, theme)).join('')}</g>`);
   if(L.bridges?.length){parts.push('<g id="bridges">');for(const crossing of L.bridges)parts.push(`<g data-bridge="${crossing.id}">${bridgeArtwork(crossing.path,crossing.width,scene.biome,true)}</g>`);parts.push('</g>');}

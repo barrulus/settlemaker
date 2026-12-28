@@ -49,6 +49,36 @@ describe('builder water', () => {
     expect(withBuilderRiver({ ...input, riverBearing: 180 }, 7).rivers).toEqual(withBuilderRiver(input, 7).rivers);
   });
 
+  it('shares the north road at Aldford and ends the returning track at the pier', async () => {
+    const { burg, seedOverride: seed } = await parseSettlementUrl(new URLSearchParams({
+      name: 'Aldford', pop: '90', seed: '777353', walls: '1', plaza: '1', citadel: '1', port: '1',
+      oceanBearing: '167', river: '1', harbourSize: 'large', fishing: '0', biome: 'temperate',
+      roads: '326:royal,109:royal,173:trail,289:town',
+    }));
+    const plan = planStreetSettlement(burg, { seed });
+    expect(plan.unassigned).toBe(0);
+    expect(plan.blocked).toEqual([]);
+    expect(plan.exits).toHaveLength(3);
+    const approach = (deg: number) => plan.links.find(l => l.bearingDeg === deg)!;
+    for (const deg of [326, 109, 173, 289]) {
+      const { a, b } = approach(deg);
+      expect(b.subtract(a).norm().dot(bearingVector(deg))).toBeCloseTo(1);
+    }
+    const fork = approach(289).a;
+    expect(Point.distance(fork, plan.core)).toBeGreaterThan(100);
+    expect(plan.links.some(l => l.a === approach(326).b && l.b === fork)).toBe(true);
+    const access = plan.links.filter(l => l.a === approach(173).b);
+    expect(access).toHaveLength(1);
+    expect(access[0].b).toBe(plan.harbour!.landing);
+    for (const { a, b } of plan.links) expect(drySegments(a, b, plan.water)[0]?.[1]).toBe(b);
+
+    const through = planStreetSettlement({ ...burg, roadBearings: burg.roadBearings!.map(
+      r => typeof r === 'number' ? r : { ...r, through: true },
+    ) }, { seed });
+    expect(through.exits).toHaveLength(4);
+    expect(through.links.filter(l => l.bearingDeg != null && l.a === through.core)).toHaveLength(4);
+  });
+
   it.each([
     [4500, 27], // Aldford's footpath originally followed the channel for 114 m.
     [1000, 0],  // A short approach leaves little room to turn at the near bank.

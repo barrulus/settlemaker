@@ -2,7 +2,7 @@ import { streetHenge, wantsHenge } from './street-henge.js';
 import { streetJetties } from './fishing-jetties.js';
 import { Point } from '../types/point.js';
 import { SeededRandom } from '../utils/random.js';
-import { isRoadClass, laneWidth } from '../village/route-class.js';
+import { classRank, isRoadClass, laneWidth } from '../village/route-class.js';
 import type { Site, SiteRoute } from '../village/types.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
 import { resolveSettlementEngine } from '../input/settlement-engine.js';
@@ -743,6 +743,7 @@ function extendRoads(
     }
     return crossing;
   }
+  const local: { road: Link; route: SiteRoute; leg: Link; exit: Link }[] = [];
   for (const road of links.slice()) {
     if (road.bearingDeg == null) continue;
     const route = routes.find((r) => r.bearingDeg === road.bearingDeg);
@@ -797,6 +798,13 @@ function extendRoads(
         if (leg.bridge) network.bridges.push(leg);
       }
     }
+    if (
+      hamlet && route && !route.through && route.routeId == null &&
+      route.followsRiver == null && route.relief == null &&
+      road.a === core && !road.bridge && !leg.bridge && !road.ferry
+    ) {
+      local.push({ road, route, leg, exit: next ?? leg });
+    }
     if (road.pathWidth) {
       leg.pathWidth = road.pathWidth;
       if (next) next.pathWidth = road.pathWidth;
@@ -832,7 +840,57 @@ function extendRoads(
             clearQuays(l.b, spur.b),
         )
         .sort((x, y) => dist(x.b, spur.b) - dist(y.b, spur.b))[0];
-      if (junction) spur.a = junction.b;
+      if (!junction) continue;
+      spur.a = junction.b;
+      // A local track aimed at the pier can end there. Do not send it
+      // back through the village in search of a second way out.
+      const track = local.find(({ road }) => road === junction);
+      if (track && junction.pathWidth && track.exit.b.subtract(core).dot(junction.b.subtract(core)) < 0) {
+        const { leg, exit } = track;
+        links.splice(links.indexOf(leg), 1);
+        if (exit !== leg) links.splice(links.indexOf(exit), 1);
+        exits.splice(exits.indexOf(exit), 1);
+        local.splice(local.indexOf(track), 1);
+        spur.pathWidth = junction.pathWidth;
+      }
+    }
+  }
+  // A bank can turn different bearings into parallel roads through a
+  // hamlet. Share the stronger approach up to a fork outside the houses.
+  // Keep both compass legs and exits, and leave surveyed routes alone.
+  const candidates = local
+    .filter(({ leg, exit }) => leg === exit)
+    .sort((a, b) => classRank(a.route.type) - classRank(b.route.type));
+  for (const [i, { road: main, leg: trunk }] of candidates.entries()) {
+    if (main.a !== core || dist(trunk.a, trunk.b) < 2 * margin) continue;
+    const axis = trunk.b.subtract(trunk.a).norm();
+    for (const { road, leg } of candidates.slice(i + 1)) {
+      const dir = road.b.subtract(road.a).norm();
+      if (
+        road.a !== core ||
+        axis.dot(leg.b.subtract(leg.a).norm()) < 0.96 ||
+        Math.abs(axis.dot(dir)) > 0.9 ||
+        dist(trunk.a, leg.a) > 60 ||
+        links.some((l) => l !== leg && (l.a === road.b || l.b === road.b && l !== road))
+      ) continue;
+      const fork = trunk.a.add(axis.scale(margin));
+      const turn = fork.add(dir.scale(18));
+      const end = turn.add(axis.scale(run));
+      if (end.length >= limit || !clearRoad(fork, turn, 5) || !clearRoad(turn, end, 7)) continue;
+      const crosses = (a: Point, b: Point) => links.some((l) =>
+        l !== leg && l !== road && l !== trunk && nearSegment(a, b, l.a, l.b, 5),
+      );
+      if (crosses(fork, turn) || crosses(turn, end)) continue;
+      // Let the roads diverge again where the bank allows it.
+      const away = -Math.sign(axis.rotate90().dot(dir));
+      const open = fork.add(unit(axis.atan() + away * Math.PI / 12).scale(dist(fork, trunk.b)));
+      if (open.length < limit && clearRoad(fork, open, 7) && !crosses(fork, open)) trunk.b = open;
+      links.push({ a: trunk.a, b: fork, pathWidth: trunk.pathWidth });
+      trunk.a = fork;
+      road.a = fork;
+      road.b = leg.a = turn;
+      leg.b = end;
+      break;
     }
   }
   // With no surveyed approaches, a large city still needs roads to its
