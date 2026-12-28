@@ -1,11 +1,16 @@
 import { CLIMATE_TERRAIN } from './climate-terrain.js';
+import type { AzgaarBurgInput } from '../input/azgaar-input.js';
 import type { Biome } from './biomes.js';
+
+function plantSlots(base: Biome, plants: string[]) {
+  return plants.flatMap(kind => ['a', 'b', 'c'].map(v =>
+    'sm-flora-' + kind + '-' + v + (base === 'tundra' && v === 'c' ? '-snow' : '') + '--' + base));
+}
 
 // Codes, labels and legend swatches follow FMG. Terrain, plants and crops
 // are artistic defaults using the available Natural regional drawings.
 function profile(code: keyof typeof CLIMATE_TERRAIN, name: string, color: string, base: Biome, plants: string[], crops: string[]) {
-  const flora = plants.flatMap(kind => ['a', 'b', 'c'].map(v =>
-    'sm-flora-' + kind + '-' + v + (base === 'tundra' && v === 'c' ? '-snow' : '') + '--' + base));
+  const flora = plantSlots(base, plants);
   const fields = crops.map(kind => 'sm-field-' + kind + '--' + base);
   Object.freeze(flora);
   Object.freeze(fields);
@@ -50,10 +55,63 @@ const index = new Map(KOPPEN_CLASSES.flatMap(entry =>
   [entry.code, entry.name].map(label => [label.toLowerCase(), entry] as const)));
 
 export function koppenFor(value?: string) {
-  return index.get(value?.trim().toLowerCase() ?? '');
+  return typeof value === 'string' ? index.get(value.trim().toLowerCase()) : undefined;
 }
 
 /** Preserve the established regional preset when explicitly named. */
 export function climateProfile(value?: string) {
   return value?.trim().toLowerCase() === 'tundra' ? undefined : koppenFor(value);
+}
+
+/** Planners use the climate's regional kit. Retain local ecology separately. */
+export function planningClimate(burg: AzgaarBurgInput) {
+  const climate = koppenFor(burg.koppen);
+  return climate
+    ? { input: { ...burg, biome: climate.code }, localBiome: burg.biome }
+    : { input: burg, localBiome: undefined };
+}
+
+// Local cover changes the number and mix of plants within a climate's
+// growing conditions. Wet species remain restricted to waterside sites.
+function cover(region: Biome, density: number, plants: string[], bank: string[]) {
+  const flora = plantSlots(region, plants);
+  const wetFlora = plantSlots(region, bank);
+  Object.freeze(flora);
+  Object.freeze(wetFlora);
+  return { region, density, flora, wetFlora };
+}
+
+const woodland = cover('temperate', 1, ['oak', 'beech', 'birch', 'wood-fern'], ['willow', 'reedbed']);
+const rainforest = cover('tropical', 1, ['rainforest-canopy', 'tree-fern', 'jungle-vines'], ['elephant-ear', 'wetland-reeds']);
+const heath = cover('tundra', .6, ['dwarf-willow', 'heather', 'moss-cushion'], ['sedge-tussock', 'cottongrass']);
+const desert = cover('desert', .3, ['thorn-scrub', 'dry-bunchgrass'], ['acacia', 'date-palm']);
+const coastal = cover('coastal', .7, ['maritime-heath', 'dune-sedge', 'windswept-pine'], ['saltmarsh-rush', 'sea-lavender']);
+const grassland = cover('temperate', .22, ['meadow-flowers', 'bramble', 'hawthorn'], ['reedbed', 'willow']);
+const localCover = new Map([
+  ['temperate deciduous forest', woodland], ['temperate', woodland],
+  ['temperate rainforest', cover('temperate', 1, ['spruce', 'beech', 'wood-fern'], ['willow', 'reedbed'])],
+  ['taiga', cover('temperate', .9, ['spruce', 'spruce', 'birch'], ['willow'])],
+  ['wetland', cover('temperate', .7, ['birch', 'meadow-flowers'], ['willow', 'reedbed', 'reedbed'])],
+  ['grassland', grassland], ['steppe', grassland],
+  ['tropical rainforest', rainforest], ['tropical', rainforest],
+  ['tropical seasonal forest', cover('tropical', .8, ['fig', 'bamboo', 'broadleaf-fern'], ['wetland-reeds'])],
+  ['savanna', cover('tropical', .35, ['fan-palm', 'understory-shrub'], ['wetland-reeds'])],
+  ['hot desert', desert], ['desert', desert],
+  ['cold desert', cover('desert', .3, ['sage-scrub', 'saltbush', 'deadwood'], ['oasis-reeds'])],
+  ['marine', coastal], ['coastal', coastal], ['tundra', heath],
+  ['glacier', cover('tundra', 0, [], [])],
+]);
+
+/** Apply local ecology only when a separate, recognised climate was supplied. */
+export function settlementLandscape(region?: string, localBiome?: string):
+  (typeof KOPPEN_CLASSES[number] & { wetFlora?: string[]; floraRegion?: Biome }) | undefined {
+  const climate = climateProfile(region);
+  const local = typeof localBiome === 'string' && localCover.get(localBiome.trim().toLowerCase());
+  if (!climate || !local || !climate.flora.length) return climate;
+  const { density, flora, wetFlora } = local;
+  const { rate, dense } = climate.terrain;
+  return {
+    ...climate, flora, wetFlora, floraRegion: density ? local.region : undefined, fields: density ? climate.fields : [],
+    terrain: { ...climate.terrain, rate: rate * density, dense: density < .5 ? .14 : dense },
+  };
 }

@@ -20,6 +20,12 @@ The colour is a legend swatch. Ice cap (EF) omits planted vegetation and crops.
 Use `ET` to request the climate profile explicitly. The existing regional
 name `tundra` keeps its broader plant selection.
 
+A separate `koppen` value selects climate materials, the growing conditions
+and the regional drawing family. The FMG `biome` then selects local plant
+species, bank vegetation and cover density. For example, compare `Grassland`
+and `Temperate deciduous forest` at the same seed with `koppen: 'Cfc'`.
+Both keep the same climate and layout. Ice caps and glaciers stay bare.
+
 ## Choose the planner independently
 
 The engine choice is generation data. Save it on the burg alongside population,

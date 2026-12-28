@@ -8,7 +8,7 @@ import { coverageExceeded, WaterContextError } from '../input/water-context.js';
 import { paletteForTheme, type ThemeName } from '../output/palette.js';
 import type { RenderTheme } from '../output/render-theme.js';
 import type { SettlementSkin } from '../assets/skins.js';
-import { climateProfile } from '../appearance/climates.js';
+import { koppenFor, planningClimate, settlementLandscape } from '../appearance/climates.js';
 import { biomeLandscape, skinBiomeFor } from '../assets/skins.js';
 import { resolveDevelopment, type DevelopmentOptions } from './development.js';
 import { allocateResidents, type SettlementModel } from './model.js';
@@ -62,21 +62,21 @@ export interface PlannedSettlement {
 
 /** One physical planning pipeline. The development preset selects a layout
  * technique, followed by common resident, landscape, rendering and export stages. */
-export function createSettlementModel(input: AzgaarBurgInput, options: SettlementOptions = {}): SettlementModel {
-  if (input.biome == null && input.koppen) input = { ...input, biome: input.koppen };
+export function createSettlementModel(burg: AzgaarBurgInput, options: SettlementOptions = {}): SettlementModel {
+  const { input: source, localBiome } = planningClimate(burg);
   for (const key of ['svg', 'geojson', 'village'] as const) {
     if ((options as Record<string, unknown>)[key] !== undefined) {
       throw new TypeError(`The ${key} generation option is retired. Use theme, style, skin and render for physical output; GeoJSON always uses settlemaker/physical-plan.`);
     }
   }
   if (options.farmland !== undefined && typeof options.farmland !== 'boolean') throw new RangeError('farmland must be boolean');
-  const farmland = options.farmland ?? (input.population <= VILLAGE_POP_CEILING);
-  const preset = resolveSettlementEngine(input.population, options.engine ?? input.engine);
-  const development = resolveDevelopment(input.population, input.walls, options.development ?? { preset });
+  const farmland = options.farmland ?? (source.population <= VILLAGE_POP_CEILING);
+  const preset = resolveSettlementEngine(source.population, options.engine ?? source.engine);
+  const development = resolveDevelopment(source.population, source.walls, options.development ?? { preset });
   if (options.theme !== undefined) paletteForTheme(options.theme);
-  const seed = options.seed ?? seedFromString(input.name);
+  const seed = options.seed ?? seedFromString(source.name);
   if (!Number.isSafeInteger(seed)) throw new RangeError('seed must be a safe integer');
-  input = withBuilderRiver(input, seed);
+  const input = withBuilderRiver(source, seed);
   let frontage = inferWaterfront(input, development, seed);
   try {
     const effective = options.skin ? { ...frontage.input, biome: skinBiomeFor(options.skin, input.biome).base } : frontage.input;
@@ -194,7 +194,7 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     timeGenerationStage('rural', observe, () => addRuralHousing(layout, development, seed));
     residents = timeGenerationStage('residents', observe, assign);
     addFishingJetties(layout, frontage.input);
-    const landscape = options.skin ? biomeLandscape(options.skin, input.biome) : climateProfile(input.biome);
+    const landscape = options.skin ? biomeLandscape(options.skin, input.biome, localBiome) : settlementLandscape(input.biome, localBiome);
     if (landscape?.code) layout.scene.climate = landscape.code;
     timeGenerationStage('landscape', observe, () => dressSettlement(layout, seed, farmland, landscape));
     const diagnostics = [...layout.diagnostics];
@@ -235,6 +235,6 @@ export function planSettlement(input: AzgaarBurgInput, options: SettlementOption
   const model = createSettlementModel(input, options);
   const palette = options.theme === undefined ? undefined : paletteForTheme(options.theme);
   return { kind: 'planned', model,
-    svg: timeGenerationStage('svg', options.onStageTiming, () => renderSettlement(model, { ...options.render, palette, theme: options.style, skin: options.skin, skinBiome: input.biome ?? input.koppen })),
+    svg: timeGenerationStage('svg', options.onStageTiming, () => renderSettlement(model, { ...options.render, palette, theme: options.style, skin: options.skin, skinBiome: koppenFor(input.koppen)?.code ?? input.biome })),
     geojson: timeGenerationStage('geojson', options.onStageTiming, () => exportSettlement(model)) };
 }

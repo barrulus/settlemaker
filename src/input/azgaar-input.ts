@@ -90,7 +90,7 @@ export interface AzgaarBurgInput {
   coreCapacity?: number;
   /** Regional name, FMG Köppen code or label, or a loaded pack biome. */
   biome?: string;
-  /** Optional FMG climate when no explicit biome is supplied. */
+  /** FMG Köppen code or label for climate. A separate biome supplies local vegetation. */
   koppen?: string;
   /** Trade-center burg — guarantees a market/plaza ward (Azgaar wishlist). */
   trade?: boolean;

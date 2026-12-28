@@ -68,7 +68,7 @@ To make your own, add a key under `biomes` in `pack.json`. Put regional drawings
 
 Choose a terrain base from `temperate`, `desert`, `tundra`, `tropical`, `coastal` or `steppe`. Omit lists to inherit defaults. Repeat a slot to increase its frequency. Base terrain still controls where farmland and water can occur.
 
-`climates.json` lists all 30 FMG Köppen codes, names, legend colours and Natural profiles. Use `biome=Cwb` or `koppen=Cwb` on an FMG URL. Pass `biome: 'Cwb'` in the library. A burg can also supply `koppen` when `biome` is absent. To override that class, use a lowercase `cwb` biome key and its terrain base in your pack. FMG legend colours identify classes and do not recolour the ground.
+`climates.json` lists all 30 FMG Köppen codes, names, legend colours and Natural profiles. Use `biome=Cwb` or `koppen=Cwb` on an FMG URL. Pass `biome: 'Cwb'` in the library. For a combined FMG input, pass `koppen: 'Cwb'` and a local `biome` such as `Grassland`. Explicit pack plant lists override the local defaults. To override that class, use a lowercase `cwb` biome key and its terrain base in your pack. FMG legend colours identify classes and do not recolour the ground.
 
 Each profile has a `terrain` record. Its `cover`, planting rate, cultivated fraction and Natural colours affect the settlement even at town scale. Cfc uses coastal building drawings with slate roofs and scattered pasture. The street renderer also draws heath, rock seams and peat pools. Cfb uses dense woodland and a mix of meadow, grain and orchard.
 
