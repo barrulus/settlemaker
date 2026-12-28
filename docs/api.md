@@ -89,7 +89,8 @@ Azgaar map or database to use it.
 | `temple` | `boolean` | Required; requests religious features, interpreted by each planner. |
 | `shanty` | `boolean` | Required; city shanty request. |
 | `capital` | `boolean` | Required; city capital/administrative request. |
-| `biome` | `string` | Optional; terrain and artwork selection, or a named biome from the supplied skin. |
+| `biome` | `string` | Local vegetation and cover when paired with a recognised climate. Otherwise selects terrain and artwork, including named pack biomes. |
+| `koppen` | `string` | Optional FMG climate code or name. For example, pair `Cfc` with `biome: 'Grassland'` for sparse planting on subpolar oceanic terrain. |
 | `roadBearings` | `RoadBearingInput[]` | Optional; actual external approaches. See [roads](#roads). |
 | `oceanBearing` | `number` | Optional compass bearing for a generated coast when explicit water does not take precedence. |
 | `harbourSize` | `'large'` or `'small'` | Optional city harbour scale, used with `port: true`. |

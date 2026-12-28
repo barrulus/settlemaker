@@ -1,3 +1,4 @@
+import { planningClimate } from '../appearance/climates.js';
 import { withBuilderRiver } from './builder-river.js';
 import { seedFromString, type AzgaarBurgInput } from '../input/azgaar-input.js';
 import { VILLAGE_POP_CEILING } from '../input/settlement-engine.js';
@@ -16,8 +17,8 @@ export interface StreetOptions {
 
 /** Local metres, anchored at the supplied burg. Includes the final banks
  * used for siting, so a renderer never needs to reconstruct the survey. */
-export function planStreetSettlement(input: AzgaarBurgInput, options: StreetOptions = {}) {
-  if (input.biome == null && input.koppen) input = { ...input, biome: input.koppen };
+export function planStreetSettlement(burg: AzgaarBurgInput, options: StreetOptions = {}) {
+  const { input, localBiome } = planningClimate(burg);
   const seed = options.seed ?? seedFromString(input.name);
   if (!Number.isSafeInteger(seed)) throw new RangeError('seed must be a safe integer');
   const survey = withBuilderRiver(options.bends === false ? input : illustrateRivers(input, seed), seed);
@@ -31,6 +32,7 @@ export function planStreetSettlement(input: AzgaarBurgInput, options: StreetOpti
     population: site.population,
     group: site.group,
     biome: input.biome ?? site.biome,
+    ...(localBiome && { localBiome }),
     surveyRadiusM: site.surveyRadiusM,
     farmland,
   };

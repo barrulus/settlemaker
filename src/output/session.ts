@@ -1,3 +1,4 @@
+import { koppenFor } from '../appearance/climates.js';
 import { createSettlementModel, type SettlementOptions } from '../settlement/generate.js';
 import { renderPhysicalScene, exportSettlement, type SettlementGeoJson } from '../settlement/output.js';
 import type { SettlementModel } from '../settlement/model.js';
@@ -86,7 +87,7 @@ export function createSettlementSession(input: AzgaarBurgInput, options: Settlem
   const stages:GenerationStageTiming[]=[];
   const model=createSettlementModel(input,{...options,onStageTiming:timing=>{stages.push(timing);options.onStageTiming?.(timing);}});
   const modelDuration=performance.now()-started;
-  const base:AssembleOptions={skin:options.skin,skinBiome:input.biome,
+  const base:AssembleOptions={skin:options.skin,skinBiome:koppenFor(input.koppen)?.code ?? input.biome,
     palette:options.theme===undefined?undefined:paletteForTheme(options.theme),
     theme:options.style};
   const appearance=(change?:SessionAppearance):AssembleOptions=>({...base,

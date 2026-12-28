@@ -51,6 +51,18 @@ Verify support in the host environment. The library provides no compression
 polyfill. The full [input reference](api.md#burg-input) is shared with direct
 library calls; always supply all required flags explicitly.
 
+## FMG climate and local biome
+
+Send the burg cell’s Köppen code in `koppen` and its local biome name in
+`biome`. For example, `/fmg?name=Aldford&pop=10500&seed=253415&koppen=Cfc&biome=Temperate%20deciduous%20forest`
+selects subpolar oceanic terrain with deciduous vegetation.
+
+For `?i=` and `#i=` links, put both fields inside the existing `burg` object
+before encoding. Flat input parameters alongside `i` are ignored. Keep the
+version, seed, water survey, road data and other burg fields unchanged.
+Omit an unavailable climate. An unknown code falls back to the existing
+biome behaviour. An unknown local biome uses the climate’s default plants.
+
 ## Compressed payload
 
 `i=` contains this envelope:
@@ -61,6 +73,8 @@ library calls; always supply all required flags explicitly.
   "burg": {
     "name": "Ashford",
     "population": 300,
+    "koppen": "Cfc",
+    "biome": "Temperate deciduous forest",
     "port": false,
     "citadel": false,
     "walls": false,
@@ -197,8 +211,8 @@ https://settlemaker.com/fmg?name=Ashford&pop=300&seed=2&biome=temperate&plaza=1&
 | `engine` | `auto` (default), `village` or `city`; saved as `burg.engine` in compressed inputs. Invalid values throw an `engine` error. |
 | `seed` | Optional numeric seed. |
 | `port`, `citadel`, `walls`, `plaza`, `temple`, `shanty`, `capital`, `trade` | True for `1` or `true`; otherwise false. |
-| `biome` | Native region, FMG Köppen code or class name. For example, `Cwb` selects Subtropical highland. |
-| `koppen` | FMG climate when `biome` is absent. Both URL inputs and compressed burg objects accept this field. |
+| `biome` | Local vegetation and cover with a valid `koppen`. On its own accepts a native region, FMG biome, Köppen code or class name. |
+| `koppen` | Köppen code or class name. Sets climate, terrain colours, regional architecture and crops. |
 | `urbanDensity`, `coreCapacity` | Optional positive numbers. |
 | `oceanBearing` | Generates a coast at this bearing, clockwise from north in degrees. Omit for an inland settlement. |
 | `river` | `1` generates a seeded river. With a coast, it flows into the sea. Supplied water surveys take precedence. |

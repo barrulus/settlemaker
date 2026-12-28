@@ -241,7 +241,8 @@ export async function parseSettlementUrl(
       ...(bool(params, 'trade') ? { trade: true } : {}),
       ...(oceanBearing !== undefined ? { oceanBearing } : {}),
       ...(harbourSizeRaw === 'large' || harbourSizeRaw === 'small' ? { harbourSize: harbourSizeRaw } : {}),
-      ...((params.has('biome') || params.has('koppen')) ? { biome: params.get('biome') ?? params.get('koppen')! } : {}),
+      ...(params.has('biome') ? { biome: params.get('biome')! } : {}),
+      ...(params.has('koppen') ? { koppen: params.get('koppen')! } : {}),
       ...(roadsRaw !== null ? { roadBearings: parseRoads(roadsRaw) } : {}),
       ...(urbanDensity !== undefined && urbanDensity > 0 ? { urbanDensity } : {}),
       ...(coreCapacity !== undefined && coreCapacity > 0 ? { coreCapacity } : {}),
@@ -254,10 +255,6 @@ export async function parseSettlementUrl(
     random = true;
   }
 
-  if (burg.biome == null && typeof burg.koppen === 'string') {
-    const { koppen, ...rest } = burg;
-    burg = { ...rest, biome: koppen };
-  }
   try { resolveSettlementEngine(burg.population, burg.engine); }
   catch (error) { throw new UrlCodecError('engine', (error as Error).message); }
 
