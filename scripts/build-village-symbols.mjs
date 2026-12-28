@@ -13,7 +13,7 @@ const fallback=svg=>svg.replace(/var\(--[^,]+,\s*([^\)]+)\)/g,'$1');
 const assets={},symbols={},variants={};
 for(const id of ids) {
   const a=drawVillage(id);assets[id]=a;
-  if(ruralHousingForms.has(a.family))variants[id]=Array.from({length:ruralVariantCount},(_,i)=>{
+  if(ruralHousingForms.has(a.family)||id==='sm-hut--desert')variants[id]=Array.from({length:ruralVariantCount},(_,i)=>{
     const {body,sil}=drawVillage(id,i);return {body,sil};
   });
   // Measure the full body + shadow support with a padded viewport, so tile
