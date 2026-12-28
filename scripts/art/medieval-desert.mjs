@@ -45,42 +45,112 @@ export function desertRoof(family, variant = 0, options = {}) {
     const p = 1.65 + q % 3 * .18;
     const inner = [[p + drift * .3, p], [w - p, p + .2], [w - p - .12, h - p], [p + .18, h - p - .2]];
     body += shape(inner, roof, .22, 'stroke-opacity=".3"', 1.1);
+    // Recess the walking surface inside the coping. Keep all relief inside
+    // the surveyed panel, including on the tiny vents above larger terraces.
+    const point = (u, v) => local([u, v]).map(fmt).join(',');
+    const grain = value => Math.round(value*4)/4;
+    const wash = (d, fill, opacity) => `<path d="${d}" fill="${fill}" opacity="${opacity}"/>`;
+    const box = (u, v, a, b) =>
+      `M${point(u,v)}L${point(u+a,v)} ${point(u+a,v+b)} ${point(u,v+b)}Z`;
+    const right = w - p, bottom = h - p;
+    if (w > 10 && h > 10) {
+      body += wash(box(p+.5,p+.5,right-p-1,bottom-p-1), light, .16 + .045 * (q % 3));
+      body += shape([[p+.24,p+.12],[right-.2,p+.35],[right-.25,p+1.5],[p+1.2,p+2],
+        [p+1.5,bottom-.4],[p+.3,bottom-.4]], ink, 0, 'opacity=".44"', .32);
+      body += wash(`M${point(p+.7,p+.8)}L${point(right-.7,p+.8)} ${point(right-.7,p+2.6)} ${point(p+2.6,p+3.2)} ${point(p+2,bottom-.6)} ${point(p+.7,bottom-.6)}Z`,ink,.22);
+      body += line([[.85,h-1],[w-1,h-.85],[w-.7,1.2]],.75,.48);
+      body += wash(box(p+1,bottom-.72,right-p-2,.55), light, .68);
+    }
+
+    // Group trowel strokes by tone. The seed belongs to the drawing, so
+    // requesting another scale, palette or export cannot move the blemishes.
+    if (w > 14 && h > 14 && x1-x0 > 6 && y1-y0 > 6) {
+      let seed = (q+1)*97 + Math.round(x0*431+y0*17+w*47+h*29);
+      const random = () => (seed = Math.imul(seed,1664525)+1013904223 >>> 0) / 4294967296;
+      const count = Math.min(38, Math.ceil((x1-x0)*(y1-y0)/46));
+      // Broad patches of surviving limewash under the finer plaster grain.
+      // Work in relative panel coordinates, even on long cloister wings.
+      const inside = (a,b) => point(p+1+(right-p-2)*a, p+1+(bottom-p-2)*b);
+      for (let i=0; i<3; i++) {
+        const u = random()*.48, v = random()*.63;
+        const patch = [[0,.08],[.11,.06],[.12,.02],[.32,0],[.42,.05],[.5,.03],
+          [.46,.2],[.35,.23],[.31,.31],[.22,.27],[.18,.32],[.04,.26]];
+        body += wash('M'+patch.map(([a,b])=>inside(u+a,v+b)).join(' ')+'Z',i===1?ink:light,.1);
+      }
+      for (const [paint, opacity] of [[light,.28],[ink,.21]]) {
+        let d = '';
+        for (let i=0; i<count; i++) {
+          const u = p+2+random()*(right-p-5), v = p+2+random()*(bottom-p-4);
+          const a = Math.min((right-u)*.8, (.35+random()*1.6)*(i%4 ? 1 : 3));
+          const b = Math.min(bottom-v-1, a*(.18+random()*.39));
+          const [ox,oy] = local([u,v]);
+          // Quarter-unit grain keeps packed drawings compact at sprite resolution.
+          d += `M${grain(ox)},${grain(oy)}q${grain(a*s*.7)},${-grain(b*s)} ${grain(a*s)},0l${-grain(a*s*.7)},${grain(b*s*.65)}Z`;
+        }
+        body += wash(d,paint,opacity);
+      }
+      for (let i=0; i<Math.min(4, count/6); i++) {
+        const u=p+2+random()*(right-p-6),v=p+2+random()*(bottom-p-6);
+        body += line([[u,v],[u+1.1,v+.6],[u+2.2,v+.4],[u+3,v+1.7]],.24,.37);
+      }
+    }
+    // Staggered capstones on the sunlit edges.
+    let joints = '';
+    for (let v=3+q%3; v<h-2; v+=5.8)
+      joints += `M${point(.6,v)}L${point(p,v+.15)}M${point(right,v-.5)}L${point(w-.65,v-.29)}`;
+    for (let u=3+q%2; u<w-2; u+=6.3)
+      joints += `M${point(u,.5)}L${point(u+.15,p)}M${point(u-.3,bottom)}L${point(u-.5,h-.75)}`;
+    if (joints) body += `<path d="${joints}" fill="none" stroke="${ink}" stroke-width="${fmt(.34*s)}" opacity=".52"/>`;
+
     // These are opposing upright parapet faces, not two invented roof slopes.
     // Keep the walking terrace out of the renderer's paired roof-face recolour.
     body += shape([[p + drift * .3, p], [p + .7, p + .65], [p + .75, h - p - .65], [p + .18, h - p - .2]], light, 0, 'data-roof-face="negative"', .3);
     body += shape([[w - p, p + .2], [w - p - .65, p + .8], [w - p - .72, h - p - .65], [w - p - .12, h - p]], roof, 0, 'data-roof-face="positive"', .3);
 
-    // Uneven lime repairs and a few hairline cracks avoid a ruled paving grid.
-    if (w > 11 && h > 13) {
-      for (let i = 0; i < 3; i++) {
-        const u = p + 2 + ((q * 7 + i * 13) % 19) / 19 * (w - 2 * p - 7);
-        const v = p + 3 + ((q * 3 + i * 11) % 23) / 23 * (h - 2 * p - 8);
-        body += shape([[u, v], [u + 2.9, v - .25], [u + 3.6, v + 1.5], [u + 1.1, v + 2]], light, 0, 'opacity=".21"', .9);
-        if ((q + i) % 2 === 0) body += line([[u, v + 3.1], [u + 1.2, v + 2.9], [u + 2, v + 3.4]], .22, .18);
+    // Stretched fabric, with a sagging seam between the two poles. The cloth
+    // uses the regional accent so it follows both skins and the Styles viewer.
+    function awning(u,v,a,b,cloth) {
+      body += wash(box(u+1,v+1.8,a,b),ink,.51);
+      const stripe = (i,k) => {
+        const t = u+a*i, end=u+a*k;
+        return `M${point(t,v)}Q${point((t+end)/2,v+.7)} ${point(end,v)}L${point(end-.3,v+b)}Q${point((t+end)/2,v+b-.6)} ${point(t+.15,v+b)}Z`;
+      };
+      body += wash(stripe(0,1),cloth,1);
+      for(let i=0;i<5;i++)body+=wash(stripe(i/5,(i+1)/5),i%2?light:ink,i%2?.67:.16);
+      body += line([[u,v+b],[u+a-.3,v+b],[u+a,v]],.38,.85);
+      for(const X of [u,u+a])for(const Y of [v,v+b])body+=circle(X,Y,.48,wall,.22);
+    }
+
+    // Leave the central lanterns and the street arcade clear on civic roofs.
+    if (family.key==='market-hall' && x1-x0>35) {
+      for (const u of [6,w-28]) awning(u,h-20,21,9,accent);
+      for (const u of [7,w-19]) {
+        body += wash(box(u+1,7,12,9),ink,.48)+wash(box(u,5,12,9),light,.97);
+        body += wash(box(u+1,6,10,7),ink,.8);
+        for(let i=0;i<5;i++)body+=wash(box(u+1.3+i*1.95,6.3,1.48,6.4),roof,.96);
       }
+    } else if (['guildhall','workshop','bathhouse'].includes(family.key) && x1-x0>35 && y1-y0>22) {
+      awning(5,h-16,Math.min(15,w*.22),7,family.key==='bathhouse'?wall:accent);
     }
-    // Broken coping joints are sparse and alternate rather than striping roofs.
-    for (let v = 4 + q % 3; v < h - 3; v += 8.7) {
-      body += line([[.7, v], [p - .25, v + .13]], .24, .28);
-      if (Math.round(v + q) % 3) body += line([[w - p + .25, v + .8], [w - .7, v + 1]], .24, .25);
-    }
-    for (let u = 4 + q % 2; u < w - 3; u += 9.3)
-      body += line([[u, .65], [u + .15, p - .25]], .22, .24);
 
     if (options.features === false || w < 17 || h < 18) continue;
     // Access and domestic details occupy different corners between neighbours.
     flipX = q % 2 === 1;
     flipY = q % 4 >= 2;
     // Small roof-access hatch; timber rather than a glass industrial rooflight.
-    const hx = p + 2.3 + (q % 2) * Math.min(5, w * .15), hy = p + 3.2;
+    const hx = p + 2.3 + (q % 2) * Math.min(5, w * .15);
+    const hy = p + (flipY && family.key==='rural-roof' && h>32 ? 9.5 : 3.2);
+    body += wash(box(hx+.4,hy+.7,5.2,5.9),ink,.53);
     body += shape([[hx - .5, hy - .5], [hx + 4.5, hy - .35], [hx + 4.35, hy + 5.4], [hx - .6, hy + 5.2]], wall, .3);
-    body += shape([[hx, hy], [hx + 3.8, hy + .12], [hx + 3.7, hy + 4.7], [hx - .1, hy + 4.5]], roof, .25);
+    body += shape([[hx, hy], [hx + 3.8, hy + .12], [hx + 3.7, hy + 4.7], [hx - .1, hy + 4.5]], ink, .25);
+    body += wash(box(hx+.18,hy+.3,3.4,3.35),roof,.87);
     body += line([[hx + 1.2, hy + .4], [hx + 1.1, hy + 4.2]], .25, .45);
     body += line([[hx + 2.6, hy + .4], [hx + 2.5, hy + 4.2]], .25, .4);
     body += circle(hx + 3.1, hy + 2.6, .2, ink);
 
     // Jars, a folded mat, or a little cloth canopy give terraces human use.
     const jx = w - p - 3.2, jy = h - p - 3.4;
+    body += circle(jx+.63,jy+.89,1.35,ink,0,'opacity=".5"');
     body += circle(jx, jy, 1.25, wall, .22);
     body += circle(jx, jy, .68, light, .18);
     body += circle(jx, jy, .34, roof);
@@ -89,15 +159,8 @@ export function desertRoof(family, variant = 0, options = {}) {
       body += circle(jx - 2.7, jy + .3, .4, light, .15);
     }
     const shade = q === 1 || q === 4 || q === 7 || family.key === 'shop-house';
-    if (shade && w > 23 && h > 28) {
-      const sx = p + 3, sy = h - p - 10, sw = Math.min(12, w - p * 2 - 7);
-      // Material requests affect the optional screen only: plaster is the
-      // regional roof material even when a shared caller asks for slate/tile.
-      const cloth = options.material === 'shingle' ? wall : accent;
-      body += shape([[sx, sy], [sx + sw, sy + .4], [sx + sw - .7, sy + 6], [sx + .45, sy + 6.5]], cloth, .25, 'opacity=".66"', .7);
-      body += line([[sx + .45, sy + 3.1], [sx + sw * .53, sy + 3.5], [sx + sw - .8, sy + 3.25]], .28, .26);
-      for (const [u, v] of [[sx, sy], [sx + sw, sy + .4], [sx + .45, sy + 6.5], [sx + sw - .7, sy + 6]])
-        body += circle(u, v, .32, wall, .18);
+    if (shade && w > 23 && h > (flipY ? 36 : 28)) {
+      awning(p+2.3,h-p-10,Math.min(14,w-2*p-10),6.6,options.material==='shingle'?wall:accent);
     }
   }
   return {body: `<g data-roof-material="plaster" data-roof-axis="x" stroke-linejoin="round" stroke-linecap="round">${body}</g>`, sil};

@@ -16,7 +16,7 @@ const input={name:'Housing',population:2000,biome:'temperate',engine:'city' as c
 describe('medieval housing and urban ground',()=>{
   it('contains every roof and its shadow inside the shared measured fitting envelope',async()=>{
     expect(Object.keys(HOUSING_VARIANTS).filter(id=>id.startsWith('sm-city-'))).toHaveLength(20);
-    expect(Object.keys(HOUSING_VARIANTS).filter(id=>!id.startsWith('sm-city-'))).toHaveLength(12);
+    expect(Object.keys(HOUSING_VARIANTS).filter(id=>!id.startsWith('sm-city-'))).toHaveLength(13);
     for(const [id,variants] of Object.entries(HOUSING_VARIANTS)) {
       expect(variants).toHaveLength(8);
       expect(new Set(variants.map(v=>v.body)).size).toBe(8);

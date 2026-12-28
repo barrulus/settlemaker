@@ -86,15 +86,21 @@ describe('roof lighting in world space', () => {
     }
   });
 
-  it('keeps a flat desert terrace matte when the sun changes direction', async () => {
-    const colours=[];
-    for(const rotation of [0,37,90])for(const direction of [-1,1]) {
-      const svg=assembleSvg(fixture('sm-city-row-house-a--desert',rotation),{theme:{shadowOffset:{dx:.4*direction,dy:.6*direction}}});
-      const {data,info}=await sharp(Buffer.from(svg.replace(/var\(--[^,]+,\s*([^\)]+)\)/g,'$1'))).resize(256,256).removeAlpha().raw().toBuffer({resolveWithObject:true});
-      const centre=(128*info.width+128)*info.channels;
-      colours.push([...data.subarray(centre,centre+3)]);
+  it('keeps the whole plaster surface matte when the sun changes direction', async () => {
+    // The centre is weathered. Rotation changes subpixel coverage, so compare
+    // both sun directions at each orientation across a patch inside the parapet.
+    for (const rotation of [0, 37, 90]) {
+      const samples = [];
+      for (const direction of [-1, 1]) {
+        const svg = assembleSvg(fixture('sm-city-row-house-a--desert', rotation), {
+          theme: { shadowOffset: { dx: .4 * direction, dy: .6 * direction } },
+        });
+        const rgb = await sharp(Buffer.from(svg.replace(/var\(--[^,]+,\s*([^)]+)\)/g, '$1')))
+          .resize(256, 256).removeAlpha().extract({ left: 116, top: 116, width: 24, height: 24 }).raw().toBuffer();
+        samples.push(rgb);
+      }
+      expect(samples[0]).toEqual(samples[1]);
     }
-    for(const colour of colours)expect(colour).toEqual(colours[0]);
   });
 
   it('keeps all five city kits inside surveyed wings, leaving courts and passages clear', async () => {

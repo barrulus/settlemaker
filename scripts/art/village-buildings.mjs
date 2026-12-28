@@ -83,8 +83,10 @@ export function drawVillage(id, variant = 0) {
     if(base==='sm-hut-mud') {
       const clay=material('mud','#c3a080'),lime=material('mud-light','#ddbc98');
       rect(14,12,36,37,clay,1.8,true);
-      rect(16,14,32,31,lime,1);
-      rect(19,17,26,25,clay,.75);
+      // Reuse the weathered terrace while retaining the local mud pigments.
+      const terrace=desertRoof({key:'mud',panels:[[14,12,50,46]]},2,{features:false});
+      body+=terrace.body.replaceAll('var(--sm-city-roof-ink, #68574b)',ink)
+        .replace(/var\(--sm-city-desert-(roof|light),[^)]+\)/g,(_,role)=>role==='roof'?clay:lime);
       for(const x of [20,25,39,44])rect(x,44,1.7,4,t('wood'),.65);
       rect(28,45,8,8,t('wood'),1,true);
       rect(30,47,4,4,voidFill,.7);
@@ -99,6 +101,21 @@ export function drawVillage(id, variant = 0) {
     if(biome==='desert') {
       rect(28,47,8,4,t('accent'),.7);
       line('M30,47v4m4,-4v4',.55);
+      if(variant%3!==2) {
+        body+=path('M23,42H42L41,47H24Z',ink,0,'opacity=".45"');
+        body+=path('M23,40Q32,41 41,40L40,45Q32,44 24,45Z',variant%2?t('wood'):t('accent'),.64);
+        for(const x of [25,29,33,37])body+=path(`M${x},40.7h1.7l.1,3.7h-1.6Z`,t('wall'),0,'opacity=".7"');
+      }
+    } else if(biome!=='tundra') {
+      // Bound thatch and a staggered fringe where the roof overhangs the stoop.
+      for(let i=0;i<19;i++){
+        const x=16+i*1.74, y=44-(i*7%5)*.42;
+        line(`M${n(x)},${n(y)}l-.4,2.5`,.82,.55);
+        body+=path(`M${n(x+.4)},${n(y)}l-.24,2.1 .8,-.1Z`,t('wall'),0,'opacity=".52"');
+      }
+      line('M17,43Q32,42.5 47,43M17,44Q32,43.5 47,44',.85,.76);
+      rect(27,46,10,2.4,t('wood'),.78);
+      for(const x of [28,32,36])line(`M${x},46v2.4`,.55,.83);
     }
   }
 
@@ -125,6 +142,14 @@ export function drawVillage(id, variant = 0) {
     }
     body+=path('M22,15H42L51,31L42,47H22L13,31ZM23,17L15.4,31L23,45H41L48.6,31L41,17Z',hem,.4,'fill-rule="evenodd"');
     line('M29,30L26,15M35,30L38,15M27,30L18,23M37,30L46,23M27,30L18,39M37,30L46,39',.8,.68);
+    // Recess the seams and leave alternating folds in the canvas.
+    for(const [a,b] of [[16,29],[20,22],[25,17],[31,17],[39,17],[45,23],[48,31],[44,39],[39,45],[25,45],[19,39]]) {
+      const tip=a<32?27:37;
+      body+=path(`M${a},${b}L${tip},30L${a+1},${b+.35}Z`,ink,0,'opacity=".23"');
+      body+=path(`M${a},${b}L${tip},30L${a-.8},${b-.35}Z`,stripe,0,'opacity=".5"');
+    }
+    line('M24,18H40M17,32L23.5,43M47,32L40.5,43',.8,.56);
+    body+=path('M26,30H39V32.5H26Z',ink,0,'opacity=".45"');
     rect(26,29,12,2,t('wood'),.75);
     shape('M26,47L32,33L38,47V51H26Z',voidFill,.9);
     body+=path('M32,32L23,47L27,49ZM32,32L41,47L37,49Z',hem,1);
@@ -152,7 +177,17 @@ export function drawVillage(id, variant = 0) {
         line(`M${x},${yy}h${w}`,.45,.65);
         for(let xx=x+(((yy-y)/3)%2?4:8);xx<x+w;xx+=8)line(`M${xx},${yy}v2.8`,.4,.65);
       }
-      rect(x,y+1.6,w,2,t('light'),0);
+      body+=path(rectPath(x,y+h-3,w,2.25),ink,0,'opacity=".37"');
+      for(let xx=x;xx<x+w;xx+=8) {
+        const span=Math.min(8,x+w-xx);
+        body+=path(rectPath(xx,y+.95,span,2.1),t('light'),0,'opacity=".76"');
+        body+=path(rectPath(xx,y+3,span,1.05),ink,0,'opacity=".42"');
+        if(span>3) {
+          rect(xx+.4,y+.75,span-1,2.3,t('wall'),.42);
+          body+=path(rectPath(xx+.5,y+9.4,span-1,1.6),t('wall'),.46);
+          line(`M${xx+1},${y+7.4}h2m1,-1.2h1.5`,.55,.52);
+        }
+      }
     }
     body=body.slice(0,start)+`<g stroke-linecap="butt">${body.slice(start)}</g>`;
   }
@@ -222,8 +257,23 @@ export function drawVillage(id, variant = 0) {
   else if(base==='sm-chapel'&&biome==='desert') {
     rect(12,12,40,38,t('wall'),1.8,true);
     for(const[x,y]of [[16,16],[48,16],[16,46],[48,46]])circle(x,y,3,t('roof'),.9,true);
-    circle(32,30,12,t('light'),1.3);body+=path('M22,30Q32,15 42,30Q32,24 22,30Z',t('roof'),0);
-    line('M32,19V41M22,30Q32,36 42,30',.55,.65);circle(32,30,1.1,t('accent'),.6);
+    // Dome ribs, a recessed drum and corner caps on a coursed stone dais.
+    for(let y=14;y<=46;y+=4){
+      line(`M13,${y}H51`,.5,.48);
+      for(let x=y%8===2?16:20;x<50;x+=8)line(`M${x},${y}v3.6`,.5,.48);
+    }
+    for(const [x,y] of [[16,16],[48,16],[16,46],[48,46]]) {
+      circle(x,y,2.7,t('roof'),.5);circle(x-.4,y-.45,1.85,t('light'),.45);circle(x,y,.58,t('accent'),.5);
+    }
+    circle(33,31,13.3,ink,.4);circle(32,30,13,t('wall'),.65);
+    circle(32,30,12,t('roof'),.85);
+    for(let i=0;i<16;i++){
+      const at=(j,r)=>[32+r*Math.cos(j*Math.PI/8),30+r*Math.sin(j*Math.PI/8)];
+      const opacity=n(.46-.34*Math.cos((i-1.5)*Math.PI/8));
+      body+=path(poly([[32,30],at(i,11.9),at(i+.5,11.9),at(i+1,11.9)]),t('light'),.38,`opacity="${opacity}"`);
+    }
+    for(const r of [4,8,11.5])circle(32,30,r,'none',.48);
+    circle(32,30,1.65,t('accent'),.85);circle(31.7,29.6,.72,t('wall'),.22);
     rect(27,49,10,5,t('wall'),.7,true);line('M27,51H37M27,52.5H37',.5);
   }
   else if(base==='sm-chapel'&&biome==='tropical') {
@@ -242,7 +292,14 @@ export function drawVillage(id, variant = 0) {
   }
   else if(base==='sm-temple') {
     rect(9,12,46,40,t('wall'),1.8,true);
-    for(const x of [13,51])for(let y=18;y<47;y+=7)circle(x,y,1.6,t('light'),.7);
+    for(let y=14;y<49;y+=4){
+      line(`M10,${y}H54`,.55,.51);
+      for(let x=y%8===2?14:18;x<53;x+=8)line(`M${x},${y}v3.8`,.54,.53);
+    }
+    for(const x of [13,51])for(let y=18;y<47;y+=7){
+      circle(x+.7,y+1,1.8,ink,.3);
+      circle(x,y,1.8,t('wall'),.7);circle(x,y,1,t('light'),.42);
+    }
     roof(18,14,28,33,{kind:'tile'});rect(22,50,20,4,t('wall'),.7,true);line('M22,51.4H42M22,52.8H42',.5);
   }
   else if(base==='sm-kit-wall')wallPart();
@@ -269,9 +326,19 @@ export function drawVillage(id, variant = 0) {
   }
   else if(base==='sm-kit-tower-drum'||(base==='sm-kit-tower'&&biome==='coastal')) {
     circle(32,32,17,t('wall'),1.9,true);circle(32,32,12.3,t('roof'),1);
-    for(let i=0;i<8;i++){
-      const a=i*Math.PI/4,x=32+14.5*Math.cos(a),y=32+14.5*Math.sin(a);circle(x,y,1.3,t('light'),.6);
+    for(let i=-5;i<=5;i++) {
+      const r=n(Math.sqrt(144-4*i*i));
+      line(`M${32-r},${32+2*i}h${2*r}`,.9,.76);
+      body+=path(`M${32-r},${32+2*i+.25}h${2*r}v.48H${32-r}Z`,t('wall'),0,'opacity=".33"');
     }
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8,at=r=>[32+r*Math.cos(a),32+r*Math.sin(a)].map(n).join(',');
+      line(`M${at(12.4)}L${at(16.9)}`,.82,.9);
+      const x=32+14.6*Math.cos(a+.19),y=32+14.6*Math.sin(a+.19);
+      body+=path(rectPath(x-.95,y-.75,2.4,2.25),ink,0,'opacity=".5"');
+      rect(x-1.15,y-1.18,2.32,2.25,t('wall'),.62);
+    }
+    rect(26,28,6,5,t('wood'),.9);line('M27,29v3m2,-3v3m2,-3v3',.8,.84);
     if(biome==='coastal'){circle(32,32,6.5,t('light'),.9);line('M28,28L36,36M36,28L28,36',.65);}
   }
   else if(base==='sm-kit-tower-square'||base==='sm-kit-tower') {
