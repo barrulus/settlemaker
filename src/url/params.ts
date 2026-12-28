@@ -1,3 +1,4 @@
+import { isWallType } from '../input/wall-type.js';
 import { resolveSettlementEngine, type SettlementEngine } from '../input/settlement-engine.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
 import type { RenderTheme } from '../output/render-theme.js';
@@ -79,7 +80,7 @@ export function sanitizeThemeOverrides(value: unknown): Partial<RenderTheme> {
 }
 
 const FLAT_DATA_PARAMS = [
-  'name', 'pop', 'seed', 'port', 'citadel', 'walls', 'plaza', 'temple',
+  'name', 'pop', 'seed', 'port', 'citadel', 'walls', 'wallType', 'plaza', 'temple',
   'shanty', 'capital', 'trade', 'river', 'riverBearing', 'fishing', 'henge', 'oceanBearing', 'harbourSize', 'biome', 'urbanDensity', 'coreCapacity',
   'roads', 'engine', 'group',
 ] as const;
@@ -213,6 +214,7 @@ export async function parseSettlementUrl(
     seedOverride = decoded.seed;
   } else if (FLAT_DATA_PARAMS.some(k => params.has(k))) {
     const name = params.get('name') ?? `Burg ${num(params, 'seed') ?? num(params, 'pop') ?? 0}`;
+    const wallType = params.get('wallType');
     const roadsRaw = params.get('roads');
     const harbourSizeRaw = params.get('harbourSize');
     const urbanDensity = num(params, 'urbanDensity');
@@ -231,6 +233,7 @@ export async function parseSettlementUrl(
       ...(params.has('fishing') ? { fishing: params.get('fishing') === 'beach' ? 'beach' : bool(params, 'fishing') } : {}),
       citadel: bool(params, 'citadel'),
       walls: bool(params, 'walls'),
+      ...(isWallType(wallType) ? { wallType } : {}),
       plaza: bool(params, 'plaza'),
       temple: bool(params, 'temple'),
       shanty: bool(params, 'shanty'),

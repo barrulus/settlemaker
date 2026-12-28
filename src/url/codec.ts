@@ -1,3 +1,4 @@
+import { isWallType } from '../input/wall-type.js';
 import { resolveSettlementEngine } from '../input/settlement-engine.js';
 import { validateWaterContext } from '../input/water-context.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
@@ -101,6 +102,7 @@ export async function decodeBurgParam(value: string): Promise<{ burg: AzgaarBurg
       typeof burg.name !== 'string' || typeof burg.population !== 'number') {
     throw new UrlCodecError('shape', 'payload has no plausible burg (name + population required)');
   }
+  if (!isWallType(burg.wallType)) delete burg.wallType;
   if (burg.group !== undefined && typeof burg.group !== 'string') {
     throw new UrlCodecError('shape', 'burg.group must be a string');
   }

@@ -1,3 +1,4 @@
+import type { WallType } from '../input/wall-type.js';
 import type { LocalBounds } from '../generator/bounds.js';
 import type { BuildingCapacity } from '../generator/model.js';
 
@@ -134,7 +135,7 @@ export interface WallGate {
 }
 
 export interface WallFeature {
-  material?: 'curtain' | 'rubble' | 'palisade';
+  material?: WallType;
   polylines: ScenePoint[][];
   towers: ScenePoint[];
   gates: WallGate[];

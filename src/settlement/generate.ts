@@ -1,3 +1,4 @@
+import { resolveWallType } from '../input/wall-type.js';
 import { withBuilderRiver } from './builder-river.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
 import { seedFromString } from '../input/azgaar-input.js';
@@ -185,6 +186,9 @@ export function createSettlementModel(input: AzgaarBurgInput, options: Settlemen
     }
     layout.site.population = input.population;
     layout.scene.population = input.population;
+    for (const wall of layout.scene.layers.walls) {
+      wall.material = resolveWallType(input.population, layout.site.biome, input.wallType);
+    }
     timeGenerationStage('rural', observe, () => addRuralHousing(layout, development, seed));
     residents = timeGenerationStage('residents', observe, assign);
     addFishingJetties(layout, frontage.input);

@@ -20,6 +20,7 @@ export type { ThemeName } from './output/palette.js';
 export { themeFrom } from './output/render-theme.js';
 export type { RenderTheme } from './output/render-theme.js';
 export type { Palette } from './types/interfaces.js';
+export { isWallType, resolveWallType, WALL_TYPES, type WallType } from './input/wall-type.js';
 export { resolveSettlementEngine, SETTLEMENT_ENGINES, VILLAGE_POP_CEILING } from './input/settlement-engine.js';
 export type { SettlementEngine } from './input/settlement-engine.js';
 export { SPECIAL_BURG_GROUPS, type SpecialBurgGroup } from './input/burg-group.js';

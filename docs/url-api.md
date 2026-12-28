@@ -202,6 +202,7 @@ https://settlemaker.com/fmg?name=Ashford&pop=300&seed=2&biome=temperate&plaza=1&
 | `oceanBearing` | Generates a coast at this bearing, clockwise from north in degrees. Omit for an inland settlement. |
 | `river` | `1` generates a seeded river. With a coast, it flows into the sea. Supplied water surveys take precedence. |
 | `riverBearing` | Downstream direction in degrees clockwise from north for `river=1`. Omit for a seeded direction. If present, `oceanBearing` takes precedence. |
+| `wallType` | With `walls=1`, choose `palisade`, `rubble` or `curtain`. Omit for Auto. Through 1,000 residents the default is wood, or rubble in deserts. Larger settlements use stone curtains. |
 | `henge` | `1` requests one roadside stone circle where a dry clearing fits. `0` disables it. Omit for an 8% chance in village layouts. Independent of `temple`. |
 | `fishing` | `1` requests fishing piers. `beach` requests a single shore landing for a skiff. Both work with or without a harbour. `0` disables them. Omit to keep automatic FMG behaviour. |
 | `harbourSize` | Use `port=1` with `small` or `large` on a river or coast. Omit `port` for no harbour. Large coastal ports with at least 10,000 residents can excavate an inland dock on a supplied coastline or one generated from `oceanBearing`. If there is no safe site, the port uses the original shore without reserving land for a dock. |
