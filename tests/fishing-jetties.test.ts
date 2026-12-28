@@ -116,3 +116,45 @@ describe('non-port fishing jetties', () => {
     expect(createSettlementModel(nearby).scene.layers.piers).toHaveLength(0);
   });
 });
+
+describe('village fishing access', () => {
+  const village: AzgaarBurgInput = {
+    name: 'Aldford', population: 90, oceanBearing: 167, fishing: 'beach', port: false, walls: false,
+    citadel: false, capital: false, plaza: false, temple: false, shanty: false,
+    roadBearings: [{ bearing_deg: 330, kind: 'trail' }],
+  };
+
+  it.each([
+    { population: 20, roadBearings: [], walls: false, seed: 1 },
+    { population: 20, walls: true, seed: 3 },
+    { population: 90, river: true, walls: true, seed: 777353 },
+    { population: 90, river: true, oceanBearing: undefined, seed: 7 },
+  ])('connects a dry path to the shore without creating a harbour ($population, $seed)', ({ seed, ...params }) => {
+    for (const fishing of ['beach', true] as const) {
+      const plan = planStreetSettlement({ ...village, ...params, fishing }, { seed });
+      expect(plan.port).toBe(false);
+      expect(plan.harbour).toBeUndefined();
+      expect(plan.shelter).toBeUndefined();
+      expect(plan.quays).toHaveLength(1);
+      const [landing] = plan.quays;
+      expect(landing.fishing).toBe(true);
+      expect(landing.piers).toHaveLength(fishing === 'beach' ? 0 : 1);
+      expect(!!landing.beach).toBe(fishing === 'beach');
+      expect(plan.links.some(l => l.lane && l.b === landing.landing)).toBe(true);
+      for (const { a, b, pathWidth } of plan.links.filter(l => l.lane && l.pathWidth === 1.2)) {
+        const path = roadCorridor(a, b, pathWidth!);
+        expect(overlapsWater(path, plan.water)).toBe(false);
+        for (const wall of plan.walls)
+          expect(polygonsOverlap(path, roadCorridor(wall.a, wall.b, 6))).toBe(false);
+      }
+    }
+  });
+
+  it('keeps a beach distinct from a pier in the physical plan, SVG and GeoJSON', () => {
+    const model = createSettlementModel({ ...village, oceanBearing: undefined, river: true, roadBearings: [330] }, { seed: 7 });
+    const features = exportSettlement(model).features;
+    expect(features.filter(f => f.properties?.layer === 'pier')).toHaveLength(0);
+    expect(features.find(f => f.properties?.layer === 'beach')?.properties?.kind).toBe('beach-landing');
+    expect(renderSettlement(model)).toContain('data-landing="beach"');
+  });
+});

@@ -104,7 +104,7 @@ export interface BuildingFeature {
 export interface PierFeature {
   ring: ScenePoint[];
   harbourId?: string;
-  kind?: 'fishing-jetty';
+  kind?: 'fishing-jetty' | 'beach-landing';
   riverId?: string;
 }
 
