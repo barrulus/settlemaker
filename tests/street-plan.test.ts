@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { Point } from '../src/types/point.js';
 import type { Site } from '../src/village/types.js';
 import { decodeBurgParam } from '../src/url/codec.js';
+import { planStreetSettlement } from '../src/settlement/streets.js';
 import { planStreets } from '../src/settlement/street-plan.js';
 import { near } from '../src/settlement/street-basin.js';
 import { oldTown } from '../src/settlement/old-town.js';
@@ -310,6 +311,21 @@ describe('walled old town', () => {
 });
 
 describe('FMG shanty district', () => {
+  it('follows the tight river bend alongside the shacks', () => {
+    const plan = planStreetSettlement({
+      name: 'Fox', population: 20000, walls: true, plaza: true, temple: true, port: false,
+      citadel: false, capital: false, shanty: true, river: true, roadBearings: [15, 140, 265],
+    }, { seed: 13 });
+    const district = plan.blocks.filter(b => b.kind === 'shanty');
+    expect(district.length).toBeGreaterThan(0);
+    for (const { lots, polygon } of district) {
+      for (let i = 0; i < lots.length; i += 2) {
+        expect(pointInPolygon(new Point(lots[i], lots[i + 1]), polygon)).toBe(true);
+      }
+    }
+  });
+
+
   it.each([1200, 5000])('keeps huts together on dry outer blocks at population %i', population => {
     const site = town();
     site.population = population;

@@ -9,7 +9,7 @@ import type { Segment } from './street-walls.js';
 // per grid node keeps the cost independent of the number of houses per row.
 // Attenuate near surveyed water, the survey cut, gates and fixed endpoints.
 export function bendStreets(
-  blocks: { polygon: Point[]; lots: Float32Array }[],
+  blocks: { polygon: Point[]; lots: Float32Array; kind?: string }[],
   links: Link[],
   walls: Segment[],
   core: Point,
@@ -127,8 +127,8 @@ export function bendStreets(
     sample(p.x, p.y);
     return bent.x === p.x && bent.y === p.y ? p : new Point(bent.x, bent.y);
   }
-  function append(points: Point[], a: Point, b: Point) {
-    const count = Math.ceil(Point.distance(a, b) / pitch);
+  function append(points: Point[], a: Point, b: Point, spacing = pitch) {
+    const count = Math.ceil(Point.distance(a, b) / spacing);
     for (let i = 1; i < count; i++) {
       const t = i / count;
       sample(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
@@ -136,11 +136,11 @@ export function bendStreets(
     }
     points.push(at(b));
   }
-  function bendRing(polygon: Point[]) {
+  function bendRing(polygon: Point[], spacing = pitch) {
     const ring: Point[] = [];
     let a = polygon.at(-1)!;
     for (const b of polygon) {
-      append(ring, a, b);
+      append(ring, a, b, spacing);
       a = b;
     }
     return ring;
@@ -148,7 +148,9 @@ export function bendStreets(
   for (let i = 0; i < crops.length; i++) crops[i] = bendRing(crops[i]);
   for (const block of blocks) {
     const { lots } = block;
-    block.polygon = bendRing(block.polygon);
+    // A long chord can cut across the narrow setback of a shanty.
+    // Trace those boundaries at the scale of the shallowest roofs.
+    block.polygon = bendRing(block.polygon, block.kind === 'shanty' ? 2 : pitch);
     for (let i = 0; i < lots.length; i += 2) {
       sample(lots[i], lots[i + 1]);
       lots[i] = bent.x;
