@@ -14,7 +14,7 @@ export type { SettlementModel, SettlementBuilding, SettlementDistrict, Settlemen
 export type { DevelopmentOptions, DevelopmentProfile } from './settlement/development.js';
 
 export { KOPPEN_CLASSES, koppenFor, climateProfile } from './appearance/climates.js';
-export { BIOMES, normaliseBiome, biomeThemeFor } from './appearance/biomes.js';
+export { BIOMES, FMG_BIOMES, normaliseBiome, biomeThemeFor } from './appearance/biomes.js';
 export type { Biome, BiomeTheme } from './appearance/biomes.js';
 export { paletteForTheme, PALETTES, PALETTE_DEFAULT, paletteForBiome } from './output/palette.js';
 export type { ThemeName } from './output/palette.js';

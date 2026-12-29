@@ -26,6 +26,21 @@ species, bank vegetation and cover density. For example, compare `Grassland`
 and `Temperate deciduous forest` at the same seed with `koppen: 'Cfc'`.
 Both keep the same climate and layout. Ice caps and glaciers stay bare.
 
+`FMG_BIOMES` lists IDs 0–12, names, legend colours and the five Natural
+artwork regions they use. Send the name in `biome`. A named biome supplies
+its usual plants when the climate is unknown. With a climate, the biome
+sets the cover density multiplier and Köppen can change the species and
+their relative abundance. Bank species stay on waterside sites.
+
+For example, keep `biome: 'Wetland'` and change only the climate.
+
+| Köppen | Dry ground | Water's edge |
+| --- | --- | --- |
+| Af | Ferns and flowering ginger | Elephant ears and wetland reeds |
+| Cfb | Birch and meadow flowers | Willow and reeds |
+| BWh | Saltbush and bunchgrass | Oasis reeds and acacia |
+| ET | Dwarf willow and moss | Sedge and cottongrass |
+
 ## Choose the planner independently
 
 The engine choice is generation data. Save it on the burg alongside population,

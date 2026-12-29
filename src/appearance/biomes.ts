@@ -79,21 +79,24 @@ const BIOME_THEMES: Record<string, Partial<BiomeTheme>> = {
   },
 };
 
-const FMG_BIOME_MAP: Readonly<Record<string, Biome>> = {
-  'marine': 'coastal',
-  'hot desert': 'desert',
-  'cold desert': 'desert',
-  'savanna': 'tropical',
-  'grassland': 'temperate',
-  'tropical seasonal forest': 'tropical',
-  'temperate deciduous forest': 'temperate',
-  'tropical rainforest': 'tropical',
-  'temperate rainforest': 'temperate',
-  'taiga': 'tundra',
-  'tundra': 'tundra',
-  'glacier': 'tundra',
-  'wetland': 'coastal',
-};
+// FMG legend colours identify the biome without repainting Natural terrain.
+export const FMG_BIOMES = [
+  { id: 0, name: 'Marine', color: '#466eab', base: 'coastal' },
+  { id: 1, name: 'Hot desert', color: '#fbe79f', base: 'desert' },
+  { id: 2, name: 'Cold desert', color: '#b5b887', base: 'desert' },
+  { id: 3, name: 'Savanna', color: '#d2d082', base: 'tropical' },
+  { id: 4, name: 'Grassland', color: '#c8d68f', base: 'temperate' },
+  { id: 5, name: 'Tropical seasonal forest', color: '#b6d95d', base: 'tropical' },
+  { id: 6, name: 'Temperate deciduous forest', color: '#29bc56', base: 'temperate' },
+  { id: 7, name: 'Tropical rainforest', color: '#7dcb35', base: 'tropical' },
+  { id: 8, name: 'Temperate rainforest', color: '#409c43', base: 'temperate' },
+  { id: 9, name: 'Taiga', color: '#4b6b32', base: 'tundra' },
+  { id: 10, name: 'Tundra', color: '#96784b', base: 'tundra' },
+  { id: 11, name: 'Glacier', color: '#d5e7eb', base: 'tundra' },
+  { id: 12, name: 'Wetland', color: '#0b9131', base: 'coastal' },
+] as const satisfies readonly { id: number; name: string; color: string; base: Biome }[];
+
+const FMG_BIOME_MAP = new Map(FMG_BIOMES.map(b => [b.name.toLowerCase(), b.base]));
 
 const EXTRA_CANONICAL_BIOMES = new Set(['steppe']);
 
@@ -105,7 +108,7 @@ export function normaliseBiome(biome?: string): string {
   if (EXTRA_CANONICAL_BIOMES.has(key)) return key;
   const climate = climateProfile(key);
   if (climate) return climate.base;
-  return Object.hasOwn(FMG_BIOME_MAP, key) ? FMG_BIOME_MAP[key] : 'temperate';
+  return FMG_BIOME_MAP.get(key) ?? 'temperate';
 }
 
 export function biomeThemeFor(biome?: string): BiomeTheme {

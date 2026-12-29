@@ -1,7 +1,7 @@
 import { settlementLandscape } from '../src/appearance/climates.js';
 import { resolveAppearance } from '../src/appearance/resolve.js';
 import { describe, expect, it } from 'vitest';
-import { createSettlementSession, planStreetSettlement, climateProfile, createSkin, generateSettlement, KOPPEN_CLASSES, koppenFor,
+import { createSettlementSession, planStreetSettlement, climateProfile, createSkin, generateSettlement, FMG_BIOMES, KOPPEN_CLASSES, koppenFor,
   normaliseBiome, encodeBurgParam, parseSettlementUrl, resolveSkin, SKIN_SLOTS } from '../src/index.js';
 
 describe('FMG climate profiles', () => {
@@ -81,20 +81,58 @@ describe('FMG local vegetation within a climate', () => {
       expect(burg).toMatchObject({ biome: forest, koppen: code });
       const i = await encodeBurgParam(burg);
       expect((await parseSettlementUrl(new URLSearchParams({ i }))).burg).toEqual(burg);
-      expect(settlementLandscape(code, forest)?.terrain.paints).toEqual(terrain.paints);
+      expect(settlementLandscape(code, forest)?.terrain?.paints).toEqual(terrain.paints);
     }
   });
 
-  it('selects available dry and bankside species for the FMG biome vocabulary', () => {
-    for (const name of ['Marine', 'Hot desert', 'Cold desert', 'Savanna', 'Grassland',
+  it('covers every FMG biome and climate with the existing Natural slots', () => {
+    expect(FMG_BIOMES.map(b => b.name)).toEqual(['Marine', 'Hot desert', 'Cold desert', 'Savanna', 'Grassland',
       'Tropical seasonal forest', forest, 'Tropical rainforest', 'Temperate rainforest',
-      'Taiga', 'Tundra', 'Glacier', 'Wetland']) {
-      const mix = settlementLandscape('Cfc', name)!;
-      expect(mix.wetFlora, name).toBeDefined();
-      for (const id of [...mix.flora, ...mix.wetFlora!]) expect(SKIN_SLOTS[id]?.category, id).toBe('flora');
+      'Taiga', 'Tundra', 'Glacier', 'Wetland']);
+    for (const [id, biome] of FMG_BIOMES.entries()) {
+      expect(biome.id).toBe(id);
+      expect(normaliseBiome(biome.name)).toBe(biome.base);
+      expect(biome.color).toMatch(/^#[0-9a-f]{6}$/);
+      for (const climate of KOPPEN_CLASSES) {
+        const mix = settlementLandscape(climate.code, biome.name)!;
+        expect(mix.terrain?.paints).toBe(climate.terrain.paints);
+        if (climate.code === 'EF' || biome.name === 'Glacier') {
+          expect(mix.flora).toEqual([]);
+          expect(mix.fields).toEqual([]);
+          expect(mix.terrain?.rate).toBe(0);
+          continue;
+        }
+        expect(mix.fields).toBe(climate.fields);
+        expect(mix.flora.length).toBeGreaterThan(0);
+        expect(mix.wetFlora?.length).toBeGreaterThan(0);
+        for (const slot of [...mix.flora, ...mix.wetFlora!]) {
+          expect(SKIN_SLOTS[slot]?.category, slot).toBe('flora');
+          expect(slot.endsWith('--' + mix.floraRegion), slot).toBe(true);
+        }
+      }
     }
-    expect(settlementLandscape('Cfc', 'Glacier')?.fields).toEqual([]);
     expect(settlementLandscape('Cfc', 'Unmapped')).toBe(koppenFor('Cfc'));
+  });
+
+  it.each([
+    ['Af', 'broadleaf-fern', 'elephant-ear'], ['Cfb', 'birch', 'willow'],
+    ['BWh', 'saltbush', 'oasis-reeds'], ['ET', 'moss-cushion', 'cottongrass'],
+  ])('keeps the same wetland density and selects suitable %s vegetation', (code, dry, bank) => {
+    const mix = settlementLandscape(code, ' WetLAND ')!;
+    expect(mix.terrain?.rate).toBeCloseTo(koppenFor(code)!.terrain.rate * .7);
+    expect(mix.flora.some(id => id.includes(dry))).toBe(true);
+    expect(mix.wetFlora!.some(id => id.includes(bank))).toBe(true);
+    expect(mix.flora.some(id => id.includes(bank))).toBe(false);
+  });
+
+  it('uses local plants without inventing a climate and preserves legacy presets', () => {
+    const plain = createSkin({ version: 1, id: 'plain', name: 'Plain' });
+    expect(settlementLandscape('Taiga')?.flora.some(id => id.includes('spruce'))).toBe(true);
+    expect(settlementLandscape('Grassland')?.terrain).toBeUndefined();
+    expect(resolveSkin(plain, 'Wetland').landscape.flora).toEqual(settlementLandscape('Wetland')?.flora);
+    expect(settlementLandscape('Glacier')?.fields).toEqual([]);
+    expect(settlementLandscape('Cfb')).toBe(koppenFor('Cfb'));
+    expect(settlementLandscape('tundra')).toBeUndefined();
   });
 
   it('preserves terrain, survey and layout while changing local plants', async () => {
