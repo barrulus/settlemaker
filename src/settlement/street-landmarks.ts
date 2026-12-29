@@ -233,7 +233,8 @@ export function reserveLandmarks(
   const homes: { block: number; p: Point }[] = [];
   for (let block = 0; block < blocks.length; block++) {
     const b = blocks[block];
-    if (b.lots.length) homes.push({ block, p: middle(b.polygon) });
+    // The inner huts face passages too narrow for a civic frontage.
+    if (b.kind !== 'shanty' && b.lots.length) homes.push({ block, p: middle(b.polygon) });
   }
 
   const occupied = new Set<number>();

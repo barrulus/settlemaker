@@ -69,3 +69,65 @@ describe('street lots', () => {
     expect(streetLots([], 4, 0, 20)).toHaveLength(0);
   });
 });
+
+describe('shanty clusters', () => {
+  const huts = (plot: Point[], seed: number, limit = Infinity, fronts?: number[]) =>
+    streetLots(plot, seed, 0.08, limit, false, fronts, true);
+
+  it('grows inwards from the available lane, even for a partial block', () => {
+    const lane = [8, -1.45, 24, -1.45];
+    const packed = huts(square, 13, Infinity, lane);
+    expect(huts(square, 13, 5, lane)).toEqual(packed.slice(0, 40));
+    expect(huts(square, 13, 5, [])).toHaveLength(0);
+    expect(packed[0]).toBeGreaterThan(8);
+    expect(packed[2]).toBeLessThan(24);
+    expect(Math.max(packed[1], packed[3])).toBeLessThan(4);
+    let interior = 0, angled = 0;
+    for (let i = 0; i < packed.length; i += 8) {
+      const x = (packed[i] + packed[i + 4]) / 2;
+      const y = (packed[i + 1] + packed[i + 5]) / 2;
+      if (Math.min(x, y, 32 - x, 32 - y) > 8) interior++;
+      const dx = packed[i + 2] - packed[i], dy = packed[i + 3] - packed[i + 1];
+      if (Math.min(Math.abs(dx), Math.abs(dy)) > 0.75) angled++;
+    }
+    expect(interior).toBeGreaterThanOrEqual(4);
+    expect(angled).toBeGreaterThan(packed.length / 24);
+    expect(packed.length).toBeGreaterThan(1.5 * streetLots(square, 13, 0.08, Infinity).length);
+  });
+
+  it('backs shallow lean-tos onto a full side or rear wall of their shack', () => {
+    const lots = huts(square, 13);
+    const distance = (a: number, b: number) => Math.hypot(lots[a] - lots[b], lots[a + 1] - lots[b + 1]);
+    let joined = 0, host = 0, doubles = 0;
+    for (let i = 8; i < lots.length; i += 8) {
+      const depth = distance(i, i + 6), width = distance(i, i + 2);
+      if (depth > 0.7 * width) {
+        host = i;
+        continue;
+      }
+      if (i === host + 16) doubles++;
+      const walls = [host + 2, host + 4, host + 6];
+      expect(walls.some(j => distance(i + 6, j) < 0.05
+        && distance(i + 4, j === host + 6 ? host : j + 2) < 0.05)).toBe(true);
+      joined++;
+    }
+    expect(doubles).toBeGreaterThan(0);
+    expect(joined).toBeGreaterThan(lots.length / 32);
+    expect(joined).toBeLessThan(lots.length / 16);
+  });
+
+  it('keeps rotated huts apart and inside clipped plots', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const packed = huts(clipped, seed);
+      const placed: Point[][] = [];
+      for (let i = 0; i < packed.length; i += 8) {
+        const hut = Array.from({ length: 4 }, (_, j) => new Point(packed[i + 2 * j], packed[i + 2 * j + 1]));
+        expect(side(hut[0], hut[1], hut[2])).toBeGreaterThan(0);
+        expect(clipped.every((p, j) => hut.every(q => side(p, clipped[(j + 1) % clipped.length], q) > 0))).toBe(true);
+        expect(placed.every(h => separatedByWall(h, hut) || separatedByWall(hut, h))).toBe(true);
+        placed.push(hut);
+      }
+      expect(placed.length).toBeGreaterThan(0);
+    }
+  });
+});
