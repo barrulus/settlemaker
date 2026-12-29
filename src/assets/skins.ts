@@ -165,7 +165,7 @@ export function skinBiomeFor(skin: SettlementSkin, biome?: string): { name: stri
 export function biomeLandscape(skin: SettlementSkin, biome?: string, localBiome?: string) {
   const { name } = skinBiomeFor(skin, biome);
   const preset = definition(skin).biomes?.[name];
-  const climate = settlementLandscape(name, localBiome);
+  const climate = settlementLandscape(preset ? name : biome, localBiome);
   const profile = !preset || preset.base === climate?.base ? climate : undefined;
   const { flora = profile?.flora, wetFlora = profile?.wetFlora, fields = profile?.fields } = preset ?? {};
   return { flora, wetFlora, fields, floraRegion: profile?.floraRegion, terrain: profile?.terrain, code: profile?.code };

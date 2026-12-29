@@ -1,6 +1,6 @@
 import { CLIMATE_TERRAIN } from './climate-terrain.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
-import type { Biome } from './biomes.js';
+import type { Biome, FMG_BIOMES } from './biomes.js';
 
 function plantSlots(base: Biome, plants: string[]) {
   return plants.flatMap(kind => ['a', 'b', 'c'].map(v =>
@@ -73,45 +73,142 @@ export function planningClimate(burg: AzgaarBurgInput) {
 
 // Local cover changes the number and mix of plants within a climate's
 // growing conditions. Wet species remain restricted to waterside sites.
-function cover(region: Biome, density: number, plants: string[], bank: string[]) {
+function cover(region: Biome, plants: string[], bank: string[]) {
   const flora = plantSlots(region, plants);
   const wetFlora = plantSlots(region, bank);
   Object.freeze(flora);
   Object.freeze(wetFlora);
-  return { region, density, flora, wetFlora };
+  return { region, flora, wetFlora };
 }
 
-const woodland = cover('temperate', 1, ['oak', 'beech', 'birch', 'wood-fern'], ['willow', 'reedbed']);
-const rainforest = cover('tropical', 1, ['rainforest-canopy', 'tree-fern', 'jungle-vines'], ['elephant-ear', 'wetland-reeds']);
-const heath = cover('tundra', .6, ['dwarf-willow', 'heather', 'moss-cushion'], ['sedge-tussock', 'cottongrass']);
-const desert = cover('desert', .3, ['thorn-scrub', 'dry-bunchgrass'], ['acacia', 'date-palm']);
-const coastal = cover('coastal', .7, ['maritime-heath', 'dune-sedge', 'windswept-pine'], ['saltmarsh-rush', 'sea-lavender']);
-const grassland = cover('temperate', .22, ['meadow-flowers', 'bramble', 'hawthorn'], ['reedbed', 'willow']);
-const localCover = new Map([
-  ['temperate deciduous forest', woodland], ['temperate', woodland],
-  ['temperate rainforest', cover('temperate', 1, ['spruce', 'beech', 'wood-fern'], ['willow', 'reedbed'])],
-  ['taiga', cover('temperate', .9, ['spruce', 'spruce', 'birch'], ['willow'])],
-  ['wetland', cover('temperate', .7, ['birch', 'meadow-flowers'], ['willow', 'reedbed', 'reedbed'])],
-  ['grassland', grassland], ['steppe', grassland],
-  ['tropical rainforest', rainforest], ['tropical', rainforest],
-  ['tropical seasonal forest', cover('tropical', .8, ['fig', 'bamboo', 'broadleaf-fern'], ['wetland-reeds'])],
-  ['savanna', cover('tropical', .35, ['fan-palm', 'understory-shrub'], ['wetland-reeds'])],
-  ['hot desert', desert], ['desert', desert],
-  ['cold desert', cover('desert', .3, ['sage-scrub', 'saltbush', 'deadwood'], ['oasis-reeds'])],
-  ['marine', coastal], ['coastal', coastal], ['tundra', heath],
-  ['glacier', cover('tundra', 0, [], [])],
+// A biome keeps its cover density across climates. Repeated species weight
+// the existing seeded draw. Each mix fits one regional street artwork bundle.
+type Habitat = Lowercase<typeof FMG_BIOMES[number]['name']>;
+type Cover = ReturnType<typeof cover>;
+type Variants = Partial<Record<Habitat | 'fallback', Cover>>;
+const woodland = cover('temperate', ['oak', 'beech', 'birch', 'wood-fern'], ['willow', 'reedbed']);
+const rainforest = cover('tropical', ['rainforest-canopy', 'tree-fern', 'jungle-vines'], ['elephant-ear', 'wetland-reeds']);
+const heath = cover('tundra', ['dwarf-willow', 'heather', 'moss-cushion'], ['sedge-tussock', 'cottongrass']);
+const desert = cover('desert', ['thorn-scrub', 'dry-bunchgrass', 'succulent-rosette'], ['acacia', 'date-palm']);
+const coldDesert = cover('desert', ['sage-scrub', 'saltbush', 'deadwood'], ['oasis-reeds']);
+const coastal = cover('coastal', ['maritime-heath', 'dune-sedge', 'windswept-pine'], ['saltmarsh-rush', 'sea-lavender']);
+const grassland = cover('temperate', ['meadow-flowers', 'bramble', 'hawthorn'], ['reedbed', 'willow']);
+const taiga = cover('temperate', ['spruce', 'spruce', 'birch'], ['willow']);
+const localCover: Record<Habitat, [number, Cover]> = {
+  marine: [.7, coastal],
+  'hot desert': [.3, desert],
+  'cold desert': [.3, coldDesert],
+  savanna: [.35, cover('tropical', ['fan-palm', 'understory-shrub', 'understory-shrub'], ['wetland-reeds'])],
+  grassland: [.22, grassland],
+  'tropical seasonal forest': [.8, cover('tropical', ['fig', 'bamboo', 'broadleaf-fern'], ['wetland-reeds'])],
+  'temperate deciduous forest': [1, woodland],
+  'tropical rainforest': [1, rainforest],
+  'temperate rainforest': [1, cover('temperate', ['spruce', 'beech', 'wood-fern'], ['willow', 'reedbed'])],
+  taiga: [.9, taiga],
+  tundra: [.6, heath],
+  glacier: [0, cover('tundra', [], [])],
+  wetland: [.7, cover('temperate', ['birch', 'meadow-flowers'], ['willow', 'reedbed', 'reedbed'])],
+};
+const aliases = new Map<string, Habitat>([
+  ['temperate', 'temperate deciduous forest'], ['tropical', 'tropical rainforest'],
+  ['coastal', 'marine'], ['steppe', 'grassland'], ['desert', 'hot desert'],
 ]);
 
-/** Apply local ecology only when a separate, recognised climate was supplied. */
-export function settlementLandscape(region?: string, localBiome?: string):
-  (typeof KOPPEN_CLASSES[number] & { wetFlora?: string[]; floraRegion?: Biome }) | undefined {
+// Only replace a mix where the climate calls for different plants. Keep
+// bank plants separate even on dry sites with irrigated or sheltered banks.
+const tropical: Variants = {
+  wetland: cover('tropical', ['broadleaf-fern', 'tree-fern', 'flowering-ginger'], ['elephant-ear', 'wetland-reeds', 'wetland-reeds']),
+  savanna: cover('tropical', ['fan-palm', 'fig', 'understory-shrub'], ['wetland-reeds', 'elephant-ear']),
+  'tropical seasonal forest': cover('tropical', ['fig', 'bamboo', 'rainforest-canopy', 'tree-fern'], ['elephant-ear', 'wetland-reeds']),
+  grassland: cover('tropical', ['understory-shrub', 'understory-shrub', 'fan-palm'], ['wetland-reeds']),
+  marine: cover('coastal', ['tamarisk', 'sea-kale', 'marram-grass'], ['glasswort', 'saltmarsh-rush']),
+};
+const dry: Variants = {
+  wetland: cover('desert', ['saltbush', 'dry-bunchgrass'], ['oasis-reeds', 'oasis-reeds', 'acacia']),
+  grassland: cover('desert', ['dry-bunchgrass', 'dry-bunchgrass', 'thorn-scrub'], ['oasis-reeds']),
+  savanna: cover('desert', ['dry-bunchgrass', 'thorn-scrub'], ['acacia', 'oasis-reeds']),
+  'tropical seasonal forest': cover('tropical', ['fig', 'fan-palm', 'understory-shrub'], ['wetland-reeds']),
+  'tropical rainforest': cover('tropical', ['fig', 'rainforest-canopy', 'understory-shrub'], ['wetland-reeds']),
+  'temperate deciduous forest': cover('temperate', ['oak', 'hawthorn', 'coppice'], ['willow']),
+  marine: cover('coastal', ['tamarisk', 'sea-buckthorn', 'marram-grass'], ['glasswort', 'sea-lavender']),
+};
+const cool: Variants = {
+  'tropical rainforest': cover('temperate', ['beech', 'birch', 'wood-fern'], ['willow', 'reedbed']),
+  'tropical seasonal forest': woodland,
+  savanna: grassland,
+  'temperate deciduous forest': cover('temperate', ['birch', 'birch', 'coppice', 'wood-fern'], ['willow', 'reedbed']),
+  'temperate rainforest': cover('temperate', ['spruce', 'spruce', 'birch', 'wood-fern'], ['willow']),
+  grassland: cover('temperate', ['meadow-flowers', 'meadow-flowers', 'bramble'], ['reedbed']),
+  wetland: cover('temperate', ['birch', 'wood-fern'], ['willow', 'willow', 'reedbed']),
+  taiga: cover('temperate', ['spruce', 'birch', 'wood-fern'], ['willow']),
+  tundra: cover('tundra', ['dwarf-birch', 'heather', 'bearberry', 'alpine-flowers'], ['sedge-tussock']),
+};
+const polar: Variants = {
+  fallback: heath,
+  wetland: cover('tundra', ['dwarf-willow', 'moss-cushion', 'moss-cushion'], ['sedge-tussock', 'cottongrass']),
+  grassland: cover('tundra', ['alpine-flowers', 'heather', 'moss-cushion'], ['sedge-tussock']),
+  tundra: cover('tundra', ['reindeer-lichen', 'rock-lichen', 'moss-cushion', 'crowberry'], ['cottongrass', 'sedge-tussock']),
+  'cold desert': cover('tundra', ['rock-lichen', 'reindeer-lichen'], ['sedge-tussock']),
+  marine: cover('tundra', ['rock-lichen', 'crowberry', 'moss-cushion'], ['sedge-tussock']),
+  taiga: cover('tundra', ['dwarf-birch', 'prostrate-juniper', 'reindeer-lichen'], ['cottongrass']),
+};
+
+const coldSteppe = cover('desert', ['dry-bunchgrass', 'dry-bunchgrass', 'sage-scrub'], ['oasis-reeds']);
+const coldMarsh = cover('desert', ['saltbush', 'sage-scrub'], ['oasis-reeds']);
+const boreal: Variants = {
+  ...polar, fallback: taiga, taiga, tundra: heath, 'temperate rainforest': cool['temperate rainforest'],
+  'temperate deciduous forest': cool['temperate deciduous forest'],
+};
+const arid: Variants = {
+  fallback: desert,
+  grassland: dry.grassland, savanna: dry.savanna, wetland: dry.wetland, marine: dry.marine,
+  'cold desert': coldDesert,
+};
+const steppe: Variants = {
+  fallback: coldDesert, grassland: coldSteppe, savanna: coldSteppe, wetland: coldMarsh,
+};
+const seasonal: Variants = {
+  ...dry, wetland: tropical.wetland, marine: tropical.marine,
+};
+const monsoon: Variants = {
+  ...tropical, 'tropical rainforest': cover('tropical', ['rainforest-canopy', 'bamboo', 'fig', 'tree-fern'],
+    ['wetland-reeds', 'elephant-ear']),
+};
+
+// Keep the biome's mix unless a climate has a more suitable one. At the
+// limits of tree growth the fallback also excludes unsuitable forest trees.
+const variants: Record<keyof typeof CLIMATE_TERRAIN, Variants> = {
+  Af: tropical, Am: monsoon, Aw: seasonal,
+  BWh: arid, BWk: steppe, BSh: arid, BSk: steppe,
+  Csa: dry, Csb: dry, Csc: cool, Cwa: monsoon, Cwb: {}, Cwc: cool, Cfa: {}, Cfb: {}, Cfc: cool,
+  Dsa: cool, Dsb: cool, Dsc: boreal, Dsd: boreal,
+  Dwa: cool, Dwb: cool, Dwc: boreal, Dwd: boreal,
+  Dfa: cool, Dfb: cool, Dfc: boreal, Dfd: boreal,
+  ET: polar, EF: {},
+};
+
+type Landscape = Partial<typeof KOPPEN_CLASSES[number]> & { flora: string[]; wetFlora?: string[]; floraRegion?: Biome };
+
+export function settlementLandscape(region?: string, localBiome?: string): Landscape | undefined {
   const climate = climateProfile(region);
-  const local = typeof localBiome === 'string' && localCover.get(localBiome.trim().toLowerCase());
-  if (!climate || !local || !climate.flora.length) return climate;
-  const { density, flora, wetFlora } = local;
-  const { rate, dense } = climate.terrain;
+  const key = typeof localBiome === 'string' ? localBiome.trim().toLowerCase() : region?.trim().toLowerCase();
+  if (!key || (climate && !climate.flora.length)) return climate;
+  // Unpaired regional presets and climate codes keep their own plant lists.
+  if (!localBiome && (aliases.has(key) || key === 'tundra')) return climate;
+  const name = aliases.get(key) ?? key;
+  if (!Object.hasOwn(localCover, name)) return climate;
+  const habitat = name as Habitat;
+  const [density, local] = localCover[habitat];
+  if (!climate) {
+    return { flora: local.flora, wetFlora: local.wetFlora, floraRegion: local.region,
+      ...(!density && { fields: [] }) };
+  }
+  const { code, terrain } = climate;
+  const choices = variants[code];
+  const mix = density ? choices[habitat] ?? choices.fallback ?? local : local;
   return {
-    ...climate, flora, wetFlora, floraRegion: density ? local.region : undefined, fields: density ? climate.fields : [],
-    terrain: { ...climate.terrain, rate: rate * density, dense: density < .5 ? .14 : dense },
+    ...climate, flora: mix.flora, wetFlora: mix.wetFlora, floraRegion: density ? mix.region : undefined,
+    fields: density ? climate.fields : [],
+    terrain: { ...terrain, rate: terrain.rate * density, dense: density < .5 ? .14 : terrain.dense },
   };
 }
