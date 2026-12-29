@@ -4,8 +4,9 @@ import { SeededRandom } from '../utils/random.js';
 
 const MIN_WIDTH = 4.8;
 const MIN_DEPTH = 6.7;
-const HUT_WIDTH = 3.1;
-const PASSAGE = 0.35;
+const HUT_WIDTH = 3.5;
+const PASSAGE = 0.22;
+const SEAM = 0.025;
 const HUT_SETBACK = 0.55; // Leave room for the subsequent street bend.
 
 interface Street {
@@ -24,32 +25,61 @@ function shantyLots(
   const huts: Obb[] = [];
   const lots: number[] = [];
 
-  // Place a door across the passage from an existing wall. Allow the new
-  // eave to turn without bringing its nearest corner across the passage.
+  function place(hut: Obb, host?: Obb) {
+    const { center, tangent, normal, halfW, halfD } = hut;
+    if (sides.some(({ start, ux, uy }) => {
+      const distance = ux * (center.y - start.y) - uy * (center.x - start.x);
+      const reach = halfW * Math.abs(ux * tangent.y - uy * tangent.x)
+        + halfD * Math.abs(ux * normal.y - uy * normal.x);
+      return distance < reach + HUT_SETBACK - 1e-8;
+    })) return false;
+    if (huts.some(other => other !== host && obbOverlap(hut, other, -PASSAGE))) return false;
+    huts.push(hut);
+    const u = tangent.scale(halfW), v = normal.scale(halfD);
+    const front = center.subtract(v), back = center.add(v);
+    for (const p of [front.subtract(u), front.add(u), back.add(u), back.subtract(u)]) lots.push(p.x, p.y);
+    return true;
+  }
+
+  // A lean-to borrows a full side or back wall. Both ends follow the same
+  // street bend as the host, with just a seam between their eaves. The
+  // shallow roof faces outwards and counts as a dwelling in its own right.
+  function attach(host: Obb) {
+    const { center, tangent, normal, halfW, halfD } = host;
+    const side = random.bool() ? 1 : -1;
+    const first = tangent.scale(side), last = tangent.scale(-side);
+    const walls = random.bool(0.35) ? [normal, first, last] : [first, normal, last];
+    for (const outward of walls) {
+      const rear = outward === normal;
+      const width = rear ? halfW : halfD;
+      const depth = width * (0.47 + 0.14 * random.float());
+      const offset = (rear ? halfD : halfW) + SEAM + depth;
+      if (place({
+        center: center.add(outward.scale(offset)),
+        tangent: outward.rotate90(),
+        normal: outward.scale(-1),
+        halfW: width,
+        halfD: depth,
+      }, host)) return;
+    }
+  }
+
+  // Leave a passage between groups and turn each group independently.
   function build(origin: Point, along: Point, span: number) {
     const inward = along.rotate90();
     for (let trial = 0; trial < 8; trial++) {
-      const halfW = HUT_WIDTH / 2 + random.float() * 0.95;
-      const halfD = halfW * (0.95 + random.float() * 0.25);
+      const halfW = HUT_WIDTH / 2 + random.float() * 0.85;
+      const halfD = halfW * (0.95 + random.float() * 0.14);
       const angle = (random.float() - 0.5) * 0.82;
       const c = Math.cos(angle), s = Math.sin(angle);
       const tangent = along.scale(c).add(inward.scale(s));
       const normal = tangent.rotate90();
       const depth = halfW * Math.abs(s) + halfD * c;
-      const gap = (huts.length ? PASSAGE : HUT_SETBACK) + random.float() ** 2 * 0.85;
+      const gap = (huts.length ? PASSAGE : HUT_SETBACK) + random.float() ** 2 * 0.60;
       const center = origin.add(along.scale(span * (random.float() - 0.5))).add(inward.scale(depth + gap));
       const hut = { center, tangent, normal, halfW, halfD };
-      if (sides.some(({ start, ux, uy }) => {
-        const distance = ux * (center.y - start.y) - uy * (center.x - start.x);
-        const reach = halfW * Math.abs(ux * tangent.y - uy * tangent.x)
-          + halfD * Math.abs(ux * normal.y - uy * normal.x);
-        return distance < reach + HUT_SETBACK - 1e-8;
-      })) continue;
-      if (huts.some(other => obbOverlap(hut, other, -PASSAGE))) continue;
-      huts.push(hut);
-      const u = tangent.scale(halfW), v = normal.scale(halfD);
-      const front = center.subtract(v), back = center.add(v);
-      for (const p of [front.subtract(u), front.add(u), back.add(u), back.subtract(u)]) lots.push(p.x, p.y);
+      if (!place(hut)) continue;
+      if (huts.length < limit && random.bool(0.68)) attach(hut);
       return;
     }
   }

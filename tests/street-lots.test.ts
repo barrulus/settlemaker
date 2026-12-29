@@ -95,6 +95,22 @@ describe('shanty clusters', () => {
     expect(packed.length).toBeGreaterThan(1.5 * streetLots(square, 13, 0.08, Infinity).length);
   });
 
+  it('backs shallow lean-tos onto a full side or rear wall of the preceding shack', () => {
+    const lots = huts(square, 13);
+    const distance = (a: number, b: number) => Math.hypot(lots[a] - lots[b], lots[a + 1] - lots[b + 1]);
+    let joined = 0;
+    for (let i = 8; i < lots.length; i += 8) {
+      const depth = distance(i, i + 6), width = distance(i, i + 2);
+      if (depth > 0.7 * width) continue;
+      const walls = [i - 6, i - 4, i - 2];
+      expect(walls.some(j => distance(i + 6, j) < 0.05
+        && distance(i + 4, j === i - 2 ? i - 8 : j + 2) < 0.05)).toBe(true);
+      joined++;
+    }
+    expect(joined).toBeGreaterThan(lots.length / 32);
+    expect(joined).toBeLessThan(lots.length / 16);
+  });
+
   it('keeps rotated huts apart and inside clipped plots', () => {
     for (let seed = 0; seed < 20; seed++) {
       const packed = huts(clipped, seed);
