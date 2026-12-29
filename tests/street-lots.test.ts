@@ -95,18 +95,23 @@ describe('shanty clusters', () => {
     expect(packed.length).toBeGreaterThan(1.5 * streetLots(square, 13, 0.08, Infinity).length);
   });
 
-  it('backs shallow lean-tos onto a full side or rear wall of the preceding shack', () => {
+  it('backs shallow lean-tos onto a full side or rear wall of their shack', () => {
     const lots = huts(square, 13);
     const distance = (a: number, b: number) => Math.hypot(lots[a] - lots[b], lots[a + 1] - lots[b + 1]);
-    let joined = 0;
+    let joined = 0, host = 0, doubles = 0;
     for (let i = 8; i < lots.length; i += 8) {
       const depth = distance(i, i + 6), width = distance(i, i + 2);
-      if (depth > 0.7 * width) continue;
-      const walls = [i - 6, i - 4, i - 2];
+      if (depth > 0.7 * width) {
+        host = i;
+        continue;
+      }
+      if (i === host + 16) doubles++;
+      const walls = [host + 2, host + 4, host + 6];
       expect(walls.some(j => distance(i + 6, j) < 0.05
-        && distance(i + 4, j === i - 2 ? i - 8 : j + 2) < 0.05)).toBe(true);
+        && distance(i + 4, j === host + 6 ? host : j + 2) < 0.05)).toBe(true);
       joined++;
     }
+    expect(doubles).toBeGreaterThan(0);
     expect(joined).toBeGreaterThan(lots.length / 32);
     expect(joined).toBeLessThan(lots.length / 16);
   });

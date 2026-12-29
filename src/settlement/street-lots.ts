@@ -49,18 +49,22 @@ function shantyLots(
     const side = random.bool() ? 1 : -1;
     const first = tangent.scale(side), last = tangent.scale(-side);
     const walls = random.bool(0.35) ? [normal, first, last] : [first, normal, last];
+    let joined = false;
     for (const outward of walls) {
       const rear = outward === normal;
       const width = rear ? halfW : halfD;
       const depth = width * (0.47 + 0.14 * random.float());
       const offset = (rear ? halfD : halfW) + SEAM + depth;
-      if (place({
+      if (!place({
         center: center.add(outward.scale(offset)),
         tangent: outward.rotate90(),
         normal: outward.scale(-1),
         halfW: width,
         halfD: depth,
-      }, host)) return;
+      }, host)) continue;
+      // Some shacks support a second lean-to on the opposite wall.
+      if (joined || huts.length >= limit || !random.bool(0.55)) return;
+      joined = true;
     }
   }
 
@@ -79,7 +83,7 @@ function shantyLots(
       const center = origin.add(along.scale(span * (random.float() - 0.5))).add(inward.scale(depth + gap));
       const hut = { center, tangent, normal, halfW, halfD };
       if (!place(hut)) continue;
-      if (huts.length < limit && random.bool(0.68)) attach(hut);
+      if (huts.length < limit && random.bool(0.61)) attach(hut);
       return;
     }
   }
