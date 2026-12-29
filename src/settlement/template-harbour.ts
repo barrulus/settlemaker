@@ -1,6 +1,6 @@
 import { Point } from '../types/point.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
-import type { Site } from '../village/types.js';
+import { channelWidth, coastRingCount, inOutflow, type MouthSite as Site } from './street-mouths.js';
 import { boundsOfPoints } from '../geom/bounds.js';
 import { drySegments, nearestOnSegment } from '../generator/city-frontage.js';
 import { createWaterIndex, inWater, waterIndex } from '../generator/water-index.js';
@@ -27,10 +27,7 @@ export interface Harbour {
  * Seeded meanders change vertex positions but never the number of rings. */
 export function portBody(site: Site, input: AzgaarBurgInput) {
   const bodies = input.waterContext?.status === 'measured' ? input.waterContext.bodies : [];
-  const approximation =
-    input.coastlineGeometry === undefined &&
-    bodies.some((b) => b.coastApproximation && b.distanceM <= (site.surveyRadiusM ?? 0));
-  const coast = input.coastlineGeometry?.length || (site.syntheticCoast || approximation ? 1 : 0);
+  const coast = coastRingCount(site, input);
   const rivers = input.rivers ?? [];
   const kind =
     input.harbourWaterKind ??
@@ -68,7 +65,7 @@ export function portBody(site: Site, input: AzgaarBurgInput) {
     const matches = bodies.filter((b) => b.kind === kind && (!id || b.featureId === id));
     if (matches.length !== 1) return;
     const body = matches[0];
-    indices = body.polygonIndices ?? (body.coastApproximation && approximation ? [0] : []);
+    indices = body.polygonIndices ?? (body.coastApproximation && input.coastlineGeometry === undefined && coast === 1 ? [0] : []);
   } else {
     if (site.syntheticCoast) {
       if (kind !== 'ocean') return;
@@ -121,9 +118,9 @@ export function harbourReach(site: Site, input?: AzgaarBurgInput) {
 /** A shore port can also belong to a river. Look for the nearest point
  * where its exposed bank meets the named shore, in either flow direction.
  * A nearby tributary or a survey end cap is not a river mouth. */
-export function distantPortJunction(site: Site, input: AzgaarBurgInput): Point | undefined {
+export function portJunction(site: Site, input: AzgaarBurgInput) {
   const id = input.waterfront?.riverId;
-  if ((!input.port && !input.river) || !id || !site.shorelines) return;
+  if (!id || !site.shorelines) return;
   const shore = portBody(site, input);
   if (!shore || shore.kind === 'river') return;
   const river = portBody(site, { ...input, harbourWaterKind: 'river', harbourRiverId: id });
@@ -135,12 +132,19 @@ export function distantPortJunction(site: Site, input: AzgaarBurgInput): Point |
       if ((!nearest || p.length < nearest.length) && river.owns(p)) nearest = p;
     }
   }
+  for (const { corner } of site.mouths ?? []) {
+    if ((!nearest || corner.length < nearest.length) && river.owns(corner) && shore.owns(corner)) nearest = corner;
+  }
+  if (!nearest) return;
   // Keep the original marker if the junction is within a town's diameter
   // or there is too little surveyed land beyond it for a new centre.
   const { marketWalk, shoreReach } = harbourReach(site, input);
   const reach = Math.max(marketWalk, shoreReach);
-  if (nearest && nearest.length > 2 * reach && nearest.length + reach < (site.surveyRadiusM ?? Infinity))
-    return nearest;
+  const distant = nearest.length > 2 * reach && nearest.length + reach < (site.surveyRadiusM ?? Infinity);
+  // Use the local station for placement. Actual bridge spans are checked
+  // against the exposed banks when connecting streets.
+  const width = channelWidth(input, nearest, id);
+  return { mouth: nearest, focus: distant ? nearest : undefined, width };
 }
 
 // A landing serving a hamlet needs room for one fishing skiff.
@@ -204,13 +208,20 @@ export function harbourCandidates(
     const station = Point.distance(a, nearest);
     // A long, straight surveyed bank must offer alternatives to a narrow
     // inland approach without resampling an entire regional coastline.
-    for (const offset of [0, 48, -48, 112, -112, 208, -208, 336, -336]) {
+    const smallMole = site.mouths && kind !== 'river' && !large;
+    for (const offset of [0, ...(smallMole ? [32, -32] : []), 48, -48, 112, -112, 208, -208, 336, -336]) {
       const t = Math.max(half, Math.min(length - half, station + offset));
       if (offset && Math.abs(t - station - offset) > 1) continue;
       const shore = a.add(along.scale(t));
       if (ranked.some((r) => Point.distance(r.harbour.shore, shore) < 16) || !owns(shore)) continue;
       const quay: Harbour['quay'] = [shore.subtract(along.scale(half)), shore.add(along.scale(half))];
       if (quay.some((p) => p.length >= limit || !owns(p))) continue;
+      // Keep the quay off the flare. A freight basin also needs 56 m
+      // beyond its outer quay and 14 m for the breakwater footing.
+      const margin = large && site.population >= 55000 ? 70 : hamlet ? 3 : 6;
+      if (kind !== 'river' && site.mouths?.some(({ coast, width }) =>
+        Point.distance(shore, coast) < (Math.max(half + margin, Math.min(large ? 90 : 52, width)))
+      )) continue;
       const landing = shore.add(inland.scale(large ? 14 : 10));
       if (!clear(landing, 3) || !dry(shore, landing)) continue;
       const count = Math.min(large ? 4 : 2, Math.max(1, Math.floor(half / 4)));
@@ -220,6 +231,7 @@ export function harbourCandidates(
         const skiff = radius === skiffRadius;
         const reach = skiff ? skiffReach : radius * 1.25;
         const centre = shore.subtract(inland.scale(reach + radius + (skiff ? skiffClearance : 2)));
+        if (kind !== 'river' && inOutflow(site, centre, radius)) continue;
         if (!clear(centre, radius) || !inWater(centre, water) || drySegments(shore, centre, water).length)
           continue;
         const piers: Harbour['piers'] = [];
@@ -227,6 +239,7 @@ export function harbourCandidates(
         for (let i = 0; i < berths; i++) {
           const root = shore.add(along.scale(half * ((2 * i + 1) / berths - 1)));
           const tip = root.subtract(inland.scale(reach));
+          if (kind !== 'river' && inOutflow(site, tip, 4)) break;
           if (!owns(root) || !clear(tip, 2.3) || drySegments(root, tip, water).length) break;
           piers.push([root, tip]);
         }

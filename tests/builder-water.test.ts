@@ -49,16 +49,53 @@ describe('builder water', () => {
     expect(withBuilderRiver({ ...input, riverBearing: 180 }, 7).rivers).toEqual(withBuilderRiver(input, 7).rivers);
   });
 
-  it('shares the north road at Aldford and ends the returning track at the pier', async () => {
+  it.each([true, false])('sets the town back from a mouth and grows across a short bridge (port %s)', async port => {
     const { burg, seedOverride: seed } = await parseSettlementUrl(new URLSearchParams({
-      name: 'Aldford', pop: '90', seed: '777353', walls: '1', plaza: '1', citadel: '1', port: '1',
+      name: 'Aldford', pop: '4700', seed: '1479', walls: '1', plaza: '1', citadel: '1', temple: '1',
+      oceanBearing: '68', river: '1', harbourSize: 'large', port: port ? '1' : '0',
+      roads: '18:main,142:town,267:local',
+    }));
+    const plan = planStreetSettlement(burg, { seed });
+    expect(plan.bankDistanceM).toBeGreaterThan(85);
+    expect(!!plan.harbour).toBe(port);
+    const [near, far] = plan.links.find(l => l.bridge)!.bridge!;
+    expect(Point.distance(near, far)).toBeLessThan(70);
+    const across = plan.blocks.filter(b => b.kind === 'homes' && b.lots.length &&
+      drySegments(plan.core, b.polygon[0], plan.water).length === 2);
+    expect(across.length).toBeGreaterThan(3);
+    expect(plan.blocked).toEqual([]);
+    expect(plan.unassigned).toBe(0);
+  });
+
+  it.each([4, 7])('connects a short spit without a supplied cross-river road (seed %i)', seed => {
+    const plan = planStreetSettlement({
+      ...town, population: 4200, port: true, river: true, oceanBearing: 90,
+      harbourSize: 'small', roadBearings: [], citadel: true,
+    }, { seed });
+    // Seed 7 needs a shorter approach before the sea. On seed 4 the
+    // first houses face the continuation beyond the bridge apron.
+    const spans = plan.links.filter(l => l.bridge);
+    expect(spans).toHaveLength(1);
+    const [a, b] = spans[0].bridge!;
+    const landing = Point.distance(plan.core, a) < Point.distance(plan.core, b) ? b : a;
+    expect(plan.blocks.some(block => block.kind === 'homes' && block.lots.length &&
+      block.polygon.some(p => Point.distance(p, landing) < 60 &&
+        drySegments(plan.core, p, plan.water).length === 2))).toBe(true);
+    expect(plan.unassigned).toBe(0);
+  });
+
+  it.each([25, 777353])('shares the north road at Aldford and keeps the relocated pier accessible (seed %i)', async seed => {
+    const { burg } = await parseSettlementUrl(new URLSearchParams({
+      name: 'Aldford', pop: '90', seed: String(seed), walls: '1', plaza: '1', citadel: '1', port: '1',
       oceanBearing: '167', river: '1', harbourSize: 'large', fishing: '0', biome: 'temperate',
       roads: '326:royal,109:royal,173:trail,289:town',
     }));
     const plan = planStreetSettlement(burg, { seed });
     expect(plan.unassigned).toBe(0);
     expect(plan.blocked).toEqual([]);
-    expect(plan.exits).toHaveLength(3);
+    // At 777353 the flare moves the pier east of the returning track.
+    // At 25 the track still lines up and can end at the landing.
+    expect(plan.exits).toHaveLength(seed === 25 ? 3 : 4);
     const approach = (deg: number) => plan.links.find(l => l.bearingDeg === deg)!;
     for (const deg of [326, 109, 173, 289]) {
       const { a, b } = approach(deg);
@@ -69,7 +106,8 @@ describe('builder water', () => {
     expect(plan.links.some(l => l.a === approach(326).b && l.b === fork)).toBe(true);
     const access = plan.links.filter(l => l.a === approach(173).b);
     expect(access).toHaveLength(1);
-    expect(access[0].b).toBe(plan.harbour!.landing);
+    if (seed === 25) expect(access[0].b).toBe(plan.harbour!.landing);
+    else expect(plan.links.some(l => l.a === plan.core && l.b === plan.harbour!.landing)).toBe(true);
     for (const { a, b } of plan.links) expect(drySegments(a, b, plan.water)[0]?.[1]).toBe(b);
 
     const through = planStreetSettlement({ ...burg, roadBearings: burg.roadBearings!.map(

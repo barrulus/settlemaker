@@ -89,13 +89,16 @@ describe('sheltered ports on an unexcavated bank', () => {
     const q = quays[0];
     const x = (p: Point) => p.subtract(q.shore).dot(q.inland.rotate90());
     const [left, right] = basin.arms.map(({ axis }) => x(axis[0]));
-    expect(quays.filter(({ shore }) => x(shore) > left && x(shore) < right)).toHaveLength(4);
+    expect(quays.length).toBeGreaterThanOrEqual(4);
+    expect(quays.every(({ shore }) => x(shore) > left && x(shore) < right)).toBe(true);
     const [a, b] = basin.entrance;
     expect(x(b) - x(a)).toBeGreaterThan(40);
-    expect(b.subtract(a).dot(q.inland)).toBeGreaterThan(20);
+    // The right arm now shields the entrance from the river.
+    expect(a.subtract(b).dot(q.inland)).toBeGreaterThan(20);
+    expect((x(a) + x(b)) / 2).toBeLessThan((left + right) / 2);
     // Preserve a 24 m fairway on the seaward course between the heads.
     const channel = (x(a) + x(b)) / 2;
-    const offshore = b.subtract(q.shore).dot(q.inland) + 32;
+    const offshore = a.subtract(q.shore).dot(q.inland) + 32;
     for (const line of fleet(basin)) {
       for (const p of line) {
         if (p.subtract(q.shore).dot(q.inland) < offshore)
@@ -104,7 +107,7 @@ describe('sheltered ports on an unexcavated bank', () => {
     }
     const rivers = site.water.slice(burg.coastlineGeometry!.length);
     for (const { polygon } of basin.arms) {
-      expect(polygon.every((p) => x(p) < 0)).toBe(true);
+      expect(polygon.every((p) => x(p) < x(new Point(-42, 124)))).toBe(true);
       expect(rivers.some((ring) => polygon.some((p) => pointInPolygon(p, ring)))).toBe(false);
     }
   });
