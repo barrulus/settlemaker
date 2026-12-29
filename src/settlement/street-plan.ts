@@ -36,6 +36,7 @@ export interface Block {
 }
 const unit = (a: number) => new Point(Math.cos(a), Math.sin(a));
 const roadSide = 1.45;
+const shantyShare = 0.08;
 const edgeTolerance = 1e-8; // metres
 const dist = Point.distance;
 const average = (poly: Point[]) => {
@@ -970,7 +971,7 @@ export function planStreets(
     ? (development?.corePopulation ??
       Math.ceil(
         blend(
-          population * (site.flags.shanty ? 0.92 : 1),
+          population * (site.flags.shanty ? 1 - shantyShare : 1),
           Math.max(profile.corePopulation ?? 0, population * 0.08),
         ),
       ))
@@ -1035,6 +1036,23 @@ export function planStreets(
   const denseRadius = Math.max(92, Math.min(radius * 0.48, 315));
   const estateRadius = Math.min(315, denseRadius + (estates.length > 1 ? step / 2 : 0));
 
+  // Single-storey huts use edge occupancy. Allow a cluster of up to five
+  // in a small village, still subject to the overall population budget.
+  const hutTarget = site.flags.shanty ? Math.max(5, Math.ceil(population * shantyShare / profile.edgeOccupancy)) : 0;
+  const shantyPlots = new Set<Point[]>();
+  let hutCount = 0;
+  let shantyCentre: Point | undefined;
+  function countShanty(plot: Point[], lots: Float32Array) {
+    if (!lots.length) return;
+    shantyPlots.add(plot);
+    shantyCentre ??= average(plot);
+    hutCount += lots.length / 8;
+  }
+  function lotLimit(occupancy: number, shanty: boolean) {
+    const remaining = Math.ceil((target - capacity) / occupancy);
+    return shanty ? Math.min(remaining, hutTarget - hutCount) : remaining;
+  }
+
   // A small settlement may consist almost entirely of edge plots. Once
   // the provisional blocks fill, fit its rows to streets that really exist.
   // If this leaves a shortfall, continue growth from the same frontier.
@@ -1043,21 +1061,26 @@ export function planStreets(
     for (const { a, b } of links) fronts.push(a.x, a.y, b.x, b.y);
     if (!fronts.length) return;
     capacity = 0;
+    hutCount = 0;
+    shantyPlots.clear();
+    shantyCentre = undefined;
     for (const [i, block] of blocks.entries()) {
       if (block.kind !== 'homes' && block.kind !== 'shanty') continue;
       const occupancy = occupancies[i];
-      const limit = Math.ceil((target - capacity) / occupancy);
+      const shanty = block.kind === 'shanty';
       block.lots = streetLots(
         block.polygon,
         block.seed,
         block.openness,
-        limit,
+        lotLimit(occupancy, shanty),
         false,
         // The first outer terraces may also face open ground. Phase them
         // in a block at a time, keeping the remaining rows on real lanes.
         !growth || new SeededRandom(block.seed).float() >= growth ? fronts : undefined,
-        block.kind === 'shanty',
+        shanty,
+        shantyCentre,
       );
+      if (shanty) countShanty(plotsForLanes[i], block.lots);
       capacity += (occupancy * block.lots.length) / 8;
     }
   }
@@ -1136,13 +1159,14 @@ export function planStreets(
   // adjacent sides before the four less likely diagonal buckets.
   const row = bucket(0, 1);
   const neighbours = [0, -1, 1, -row, row, -row - 1, row + 1, -row + 1, row - 1];
-  function reached(p: Point, polygon: Point[]) {
+  function reached(p: Point, polygon: Point[], shantyOnly = false) {
     const key = bucket(Math.floor(p.x / 80), Math.floor(p.y / 80));
     for (const delta of neighbours) {
       const list = developed.get(key + delta);
       if (!list) continue;
       for (let k = list.length - 1; k >= 0; k--) {
         const { p: a, plot, fortified } = list[k];
+        if (shantyOnly && (!plot || !shantyPlots.has(plot))) continue;
         const d = dist(a, p);
         if (d > 78) continue;
         const gap = fortified ? 15 : 4.5;
@@ -1155,8 +1179,6 @@ export function planStreets(
   }
   let capacity = 0;
   let market = false;
-  let shantyCentre: Point | undefined;
-  let shantyCapacity = 0;
   const parcels: Parcel[] = [];
   const estateBlocks = new Map<Estate, number>();
   type Plot = {
@@ -1282,17 +1304,16 @@ export function planStreets(
       street > 32 &&
       d > 65 &&
       rng.bool(growth * (yard > 0.48 ? 0.22 : 0.034));
-    // Group modest housing on adjoining outer streets. Capacity comes
-    // from the same population budget and the same dry, reachable lots.
+    // Start on an outer plot large enough for a cluster. Extend only
+    // across a shared lane or a dry gap to an existing shanty plot.
     const shanty =
-      site.flags.shanty &&
+      hutCount < hutTarget &&
       !fortified &&
       !park &&
       !square &&
       !plot.estate &&
       capacity >= population * 0.6 &&
-      shantyCapacity < population * 0.08 &&
-      (!shantyCentre || dist(p, shantyCentre) < Math.max(65, radius * 0.42));
+      (shantyCentre ? reached(p, plot.polygon, true) : area(polygon) >= Math.min(450, population * 0.5));
     if (shanty) openness = 0.08;
     // A large port spreads inland as the shore restricts its reach.
     // Use occupied share for the population gradient so that a house
@@ -1300,7 +1321,7 @@ export function planStreets(
     const urbanity = fortified
       ? 1
       : blend(1 - openness, 1 - Math.min(1, (0.8 * capacity) / population + 0.2 * openness));
-    const full = rural ? profile.edgeOccupancy : residentialCapacity(profile, urbanity);
+    const full = rural || shanty ? profile.edgeOccupancy : residentialCapacity(profile, urbanity);
     // The fixed plot seed spreads the change across blocks, even when every
     // house inside a wall would otherwise switch occupancy on the same day.
     const occupancy =
@@ -1314,10 +1335,11 @@ export function planStreets(
             polygon,
             seed,
             openness,
-            Math.ceil((target - capacity) / occupancy),
+            lotLimit(occupancy, shanty),
             fortified,
             undefined,
             shanty,
+            shantyCentre,
           );
     if (!lots.length && !park && !square && !plot.estate) return true;
     const block: Block = {
@@ -1332,10 +1354,7 @@ export function planStreets(
       estateBlocks.set(plot.estate, blocks.length);
       block.kind = 'park'; // stays open if the bent site cannot admit the kit
     }
-    if (shanty) {
-      shantyCentre ??= p;
-      shantyCapacity += (lots.length / 8) * occupancy;
-    }
+    if (shanty) countShanty(plot.polygon, lots);
     if (square) market = true;
     plotsForLanes.push(plot.polygon);
     occupancies.push(occupancy);

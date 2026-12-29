@@ -308,3 +308,35 @@ describe('walled old town', () => {
     }
   });
 });
+
+describe('FMG shanty district', () => {
+  it.each([1200, 5000])('keeps huts together on dry outer blocks at population %i', population => {
+    const site = town();
+    site.population = population;
+    site.flags.walls = population === 5000;
+    site.flags.shanty = true;
+    const plan = planStreets(site, 1);
+    const district = plan.blocks.filter(b => b.kind === 'shanty');
+    expect(district.length).toBeGreaterThan(0);
+    expect(plan.landmarks.every(l => plan.blocks[l.block].kind !== 'shanty')).toBe(true);
+    expect(plan.unassigned).toBe(0);
+    expect(plan.capacity).toBeLessThan(population + 8);
+    const huts = district.reduce((n, b) => n + b.lots.length / 8, 0);
+    expect(huts).toBeGreaterThan(population * 0.01);
+    expect(huts).toBeLessThanOrEqual(Math.ceil(population * 0.08 / 4));
+    for (const [i, b] of district.entries()) {
+      expect(b.fortified).toBe(false);
+      expect(b.lots.length).toBeGreaterThan(0);
+      if (i) {
+        expect(district.slice(0, i).some(other =>
+          b.polygon.some(p => other.polygon.some(q => Point.distance(p, q) < 12)),
+        )).toBe(true);
+      }
+      for (let j = 0; j < b.lots.length; j += 8) {
+        const ring = Array.from({ length: 4 }, (_, k) => new Point(b.lots[j + 2 * k], b.lots[j + 2 * k + 1]));
+        expect(ring.every(p => pointInPolygon(p, b.polygon))).toBe(true);
+        expect(overlapsWater(new Polygon(ring), plan.water)).toBe(false);
+      }
+    }
+  });
+});

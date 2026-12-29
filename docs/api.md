@@ -87,7 +87,7 @@ Azgaar map or database to use it.
 | `walls` | `boolean` | Required; requests fortifications. Village and city wall planners differ. |
 | `plaza` | `boolean` | Required; city plaza request. Villages have their own green planner. |
 | `temple` | `boolean` | Required; requests religious features, interpreted by each planner. |
-| `shanty` | `boolean` | Required; city shanty request. |
+| `shanty` | `boolean` | The street planner grows a cluster of small huts on adjoining outer plots, outside the walls where present. It targets 8% of residents using edge occupancy, subject to available land and the population budget. |
 | `capital` | `boolean` | Required; city capital/administrative request. |
 | `biome` | `string` | Local vegetation and cover when paired with a recognised climate. Otherwise selects terrain and artwork, including named pack biomes. |
 | `koppen` | `string` | Optional FMG climate code or name. For example, pair `Cfc` with `biome: 'Grassland'` for sparse planting on subpolar oceanic terrain. |
