@@ -1,3 +1,4 @@
+import { medievalMaterials } from './medieval.js';
 import { climateProfile } from './climates.js';
 import { biomeThemeFor, BIOMES, type BiomeTheme } from './biomes.js';
 import { ART_TOKENS } from '../assets/artwork-data.js';
@@ -30,6 +31,7 @@ export function resolveAppearance(
   biome?: string, palette?: Palette, style: Partial<RenderTheme> = {},
   skin?: ReturnType<typeof resolveSkin>,
   terrain = skin ? skin.landscape.terrain : climateProfile(biome)?.terrain,
+  localBiome?: string,
 ): { city: RenderTheme; village: BiomeTheme; tokens: Record<string, string | number> } {
   const regional = biomeThemeFor(biome);
   const overrides = Object.fromEntries(Object.entries(style).filter(([, value]) => value !== undefined));
@@ -39,6 +41,7 @@ export function resolveAppearance(
       waterEdge: regional.waterEdge, shadowColor: regional.shadowColor,
       shadowOpacity: regional.shadowOpacity, roadCore: '#dfd3b3', ...terrain?.paints, ...skin?.city,
     } : {}),
+    ...(palette?.artwork === 'medieval' && medievalMaterials(biome, localBiome, terrain)),
     ...overrides,
   };
   const tokens: Record<string, string | number> = {
@@ -92,6 +95,7 @@ export function resolveAppearance(
       tokens[`--sm-landscape-${b}-light`] = '#b7a651';
       tokens[`--sm-infra-${b}-stone`] = city.smStone;
     }
+    tokens['--sm-snow'] = '#eee4cb';
     tokens['--sm-village-ink'] = tokens['--sm-wall-ink'] = city.smInk;
   }
   tokens['--sm-shadow-color'] = city.shadowColor;

@@ -19,6 +19,7 @@ export type { Biome, BiomeTheme } from './appearance/biomes.js';
 export { paletteForTheme, PALETTES, PALETTE_DEFAULT, paletteForBiome } from './output/palette.js';
 export type { ThemeName } from './output/palette.js';
 export { hasMedievalBuilding, inkLine, medievalBuilding, medievalFrame, medievalFrameSvg } from './output/medieval.js';
+export { medievalMaterials } from './appearance/medieval.js';
 export { themeFrom } from './output/render-theme.js';
 export type { RenderTheme } from './output/render-theme.js';
 export type { Palette } from './types/interfaces.js';

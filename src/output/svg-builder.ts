@@ -54,7 +54,8 @@ export function generateSvg(model: Model, options: SvgOptions = {}): string {
     assetSet: options.assetSet,
     // Like the legacy village renderer, this compatibility API only changes
     // paint. Illustrated replacements belong to the physical map renderer.
-    palette: options.palette?.artwork ? { ...options.palette, artwork: undefined } : options.palette,
+    palette: options.palette,
+    paintOnly: true,
     theme: options.theme,
     clipId: options.clipId,
     symbols: options.symbols,

@@ -17,7 +17,7 @@ import type { Palette } from '../types/interfaces.js';
 import type { BuildingFeature, Scene, ScenePoint, SymbolInstance } from '../scene/scene.js';
 import type { AssetSet } from '../assets/asset-sets.js';
 import { assetSetFor, SETTLEMENT_SET } from '../assets/asset-sets.js';
-import { blend, cssHex, type RenderTheme } from './render-theme.js';
+import { blend, cssHex, themeFrom, type RenderTheme } from './render-theme.js';
 import { refinedStyle, resolveVarFallbacks } from '../assets/refined-style.js';
 import { linkedBuildingIds } from '../scene/symbol-buildings.js';
 import { WALL_GATE_CLEARANCE, wallTowerCanvas } from '../assets/fortification-dimensions.js';
@@ -35,6 +35,8 @@ export interface AssembleOptions {
   skin?: SettlementSkin;
   skinBiome?: string;
   palette?: Palette;
+  /** Keep legacy model geometry while applying the palette's regional colours. */
+  paintOnly?: boolean;
   theme?: Partial<RenderTheme>;
   assetSet?: AssetSet;
   clipId?: string;
@@ -147,7 +149,10 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const profile = scene.climate ?? scene.biome;
   const skin = options.skin ? resolveSkin(options.skin, options.skinBiome ?? profile) : undefined;
   const terrain = skin ? skin.landscape.terrain : climateProfile(profile)?.terrain;
-  const { city: theme, tokens } = resolveAppearance(scene.biome, options.palette, options.theme, skin, terrain);
+  const { city: theme, tokens } = resolveAppearance(scene.biome, options.palette, options.theme, skin, terrain, scene.localBiome);
+  if (options.paintOnly && options.palette?.artwork && !options.theme?.shadowOffset) {
+    theme.shadowOffset = themeFrom({ ...options.palette, artwork: undefined }).shadowOffset;
+  }
   const assets = options.assetSet ?? skin?.assets ?? assetSetFor(scene.biome);
   if(assets.name===SETTLEMENT_SET.name && !options.palette){
     const b=artworkBiome(scene.biome);
@@ -162,7 +167,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const frame = (value: number) => value.toFixed(options.preciseBounds ? 6 : 1);
   const L = { ...scene.layers, water: waterInView(scene.layers.water, b) };
   const pixels = options.pixelsPerUnit;
-  const medieval = options.palette?.artwork === 'medieval';
+  const medieval = !options.paintOnly && options.palette?.artwork === 'medieval';
   const harbours = (L.harbours ?? []).map(h => harbourArtwork(h, theme, medieval));
   // The retained scene and normal renderer always keep their original art.
   // Only native, measured features can be simplified in a display request.
@@ -253,7 +258,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
       const glyph = assets.glyphs![s.id];
       const stretch = ((s.scaleY ?? s.scale) / glyph.viewBox[3]) / (s.scale / glyph.viewBox[2]);
       const elevation = projected(s) ? medievalBuilding(s.id, ARTWORK_INK[s.id].bounds,
-        s.artworkVariant ?? s.materialVariant ?? 0, theme, s.rotationDeg * Math.PI / 180, stretch) : undefined;
+        s.artworkVariant ?? s.materialVariant ?? 0, theme, s.rotationDeg * Math.PI / 180, stretch, artworkBiome(scene.biome)) : undefined;
       const art = elevation ?? housing(s) ?? glyph;
       return `<g id="${id}">${lightRoof(id, fixedRoof ? art.body : recolourRoof(art.body, scene.biome, s.materialVariant ?? 0), nativeArtwork(s))}</g>`
         + (elevation || housing(s)?.sil ? `<g id="${id}-sil">${art.sil}</g>` : '');

@@ -196,6 +196,8 @@ export function createSettlementModel(burg: AzgaarBurgInput, options: Settlement
     addFishingJetties(layout, frontage.input);
     const landscape = options.skin ? biomeLandscape(options.skin, input.biome, localBiome) : settlementLandscape(input.biome, localBiome);
     if (landscape?.code) layout.scene.climate = landscape.code;
+    if (localBiome) layout.scene.localBiome = localBiome;
+    else if (!landscape?.code && input.biome && input.biome !== layout.scene.biome) layout.scene.localBiome = input.biome;
     timeGenerationStage('landscape', observe, () => dressSettlement(layout, seed, farmland, landscape));
     const diagnostics = [...layout.diagnostics];
     if (frontage.adjustments.length) {

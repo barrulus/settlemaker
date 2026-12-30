@@ -79,13 +79,16 @@ export function hasMedievalBuilding(slot: string) {
  * rectangle, compensating for the renderer's subsequent rotation and stretch. */
 export function medievalBuilding(
   slot: string, bounds: readonly number[], variant: number, theme: RenderTheme, angle = 0, stretch = 1,
+  region = slot.split('--')[1],
 ) {
   if (!hasMedievalBuilding(slot)) return;
   const id = slot.split('--')[0];
   const civic = landmarkSlots.test(id);
   const ink = theme.smInk, plaster = theme.smStone;
   const n = (variant + id.length) % 5;
-  const roof = tone(theme.buildingFill, [0x572716, 0xffb057, 0x632015, 0x913d25, 0x713e23][n], 0.36);
+  const roof = region && region !== 'temperate'
+    ? tone(theme.buildingFill, [0x563218, 0xffdc78, 0x461f0c, 0xb5692b, 0x4e3020][n], 0.24)
+    : tone(theme.buildingFill, [0x572716, 0xffb057, 0x632015, 0x913d25, 0x713e23][n], 0.36);
   const sun = tone(roof, 0xffc875, 0.24), shade = tone(roof, 0x28140d, 0.31);
   const [left, top, right, bottom] = bounds;
   const width = right - left, height = (bottom - top) * stretch;
@@ -99,8 +102,11 @@ export function medievalBuilding(
   function wing(x: number, y: number, w: number, h: number) {
     const unit = Math.min(w, h);
     const booth = id === 'sm-market-booth';
-    const rise = unit * (booth ? 0.5 : 0.34 + n * 0.016);
-    const eave = rise * 0.66;
+    const terrace = !booth && region === 'desert';
+    const thatch = !booth && region === 'tropical';
+    const snow = !booth && region === 'tundra';
+    const rise = unit * (booth ? 0.5 : (snow ? 0.44 : 0.34) + n * 0.016);
+    const eave = rise * (terrace ? 1 : snow ? 0.54 : 0.66);
     const horizontal = w >= h;
     const a = (w * 0.93 - Math.abs(s) * rise) / 2;
     const b = (h * 0.93 - Math.abs(c) * rise) / 2;
@@ -117,7 +123,7 @@ export function medievalBuilding(
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
     const base = corners.map(([u, v]) => point(u * 0.94, v * 0.94, 0));
     const edges = corners.map(([u, v]) => point(u, v, eave));
-    const ridge = [-1, 1].map(u => point(u, 0, rise));
+    const ridge = [-1, 1].map(u => point(u * (thatch ? 0.63 : 1), 0, rise));
     // Clockwise edges running to the left face the viewer. Door and window
     // heights are independent of the bearing of the street.
     const visible = (p: Point, q: Point) => (p[0] - q[0]) * c - (p[1] - q[1]) * stretch * s;
@@ -131,7 +137,7 @@ export function medievalBuilding(
         const [px, py] = between(p, q, u);
         return [px - s * z * eave, py - c * z * eave / stretch];
       };
-      const gable = i % 2 === 1;
+      const gable = !terrace && !thatch && i % 2 === 1;
       polygon([p, q, edges[j], ...(gable ? [ridge[i === 1 ? 1 : 0]] : []), edges[i]],
         gable ? tone(plaster, 0x71361a, 0.28) : plaster);
       if (booth) {
@@ -162,6 +168,22 @@ export function medievalBuilding(
         pen(hatch, unit * 0.012);
       }
     }
+    if (terrace) {
+      // A sunken roof behind a pale parapet, with a shaded stair opening.
+      polygon(edges, plaster);
+      polygon(corners.map(([u, v]) => point(u * 0.78, v * 0.72, rise)), roof, 0.021);
+      for (const side of [-1, 1])
+        pen(line(point(-0.77, side * 0.67, rise), point(0.77, side * 0.67, rise)), unit * 0.016);
+      if (n % 2) polygon([point(-0.64, -0.5, rise), point(-0.2, -0.5, rise),
+        point(-0.2, 0.06, rise), point(-0.64, 0.06, rise)], shade, 0.021);
+      return;
+    }
+    if (thatch) {
+      for (const i of [1, 3]) {
+        const a = edges[i], b = edges[(i + 1) % 4], top = ridge[i === 1 ? 1 : 0];
+        if (visible(a, b) > 0) polygon([a, b, top], shade);
+      }
+    }
     for (const i of [0, 2]) {
       const p = edges[i], q = edges[i + 1], r = ridge[i / 2], t = ridge[1 - i / 2];
       const near = visible(p, q) > 0;
@@ -177,6 +199,22 @@ export function medievalBuilding(
         }
         continue;
       }
+      if (thatch) {
+        let straw = '';
+        for (let j = 1; j < 12; j++) {
+          const a = between(p, q, j / 12), b = between(r, t, j / 12);
+          straw += line(a, between(a, b, 0.4 + 0.16 * (j % 4)));
+        }
+        pen(straw, unit * 0.011);
+        pen(line(between(p, r, 0.36), between(q, t, 0.36)), unit * 0.014);
+        continue;
+      }
+      if (snow) {
+        const drift = [0, 0.18, 0.44, 0.61, 0.8, 1].map(f =>
+          between(between(p, q, f), between(r, t, f), 0.36 + 0.17 * Math.sin(f * 13 + n)));
+        polygon([...drift, t, r], lit ? '#f7edcf' : '#d5d6ca', 0.014);
+        continue;
+      }
       let hatch = '';
       for (let k = 1; k <= 3; k++) {
         const start = between(p, r, k / 4), end = between(q, t, k / 4);
@@ -189,7 +227,7 @@ export function medievalBuilding(
       pen(hatch, unit * 0.009, 'none');
     }
     pen(line(ridge[0], ridge[1]), unit * 0.026);
-    if (n !== 3 && id !== 'sm-city-corner' && id !== 'sm-service-wing' && !booth) {
+    if (!thatch && n !== 3 && id !== 'sm-city-corner' && id !== 'sm-service-wing' && !booth) {
       const [x, y] = between(ridge[0], ridge[1], n % 2 ? 0.31 : 0.7);
       const size = unit * 0.05;
       const at = (u: number, v: number): Point =>

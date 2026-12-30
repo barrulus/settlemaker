@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BIOMES, PALETTES, biomeThemeFor, createSkin, themeFrom, type AzgaarBurgInput } from '../src/index.js';
+import { BIOMES, PALETTES, biomeThemeFor, medievalMaterials, createSkin, themeFrom, type AzgaarBurgInput } from '../src/index.js';
 import { generateFromBurg, generateSettlement } from './helpers/layout-output.js';
 import { generateSvg } from '../src/output/svg-builder.js';
 import { generateVillage } from '../src/village/village-model.js';
@@ -25,7 +25,7 @@ describe('shared appearance', () => {
       const geometry = natural.map(shape);
       for (const [name, palette] of Object.entries(PALETTES)) {
         const pair = [renderVillage(village, 4, undefined, { palette }), generateSvg(city, { palette })];
-        const expected = themeFrom(palette);
+        const expected = { ...themeFrom(palette), ...(name === 'medieval' && medievalMaterials(biome)) };
         expect(pair.map(background), name).toEqual([expected.paper, expected.paper]);
         for (const svg of pair) {
           expect(token(svg, '--sm-ink'), name).toBe(expected.smInk);

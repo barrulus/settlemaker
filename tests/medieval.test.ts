@@ -143,3 +143,36 @@ it('rejoins the near wall at the tower face across subdivisions without filling 
   expect(JSON.stringify(layers)).not.toMatch(/NaN|Infinity|undefined/);
   expect(layers.filter(([, , width]) => width === 0.33)).toHaveLength(1);
 });
+
+it('combines the Medieval climate and local cover before applying explicit paints', async () => {
+  const { PALETTES, KOPPEN_CLASSES, medievalMaterials, themeFrom } = await import('../src/index.js');
+  const { resolveAppearance } = await import('../src/appearance/resolve.js');
+  const base = themeFrom(PALETTES.medieval);
+  expect(medievalMaterials('temperate')).toEqual({});
+  const colours = KOPPEN_CLASSES.map(({ code }) => {
+    const { city } = resolveAppearance(code, PALETTES.medieval);
+    expect(city.smInk).toBe(base.smInk);
+    expect(city.paper).toMatch(/^#[0-9a-f]{6}$/);
+    return [city.paper, city.buildingFill, city.treeFill].join();
+  });
+  expect(new Set(colours).size).toBe(colours.length);
+  const forest = medievalMaterials('Dfb', 'Taiga');
+  const marsh = medievalMaterials('Dfb', 'Wetland');
+  expect(marsh.treeFill).not.toBe(forest.treeFill);
+  expect(marsh.paper).not.toBe(forest.paper);
+  expect(marsh.buildingFill).toBe(forest.buildingFill);
+  const { city, tokens } = resolveAppearance('BWh', PALETTES.medieval, { paper: '#ac1234', buildingFill: '#abc123' });
+  expect(city.paper).toBe('#ac1234');
+  expect(tokens['--sm-city-desert-roof']).toBe('#abc123');
+});
+
+it('uses distinct projected regional roofs with finite paths on the same lot', async () => {
+  const { PALETTES, medievalBuilding, themeFrom } = await import('../src/index.js');
+  const colours = themeFrom(PALETTES.medieval);
+  const roofs = ['temperate', 'tropical', 'desert', 'tundra'].map(region => {
+    const roof = medievalBuilding('sm-house', [0, 0, 40, 31], 1, colours, 1.09, 1, region)!;
+    expect(roof.body).not.toMatch(/NaN|Infinity|undefined/);
+    return roof.silhouette;
+  });
+  expect(new Set(roofs).size).toBe(roofs.length);
+});
