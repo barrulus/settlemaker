@@ -14,7 +14,8 @@ export function medievalSite(site: StreetLandmark, block: Block, walls: { a: Poi
     site.compound ||
     site.kind === 'bathhouse' ||
     site.kind === 'temple-hall' ||
-    site.kind === 'castle-keep';
+    site.kind === 'castle-keep' ||
+    site.kind === 'palace-hall';
   const marks = landmarkMarks(id, theme, 0, site.angle);
   const points = marks.flatMap((m) => m.points);
   const { polygon, lots } = block;

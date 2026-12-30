@@ -67,6 +67,36 @@ it('gives each civic building and shanty shelter a distinct silhouette', async (
   expect(silhouettes.join('')).not.toMatch(/undefined|NaN|Infinity/);
 });
 
+it.each(['castle-keep', 'castle-bailey', 'palace-hall', 'palace-open', 'palace-court'])(
+  'surrounds %s with four stone walls and a raised gate on the approach side', async kind => {
+    const { PALETTES, themeFrom } = await import('../src/index.js');
+    const { landmarkMarks } = await import('../src/output/medieval-landmarks.js');
+    const theme = themeFrom(PALETTES.medieval);
+    for (const angle of [0, -1.53, 1.93, 3.6]) {
+      const marks = landmarkMarks('sm-city-' + kind, theme, 0, angle);
+      // Undo the projection at wall-walk height. Roofs and corner towers
+      // alone must not pass for the continuous perimeter of the yard.
+      const c = Math.cos(angle), s = Math.sin(angle);
+      const unproject = ([x, y]: number[], z: number) => [
+        Math.round(2 * (x * c + (y + z) * s)) / 2, Math.round(2 * ((y + z) * c - x * s)) / 2,
+      ];
+      const [w, d] = unproject(marks[0].points[2], 0);
+      expect(Math.min(w, d)).toBeGreaterThan(25);
+      const tops = marks.filter(m => m.fill !== 'none' && m.points.length === 4);
+      const rectangles = (z: number) => tops.map(({ points }) =>
+        [...unproject(points[0], z), ...unproject(points[2], z)]);
+      expect(rectangles(kind.startsWith('palace') ? 7 : 9)).toEqual(expect.arrayContaining([
+        [-w, -d - 2, w, -d + 2],
+        [-w - 2, -d, -w + 2, d],
+        [w - 2, -d, w + 2, d],
+        [-w, d - 2, -9, d + 2],
+        [9, d - 2, w, d + 2],
+      ]));
+      expect(rectangles(11)).toContainEqual([-9, d - 2.5, 9, d + 2.5]);
+    }
+  },
+);
+
 it('fits civic grounds to vacant land while retaining the planned citadel gate', async () => {
   const { planStreetSettlement, themeFrom, PALETTES } = await import('../src/index.js');
   const { reservation } = await import('../src/settlement/street-landmarks.js');

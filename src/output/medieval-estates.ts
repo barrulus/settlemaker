@@ -135,9 +135,7 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
   }
   const queue: { depth: number; draw: () => void }[] = [];
   const add = (x: number, y: number, draw: () => void) => queue.push({ depth: point(x, y)[1], draw });
-  const palace = id.includes('palace');
   const temple = id.includes('temple');
-  const court = /bailey|court|open|sm-fort/.test(id);
   if (id.endsWith('bathhouse')) {
     block(0, 0, 76, 52, 22, stone, 'hall');
     block(0, 0, 78, 54, 2, sun, 'plain', 22);
@@ -193,36 +191,44 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
     face('#dbac4d', point(0, -2, 74), point(3, -2, 77), point(0, -2, 81), point(-3, -2, 77));
     return marks;
   }
-  if (court) {
-    face('#b39258', point(-44, -44), point(44, -44), point(44, 44), point(-44, 44));
-    paint('#e5c389', 0.4, point(-4, 10), point(4, 10), point(5, 46), point(-5, 46));
-    if (!palace) {
-      // The open ground around the keep separates it from all four walls.
-      const curtain = (x: number, y: number, w: number, d: number) =>
-        add(x, y, () => block(x, y, w, d, 7, sun, 'wall'));
-      curtain(0, -43, 86, 4);
-      for (const side of [-1, 1]) {
-        curtain(side * 43, 0, 4, 86);
-        curtain(side * 25, 43, 36, 4);
-        add(side * 8, 43, () => turret(side * 8, 43, 4, 11, true));
-      }
-      add(0, 43, () => block(0, 43, 16, 4, 3, stone, 'wall', 6));
-    } else {
-      const wing = (x: number, y: number, w: number, d: number) =>
-        add(x, y, () => {
-          block(x, y, w, d, 10, stone, 'hall');
-          roof(x, y, w + 2, d + 2, 10, 6, true);
-        });
-      wing(0, -36, 78, 14);
-      for (const side of [-1, 1]) {
-        wing(36 * side, 0, 14, 74);
-        if (id.endsWith('court')) wing(25 * side, 37, 29, 12);
-      }
+  // Both a single reserved lot and a full compound need their own enclosure.
+  // Keep the gate on local +y even when the access road is behind the hall.
+  const palace = id.includes('palace');
+  const compact = id.endsWith('keep') || id.endsWith('hall');
+  const halfW = compact ? (palace ? 42 : 36) : 43;
+  const halfD = compact ? (palace ? 30 : 34) : 43;
+  const height = palace ? 7 : 9;
+  const gate = 9;
+  face('#b39258', point(-halfW, -halfD), point(halfW, -halfD), point(halfW, halfD), point(-halfW, halfD));
+  paint('#e5c389', 0.4, point(-4, 10), point(4, 10), point(5, halfD + 3), point(-5, halfD + 3));
+
+  // Sort entire runs by their outward normal. Sorting by midpoint alone
+  // can put opposite halves of the gate on different sides of the keep.
+  function curtain(near: boolean) {
+    if ((c < 0) === near) block(0, -halfD, halfW * 2, 4, height, sun, 'wall');
+    for (const side of [-1, 1]) {
+      if ((s * side > 0) === near) block(side * halfW, 0, 4, halfD * 2, height, sun, 'wall');
     }
-    for (const x of [-42, 42])
-      for (const y of [-42, 42]) {
-        add(x, y, () => turret(x, y, 5.7, palace ? 14 : 12, palace));
-      }
+    if ((c >= 0) !== near) return;
+    for (const side of [-1, 1]) {
+      block(side * (halfW + gate) / 2, halfD, halfW - gate, 4, height, sun, 'wall');
+    }
+    block(0, halfD, gate * 2, 5, 4, sun, 'wall', 7);
+    // At a side-on entrance the nearer tower can hide the far spire.
+    for (const side of s < 0 ? [1, -1] : [-1, 1]) turret(side * gate, halfD, 4.5, 13, true);
+  }
+  curtain(false);
+  if (palace && !compact) {
+    // The two galleries flank an open forecourt. The larger court also
+    // has a rear range. All three roofs sit inside the stone wall walk.
+    const wing = (x: number, y: number, w: number, d: number) =>
+      add(x, y, () => {
+        block(x, y, w, d, 9, stone, 'hall');
+        roof(x, y, w + 2, d + 2, 9, 6, true);
+      });
+    const court = id.endsWith('court');
+    if (court) wing(0, -30, 68, 9);
+    for (const side of [-1, 1]) wing(side * 31, 0, 9, court ? 49 : 32);
   }
   const w = palace ? 43 : 39,
     d = palace ? 23 : 32;
@@ -245,5 +251,10 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
       add(x, y, () => turret(x, y, 4.1, palace ? 19 : 23, palace));
     }
   for (const item of queue.sort((a, b) => a.depth - b.depth)) item.draw();
+  curtain(true);
+  // Cap both wall ends with the same drum so the parapet never crosses
+  // the roof or battlements of a corner tower.
+  for (const x of [-halfW, halfW])
+    for (const y of [-halfD, halfD]) turret(x, y, 5.7, 14, palace);
   return marks;
 }
