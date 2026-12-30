@@ -206,3 +206,51 @@ it('uses distinct projected regional roofs with finite paths on the same lot', a
   });
   expect(new Set(roofs).size).toBe(roofs.length);
 });
+
+it('changes the actual Medieval architecture in every regional family with the paints held fixed', async () => {
+  const { ARTWORK_INK, BIOMES, PALETTES, hasMedievalBuilding, medievalBuilding, themeFrom } = await import('../src/index.js');
+  const theme = themeFrom(PALETTES.medieval);
+  const buildings = Object.keys(ARTWORK_INK).filter(id =>
+    !id.includes('--') && !id.includes('henge') && hasMedievalBuilding(id));
+  for (const id of [...buildings, 'sm-monastery', 'sm-caravanserai', 'sm-trading-post', 'sm-city-palace-court',
+    'sm-city-castle-bailey', 'sm-city-palace-open', 'sm-shack', 'sm-hide-tent', 'sm-lean-to', 'sm-service-wing']) {
+    const shapes = BIOMES.map(region => {
+      const art = medievalBuilding(id, [0, 0, 72, 64], 0, theme, 0.81, 0.9, region)!;
+      expect(art.body, id).not.toMatch(/NaN|Infinity|undefined/);
+      return art.silhouette;
+    });
+    expect(new Set(shapes).size, id).toBe(BIOMES.length);
+  }
+});
+
+it('projects regional harbour fixtures, walls and trees with deterministic ink paths', async () => {
+  const { BIOMES, PALETTES, themeFrom } = await import('../src/index.js');
+  const { medievalWaterfront } = await import('../src/output/medieval-waterfront.js');
+  const { medievalWalls } = await import('../src/output/medieval-walls.js');
+  const { medievalTree } = await import('../src/output/medieval.js');
+  const theme = themeFrom(PALETTES.medieval);
+  const a = { x: -11, y: 2 }, b = { x: 12, y: -2 };
+  const draw = (region: string) => {
+    const art = medievalWaterfront(theme, region);
+    const paths = () => art.layers.splice(0).map(([d]) => d).join('');
+    art.boat(a, b, 5, 0);
+    const boat = paths();
+    art.pier(a, b, 3);
+    const pier = paths();
+    art.light(a);
+    const light = paths();
+    art.bridge(a, b, 4);
+    const bridge = paths();
+    art.bridge(b, a, 4);
+    expect(paths()).toBe(bridge);
+    const walls = medievalWalls([{ a, b }], [], [a, b], theme, true, 'curtain', region).map(([d]) => d).join('');
+    return [boat, pier, light, walls, bridge];
+  };
+  const regions = BIOMES.map(draw);
+  expect(regions).toEqual(BIOMES.map(draw));
+  expect(regions.flat().join('')).not.toMatch(/NaN|Infinity|undefined/);
+  for (const i of [0, 1, 2, 3]) expect(new Set(regions.map(paths => paths[i])).size).toBe(BIOMES.length);
+  const trees = ['oak', 'fan-palm', 'acacia', 'treeline-spruce', 'windswept-pine'].map(kind =>
+    medievalTree(17, '#647834', /pine|spruce/.test(kind), kind).map(p => p.d).join(''));
+  expect(new Set(trees).size).toBe(trees.length);
+});

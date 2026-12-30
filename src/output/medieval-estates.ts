@@ -1,3 +1,4 @@
+import { regionalCap } from './medieval-roofs.js';
 import type { RenderTheme } from './render-theme.js';
 import type { Mark } from './medieval-landmarks.js';
 
@@ -5,9 +6,13 @@ type Point = [number, number];
 
 /** Survey axes rotate on the ground. Roofs, masonry courses and parapets
  * share the same elevation axis as the surrounding streets. */
-export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark[] {
+export function estateMarks(id: string, angle: number, theme: RenderTheme, region = 'temperate'): Mark[] {
   const marks: Mark[] = [];
   const { smStone: stone, smInk: ink, landmarkFill: slate, buildingFill: tile } = theme;
+  const desert = region === 'desert',
+    snow = region === 'tundra';
+  const coastal = region === 'coastal',
+    tropical = region === 'tropical';
   const sun = '#f0d398',
     shade = '#98704c',
     lead = '#746e60';
@@ -90,6 +95,11 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
     }
   }
   function roof(x: number, y: number, w: number, d: number, z: number, h: number, red = false) {
+    if (desert) {
+      block(x, y, w, d, 2, sun, 'plain', z);
+      block(x, y, w - 2, d - 2, 1, shade, 'plain', z + 2);
+      return;
+    }
     const corners: Point[] = [
       [-1, -1],
       [1, -1],
@@ -104,8 +114,38 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
     for (const i of order) {
       const j = (i + 1) % 4;
       const light = rim[i][0] + rim[j][0] + rim[i][1] + rim[j][1] < 2 * (point(x, y, z)[0] + point(x, y, z)[1]);
-      face(red ? (light ? '#ca8050' : tile) : light ? lead : slate, rim[i], rim[j], ridge[j], ridge[i]);
+      face(
+        tropical ? (light ? '#dba952' : tile) : red ? (light ? '#ca8050' : tile) : light ? lead : slate,
+        rim[i],
+        rim[j],
+        ridge[j],
+        ridge[i],
+      );
       const mix = (p: Point, q: Point, t: number): Point => [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])];
+      const at = (u: number, v: number) => mix(mix(rim[i], rim[j], u), mix(ridge[i], ridge[j], u), v);
+      if (snow) {
+        paint(
+          light ? '#f4ecd5' : '#cfdbda',
+          0.38,
+          at(0, 0.33),
+          at(0.26, 0.15),
+          at(0.54, 0.29),
+          at(0.82, 0.19),
+          at(1, 0.33),
+          ridge[j],
+          ridge[i],
+        );
+        continue;
+      }
+      if (tropical || coastal) {
+        const n = Math.max(4, Math.round(Math.hypot(rim[i][0] - rim[j][0], rim[i][1] - rim[j][1]) / 2));
+        for (let k = 1; k < n; k++) pen(at(k / n, 0), at(k / n, tropical ? 0.35 + (k % 3) * 0.1 : 1));
+        if (tropical) {
+          paint(tile, 0.65, at(0, 0.48), at(0.5, 0.36), at(1, 0.48), ridge[j], ridge[i]);
+          pen(at(0, 0.62), at(1, 0.62));
+        } else pen(at(0, 0.48), at(1, 0.48));
+        continue;
+      }
       for (let k = 1; k <= 4; k++) pen(mix(rim[i], ridge[i], k / 5), mix(rim[j], ridge[j], k / 5));
     }
   }
@@ -122,6 +162,7 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
     for (const u of [-0.52, 0.18, 0.69]) paint('none', 0.92, at(u, h - 4), at(u, h - 6.7));
     face(spire ? slate : shade, ...high);
     if (spire) {
+      if (crown(x, y, h, r * 1.08, r * 1.96)) return;
       const tip = at(0, h + r * 1.96);
       face(slate, ...high.slice(0, 6), tip);
       face(lead, high[5], high[4], high[3], tip);
@@ -132,6 +173,14 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
         const [u, v] = high[i];
         paint(sun, 0.48, [u - 0.9, v], [u - 0.9, v - 1.55], [u + 0.9, v - 1.55], [u + 0.9, v]);
       }
+  }
+  // Place a lantern or dome directly on its drum. Broad terraces and
+  // steeply pitched roofs use different heights for the same building.
+  function crown(x: number, y: number, z: number, radius: number, rise: number) {
+    const [a, b] = point(x, y, z);
+    const cap = regionalCap(region, theme, a, b, radius, rise);
+    marks.push(...cap);
+    return cap.length > 0;
   }
   const queue: { depth: number; draw: () => void }[] = [];
   const add = (x: number, y: number, draw: () => void) => queue.push({ depth: point(x, y)[1], draw });
@@ -148,6 +197,7 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
     ]) {
       add(x, 0, () => {
         const [a, b] = point(x, 0, 25);
+        if (crown(x, 0, 25, r, r * 1.36)) return;
         const dome = (u: number, h: number): Point => [a + u * r, b - h * r];
         const rib = (u: number) => [
           dome(0, 1.2),
@@ -185,10 +235,60 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
     block(0, -2, 58, 65, 21, stone, 'temple', 5.4);
     block(0, -2, 62, 69, 2, sun, 'plain', 26.4);
     roof(0, -2, 68, 74, 28.4, 19);
-    block(0, -2, 19, 22, 9, sun, 'temple', 45);
-    roof(0, -2, 24, 27, 54, 14, true);
+    if (desert) {
+      block(0, -2, 41, 42, 7, sun, 'temple', 31);
+      crown(0, -2, 38, 23, 30);
+    } else {
+      block(0, -2, 19, 22, 9, sun, 'temple', 45);
+      if (!crown(0, -2, 54, 14, 14)) roof(0, -2, 24, 27, 54, 14, true);
+    }
     paint('none', 1.3, point(0, -2, 68), point(0, -2, 74));
     face('#dbac4d', point(0, -2, 74), point(3, -2, 77), point(0, -2, 81), point(-3, -2, 77));
+    return marks;
+  }
+  // The range of rooms faces the central court. The open end always
+  // faces the positive y axis, where the planner brings in the road.
+  function wing(x: number, y: number, w: number, d: number, h = 9) {
+    add(x, y, () => {
+      block(x, y, w, d, h, stone, 'hall');
+      roof(x, y, w + 2, d + 2, h, 6, true);
+    });
+  }
+  if (id === 'sm-monastery' || id === 'sm-caravanserai' || id === 'sm-trading-post') {
+    const abbey = id === 'sm-monastery',
+      market = id === 'sm-trading-post';
+    face('#b39258', point(-42, -42), point(42, -42), point(42, 42), point(-42, 42));
+    paint('#e5c389', 0.4, point(-5, -24), point(5, -24), point(6, 43), point(-6, 43));
+    wing(0, -32, 81, 17, abbey ? 18 : 12);
+    for (const side of [-1, 1]) {
+      wing(33 * side, 0, 15, 45);
+      if (!market) wing(25 * side, 32, 31, 16);
+      if (market) {
+        for (const y of [-13, 3, 19, 35]) {
+          const x = 15 * side;
+          add(x, y, () => {
+            block(x, y, 9, 8, 4, stone);
+            roof(x, y, 12, 10, 4, 5, y > 0);
+          });
+        }
+      }
+    }
+    if (abbey) {
+      add(0, -19, () => {
+        block(0, -19, 17, 15, 28, sun, 'temple');
+        if (!crown(0, -19, 28, 12, 20)) roof(0, -19, 20, 20, 28, 20);
+        paint('none', 1.5, point(0, -19, 48), point(0, -19, 56));
+        const [a, b] = point(0, -19, 53);
+        paint('none', 1.5, [a - 3, b], [a + 3, b]);
+      });
+    } else if (!market) {
+      add(0, 0, () => {
+        block(0, 0, 13, 13, 3, sun);
+        block(0, 0, 9, 9, 1, theme.water ?? slate, 'plain', 3);
+      });
+      for (const x of [-9, 9]) add(x, 36, () => turret(x, 36, 5, 14, true));
+    }
+    for (const item of queue.sort((a, b) => a.depth - b.depth)) item.draw();
     return marks;
   }
   // Both a single reserved lot and a full compound need their own enclosure.
@@ -205,13 +305,13 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
   // Sort entire runs by their outward normal. Sorting by midpoint alone
   // can put opposite halves of the gate on different sides of the keep.
   function curtain(near: boolean) {
-    if ((c < 0) === near) block(0, -halfD, halfW * 2, 4, height, sun, 'wall');
+    if (c < 0 === near) block(0, -halfD, halfW * 2, 4, height, sun, 'wall');
     for (const side of [-1, 1]) {
-      if ((s * side > 0) === near) block(side * halfW, 0, 4, halfD * 2, height, sun, 'wall');
+      if (s * side > 0 === near) block(side * halfW, 0, 4, halfD * 2, height, sun, 'wall');
     }
-    if ((c >= 0) !== near) return;
+    if (c >= 0 !== near) return;
     for (const side of [-1, 1]) {
-      block(side * (halfW + gate) / 2, halfD, halfW - gate, 4, height, sun, 'wall');
+      block((side * (halfW + gate)) / 2, halfD, halfW - gate, 4, height, sun, 'wall');
     }
     block(0, halfD, gate * 2, 5, 4, sun, 'wall', 7);
     // At a side-on entrance the nearer tower can hide the far spire.
@@ -221,11 +321,6 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
   if (palace && !compact) {
     // The two galleries flank an open forecourt. The larger court also
     // has a rear range. All three roofs sit inside the stone wall walk.
-    const wing = (x: number, y: number, w: number, d: number) =>
-      add(x, y, () => {
-        block(x, y, w, d, 9, stone, 'hall');
-        roof(x, y, w + 2, d + 2, 9, 6, true);
-      });
     const court = id.endsWith('court');
     if (court) wing(0, -30, 68, 9);
     for (const side of [-1, 1]) wing(side * 31, 0, 9, court ? 49 : 32);
@@ -234,27 +329,31 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
     d = palace ? 23 : 32;
   add(0, 0, () => {
     block(0, 0, w, d, palace ? 16 : 19, shade, palace ? 'hall' : 'keep');
-    if (palace) {
+    if (desert) {
+      const r = palace ? 12 : 10;
+      block(0, 0, 2 * r, 2 * r, 5, sun, 'temple', palace ? 16 : 19);
+      crown(0, 0, palace ? 21 : 24, r, palace ? 17 : 14);
+    } else if (palace) {
       roof(0, 0, w + 2, d + 2, 16, 9);
       block(0, 0, 13, 12, 7, sun, 'hall', 22);
-      roof(0, 0, 15, 14, 29, 7, true);
+      if (!crown(0, 0, 29, 8, 10)) roof(0, 0, 15, 14, 29, 7, true);
     } else {
       block(0, 0, 23, 17, 5, stone, 'hall', 19);
       roof(0, 0, 25, 19, 24, 7);
     }
-    const [u, v] = point(0, 0, palace ? 36 : 31);
+    const [u, v] = point(0, 0, desert ? 38 : palace ? (region === 'temperate' ? 36 : 39) : 31);
     paint('none', 0.92, [u, v], [u, v - 12]);
     face(tile, [u, v - 12], [u + 6, v - 10], [u + 10, v - 11], [u + 8, v - 7], [u + 10, v - 5], [u, v - 7]);
   });
   for (const x of [-w / 2, w / 2])
     for (const y of [-d / 2, d / 2]) {
-      add(x, y, () => turret(x, y, 4.1, palace ? 19 : 23, palace));
+      add(x, y, () => turret(x, y, 4.1, palace ? 19 : 23, palace || snow || tropical));
     }
   for (const item of queue.sort((a, b) => a.depth - b.depth)) item.draw();
   curtain(true);
   // Cap both wall ends with the same drum so the parapet never crosses
   // the roof or battlements of a corner tower.
   for (const x of [-halfW, halfW])
-    for (const y of [-halfD, halfD]) turret(x, y, 5.7, 14, palace);
+    for (const y of [-halfD, halfD]) turret(x, y, 5.7, 14, palace || (y < 0 && (coastal || tropical || snow)));
   return marks;
 }

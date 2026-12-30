@@ -1,3 +1,4 @@
+import { regionalCap } from './medieval-roofs.js';
 import { stoneMarks } from './medieval-henge.js';
 import { estateMarks } from './medieval-estates.js';
 import type { RenderTheme } from './render-theme.js';
@@ -6,17 +7,25 @@ type Point = [number, number];
 export type Mark = { points: Point[]; fill: string; weight: number };
 
 export const landmarkSlots =
-  /^sm-(henge-(lintelled-ring|broken-ring|double-ring|horseshoe|oval-ring|ruined-ring)-[abc]|fort|tent|hide-tent|lean-to|shack|city-(inn|guildhall|market-hall|workshop|bathhouse|warehouse|chapel|church|cathedral|temple-hall|palace-(court|open|hall|wing|pavilion|gallery|gatehouse|chapel)|castle-(bailey|keep|hall|barracks|tower-round|tower-square|gatehouse|chapel)))$/;
+  /^sm-(henge-(lintelled-ring|broken-ring|double-ring|horseshoe|oval-ring|ruined-ring)-[abc]|fort|trading-post|monastery|caravanserai|tent|hide-tent|lean-to|shack|city-(inn|guildhall|market-hall|workshop|bathhouse|warehouse|chapel|church|cathedral|temple-hall|palace-(court|open|hall|wing|pavilion|gallery|gatehouse|chapel)|castle-(bailey|keep|hall|barracks|tower-round|tower-square|gatehouse|chapel)))$/;
 
 /** Small elevations in page coordinates. The caller fits the complete drawing,
  * including finials and guy ropes, into the surveyed ink rectangle. */
-export function landmarkMarks(id: string, theme: RenderTheme, variant: number, angle = 0) {
-  if (id.startsWith('sm-henge-')) return stoneMarks(id, angle, theme);
-  if (/castle-(bailey|keep)|palace-(court|open|hall)|temple-hall|bathhouse|^sm-fort$/.test(id)) {
-    return estateMarks(id, angle, theme);
+export function landmarkMarks(id: string, theme: RenderTheme, variant: number, angle = 0, region = 'temperate') {
+  if (id.startsWith('sm-henge-')) return stoneMarks(id, angle, theme, region);
+  if (
+    /castle-(bailey|keep)|palace-(court|open|hall)|temple-hall|bathhouse|^sm-(fort|monastery|caravanserai|trading-post)$/.test(
+      id,
+    )
+  ) {
+    return estateMarks(id, angle, theme, region);
   }
   const marks: Mark[] = [];
   const { smInk: ink, smStone: stone, landmarkFill: slate, buildingFill: red } = theme;
+  const desert = region === 'desert',
+    snow = region === 'tundra';
+  const tropical = region === 'tropical',
+    coastal = region === 'coastal';
   const light = '#f2d69b',
     shade = '#99704c',
     lead = '#777367',
@@ -53,6 +62,14 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number, a
     else for (let i = 0; i < 6; i++) line(at(i, radius), at(i + 6, radius));
   }
   function spire(x: number, base: number, w: number, height: number, roof = slate) {
+    const cap = regionalCap(region, theme, x, base, w, height);
+    if (cap.length) {
+      marks.push(...cap);
+      const z = base - height * (snow ? 1.15 : 1);
+      mark('none', 1.6, [x, z], [x, z - 6]);
+      if (/cathedral|chapel|church/.test(id)) line([x - 2.5, z - 4], [x + 2.5, z - 4]);
+      return;
+    }
     shape(roof, [x - w, base], [x, base - height], [x + w, base], [x, base + 3]);
     shape(lead, [x - w, base], [x, base - height], [x - 2, base + 2]);
     line([x + w * 0.47, base], [x, base - height]);
@@ -81,13 +98,13 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number, a
   function hall(x: number, y: number, w: number, h: number, roof = slate) {
     const g = w * 0.38,
       e = y - h * 0.53,
-      a = y - h,
+      a = y - h * (snow ? 1.15 : coastal ? 0.93 : desert ? 0.68 : 1),
       d = w * 0.13;
     shape(stone, [x, y], [x, e], [x + g / 2, a], [x + g, e], [x + g, y]);
     shape(shade, [x + g, y], [x + g, e], [x + w, e - d], [x + w, y - d]);
     stonework(x + 1, e + 1, g - 2, y - e);
     arch(x + g / 2, y, g * 0.38, h * 0.41);
-    arch(x + g / 2, e - 1, g * 0.18, h * 0.2);
+    if (!desert) arch(x + g / 2, e - 1, g * 0.18, h * 0.2);
     for (let i = 0; i < 4; i++) {
       const u = x + g + ((w - g) * (i + 0.5)) / 4,
         v = y - (d * (i + 0.5)) / 4;
@@ -99,8 +116,54 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number, a
         fine([b - 1, v - 6], [b + 2, v - 7]);
       }
     }
-    shape(roof, [x + g / 2, a], [x + w - g / 2, a - d], [x + w + 2, e - d], [x + g + 2, e + 2]);
+    if (desert) {
+      // A shaded terrace behind the parapet, with a glazed cupola.
+      shape(light, [x, e], [x + g, e], [x + w, e - d], [x + w - g, a - d], [x, a]);
+      shape(stone, [x + g, e], [x + g, e - 4], [x + w, e - d - 4], [x + w, e - d]);
+      battlements(x - 1, e - 4, g + 2, 5);
+      for (let i = 1; i <= 7; i++) rect(x + g + ((w - g) * i) / 8, e - (d * i) / 8 - 7, 4, 4, light);
+      marks.push(...regionalCap(region, theme, x + w * 0.48, e - d - 2, w * 0.22, h * 0.71));
+      return;
+    }
+    shape(tropical ? red : roof, [x + g / 2, a], [x + w - g / 2, a - d], [x + w + 2, e - d], [x + g + 2, e + 2]);
     mark('none', 2.5, [x - 2, e + 2], [x + g / 2, a], [x + g + 2, e + 2]);
+    const slope = (u: number, v: number): Point => [x + (g * (1 + v)) / 2 + u * (w - g), a + (e - a) * v - u * d];
+    if (tropical) {
+      // Deep thatch eaves with a second, ventilated ridge.
+      shape('#cb9343', slope(-0.08, 0.64), slope(1, 0.64), slope(1.07, 1.18), slope(-0.07, 1.18));
+      for (let i = 0; i <= 16; i++) fine(slope(i / 16, 0.7), slope(i / 16, 1.18));
+      shape(red, slope(-0.06, -0.17), slope(1, -0.17), slope(1.04, 0.47), slope(-0.04, 0.47));
+      for (let i = 0; i < 12; i++) fine(slope(i / 12, 0), slope(i / 12, 0.47));
+      return;
+    }
+    if (snow) {
+      shape(
+        '#e8e6d5',
+        slope(0, 0),
+        slope(1, 0),
+        slope(1, 0.8),
+        slope(0.78, 0.65),
+        slope(0.54, 0.83),
+        slope(0.3, 0.57),
+        slope(0, 0.78),
+      );
+      for (const u of [0.18, 0.66]) {
+        const [px, py] = slope(u, 0.18);
+        rect(px, py - 13, 5, 14, stone);
+        rect(px - 1, py - 15, 7, 3, light);
+      }
+      return;
+    }
+    if (coastal) {
+      for (let i = 1; i < 14; i++) fine(slope(i / 14, 0), slope(i / 14, 1));
+      for (const u of [0.18, 0.52, 0.86]) {
+        const [px, py] = slope(u, 0.8);
+        rect(px - 4, py - 8, 8, 8, light);
+        shape(slate, [px - 6, py - 8], [px, py - 14], [px + 6, py - 8]);
+        arch(px, py, 3, 6);
+      }
+      return;
+    }
     for (let i = 1; i <= 4; i++) {
       const u = i / 5;
       const start = x + (g * (1 + u)) / 2,
@@ -125,7 +188,7 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number, a
     stonework(x - r + 1, top + 3, r * 2 - 2, h - 8);
     for (const u of [-0.51, 0.44]) arch(x + u * r, top + 13, 1.8, 6);
     line([x - r, y - 7], [x, y - 5], [x + r, y - 7]);
-    if (cap) spire(x, top, r + 2, r * 1.9);
+    if (cap || (region !== 'temperate' && !desert)) spire(x, top, r + 2, r * (cap ? 1.9 : 1.3));
     else battlements(x - r - 1, top, 2 * r + 2, 4);
   }
 
@@ -147,6 +210,9 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number, a
     tower(id.endsWith('church') ? 23 : 67, 93, 10, 37, id.endsWith('chapel') ? 16 : 31);
   } else if (/tower-|gatehouse/.test(id)) {
     drum(45, 87, 22, 55, id.endsWith('round'));
+    if (desert) {
+      for (let x = 23; x < 66; x += 11) shape(light, [x, 29], [x + 3, 23], [x + 6, 29]);
+    }
     if (id.endsWith('gatehouse')) arch(45, 87, 19, 31);
   } else if (id.endsWith('pavilion')) {
     rect(9, 54, 82, 33, stone);
@@ -157,6 +223,11 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number, a
       [76, 17],
       [50, 27],
     ]) {
+      const cap = regionalCap(region, theme, x, 54, r, 1.4 * r);
+      if (cap.length) {
+        marks.push(...cap);
+        continue;
+      }
       const y = 49 - r;
       shape(
         lead,
@@ -182,17 +253,25 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number, a
     shape(ink, [31, 90], [47, 44], [59, 91]);
     shape(stone, [47, 44], [65, 83], [58, 91]);
     line([49, 11], [26, 68], [16, 83]);
+    if (snow) shape('#eee6d4', [20, 49], [49, 11], [78, 52], [53, 40], [39, 44]);
+    if (desert || tropical) {
+      const z = tropical ? 51 : 39;
+      shape(desert ? red : shade, [24, 37], [77, 39], [96, z + 13], [9, z + 12]);
+      for (let i = 1; i < 8; i++) line([24 + 6 * i, 39], [9 + 11 * i, z + 12]);
+    }
+    if (coastal) shape(slate, [42, 13], [74, 68], [91, 79], [52, 16]);
     if (hide) shape(stone, [24, 55], [33, 42], [42, 49], [34, 63]);
     else rect(43, 6, 12, 5, red);
   } else if (/shack|lean-to/.test(id)) {
     const tall = id.endsWith('shack');
-    const top = tall ? 15 : 41;
+    const pitch = desert ? 0.3 : snow ? 1.31 : coastal ? 1.13 : tropical ? 0.79 : 1;
+    const top = 54 - pitch * (tall ? 39 : 13);
     rect(10, 53, 78, 33, shade);
     for (let x = 14; x < 88; x += 8) line([x, 54], [x + 2, 86]);
     shape(ink, [26, 86], [28, 60], [47, 58], [49, 86]);
-    if (tall) rect(62, 3, 10, 35, stone);
+    if (tall && !tropical && !desert) rect(62, 3, 10, 35, stone);
     shape(
-      ['#9b764f', '#846a52', '#bd9052'][variant % 3],
+      snow ? '#e8e6d5' : tropical ? '#d7a651' : coastal ? slate : ['#9b764f', '#846a52', '#bd9052'][variant % 3],
       [2, 59],
       [21, top],
       [80, top + 4],
@@ -202,7 +281,13 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number, a
       [37, 60],
     );
     for (let i = 0; i < 8; i++) line([22 + 8 * i, top + 4], [8 + 12 * i, 56]);
-    shape(variant === 1 ? red : stone, [16, 34 + (tall ? 0 : 10)], [39, top + 7], [42, 51], [13, 55]);
+    shape(
+      variant === 1 ? red : stone,
+      [16, Math.max(top + 2, tall ? 34 : 44)],
+      [39, Math.min(51, top + 7)],
+      [42, 51],
+      [13, 55],
+    );
     mark('none', 3, [52, 84], [86, 61]);
     mark('none', 3, [3, 56], [96, 50]);
   } else {
@@ -238,7 +323,7 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number, a
   }
   // Let the eaves recede while leaving every upright vertical.
   if (id.startsWith('sm-city-')) {
-    for (const mark of marks) for (const p of mark.points) p[1] += 0.14 * (p[0] - 50);
+    for (const mark of marks) mark.points = mark.points.map(([x, y]) => [x, y + 0.14 * (x - 50)]);
   }
   return marks;
 }

@@ -54,7 +54,7 @@ export interface HarbourArtwork { ground: string; fixtures: string }
 /** Native vector harbour art in physical metres. The planner owns every apron,
  * mole, berth and fixture; rendering adds masonry, deck grain and working gear.
  * Ground follows water and precedes roads. Fixtures belong above structures. */
-export function harbourArtwork(harbour: HarbourFeature, theme: RenderTheme, medieval = false): HarbourArtwork {
+export function harbourArtwork(harbour: HarbourFeature, theme: RenderTheme, medieval = false, region?: string): HarbourArtwork {
   const ground: string[] = [], fixtures: string[] = [];
   const prefix = `harbour-${harbour.id.replace(/[^A-Za-z0-9_-]/g, '-')}`;
   const ink = theme.smInk, stone = theme.smStone, timber = theme.smTimber;
@@ -70,7 +70,7 @@ export function harbourArtwork(harbour: HarbourFeature, theme: RenderTheme, medi
 
   const group = (content: string[]) => content.length ? `<g data-harbour-id="${escape(harbour.id)}" stroke-linejoin="round">${content.join('')}</g>` : '';
   if (medieval) {
-    const art = medievalWaterfront(theme);
+    const art = medievalWaterfront(theme, region);
     for (const quay of harbour.quays) art.quay(quay.edge, 2.05, quay.ring);
     for (const mole of harbour.breakwaters) art.quay(mole.path, mole.width, mole.ring);
     for (const berth of harbour.berths) {
@@ -79,7 +79,7 @@ export function harbourArtwork(harbour: HarbourFeature, theme: RenderTheme, medi
     }
     if (art.layers.length) ground.push(waterfrontSvg(art));
     for (const [i, { kind, at, angle }] of harbour.fixtures.entries()) {
-      const gear = medievalWaterfront(theme);
+      const gear = medievalWaterfront(theme, region);
       const bearing = angle * Math.PI / 180;
       if (kind === 'crane') gear.crane(at, Math.cos(bearing) < 0 ? -1 : 1);
       if (kind === 'beacon') gear.light(at, 0.75);
@@ -228,10 +228,10 @@ export function beachLandingArtwork(ring: ScenePoint[], theme: RenderTheme): str
     + `<path d="M1.3 0L.8 1.4" stroke="${ink}" stroke-width=".07"/><circle cx=".8" cy="1.4" r=".17" fill="${wood}"/></g>`;
 }
 
-export function medievalLanding(ring: ScenePoint[], theme: RenderTheme, beach = false) {
+export function medievalLanding(ring: ScenePoint[], theme: RenderTheme, beach = false, region?: string) {
   const frame = berthFrame(ring);
   if (!frame) return '';
-  const art = medievalWaterfront(theme);
+  const art = medievalWaterfront(theme, region);
   if (beach) {
     // The first edge is the sill, even on a landing wider than its length.
     const [a, b, c] = ring;

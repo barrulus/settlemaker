@@ -6,17 +6,24 @@ import type { RenderTheme } from './render-theme.js';
 
 /** Fit the painted elevation to the empty space in its block. Use the same
  * street, wall and home clearance tests as the planner without moving a lot. */
-export function medievalSite(site: StreetLandmark, block: Block, walls: { a: Point; b: Point }[], theme: RenderTheme) {
+export function medievalSite(
+  site: StreetLandmark,
+  block: Block,
+  walls: { a: Point; b: Point }[],
+  theme: RenderTheme,
+  region?: string,
+) {
   const id = site.compound ? 'sm-city-' + site.compound : site.symbol.split('--')[0];
   if (!landmarkSlots.test(id) || site.kind === 'warehouse') return site;
   const anchored =
     site.access ||
+    site.primary ||
     site.compound ||
     site.kind === 'bathhouse' ||
     site.kind === 'temple-hall' ||
     site.kind === 'castle-keep' ||
     site.kind === 'palace-hall';
-  const marks = landmarkMarks(id, theme, 0, site.angle);
+  const marks = landmarkMarks(id, theme, 0, site.angle, region);
   const points = marks.flatMap((m) => m.points);
   const { polygon, lots } = block;
   const nearby = walls.filter(({ a, b }) => {

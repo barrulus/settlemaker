@@ -1,3 +1,4 @@
+import { regionalCap } from './medieval-roofs.js';
 import { inkLine } from './medieval.js';
 import type { RenderTheme } from './render-theme.js';
 
@@ -47,16 +48,32 @@ export function medievalWalls(
   theme: RenderTheme,
   detail: boolean,
   type = 'curtain',
+  region = 'temperate',
 ): Layer[] {
   const { smInk: ink, smStone: stone, shadowColor, shadowOpacity, landmarkFill: roof } = theme;
   const wood = type === 'palisade',
     high = type === 'curtain';
-  const face = wood ? '#926139' : '#b08a60',
-    light = wood ? '#ddab67' : '#f1d49b';
+  const desert = region === 'desert',
+    snow = region === 'tundra';
+  const coastal = region === 'coastal',
+    tropical = region === 'tropical';
+  const face = wood
+    ? '#926139'
+    : desert
+      ? '#c38b51'
+      : snow
+        ? '#827a71'
+        : coastal
+          ? '#a6927e'
+          : tropical
+            ? '#937450'
+            : '#b08a60';
+  const light = snow ? '#ede9d8' : wood ? '#ddab67' : desert ? '#f8dc9b' : '#f1d49b';
   const layers: Layer[] = [];
   const xy = (x: number, y: number) => Math.round(x * 100) / 100 + ',' + Math.round(y * 100) / 100;
   const lift = high ? 3.8 : wood ? 2.05 : 1;
   const width = high ? 2.15 : 1;
+  const spacing = desert ? 3 : tropical ? 2.8 : coastal ? 3.2 : 2.35;
   const runs: Wall[] = [];
   let base = '',
     wall = '',
@@ -82,7 +99,7 @@ export function medievalWalls(
     wall += run(0.65) + 'L' + point(to, -lift) + 'L' + point(from, -lift) + 'Z';
     const front = (Math.abs(u) * width) / 2;
     if (detail && high) for (const y of [1, 2, 3]) courses += run(front - lift + y);
-    const count = Math.max(1, Math.round((to - from) / (wood ? 0.64 : high ? 2.35 : 1.3)));
+    const count = Math.max(1, Math.round((to - from) / (wood ? 0.64 : high ? spacing : 1.3)));
     const pitch = (to - from) / count;
     for (let i = 0; i < count; i++) {
       const x = from + (i + 0.5) * pitch;
@@ -91,6 +108,7 @@ export function medievalWalls(
         r = pitch * (0.27 + wear * 0.04);
       if (wood) {
         const h = y - 0.28 * wear;
+        if (tropical || coastal) courses += 'M' + point(x - r * 1.7, h + 0.57) + 'L' + point(x + r * 1.7, h + 0.57);
         parapet +=
           'M' +
           point(x - r * 1.8, front + 0.7) +
@@ -110,8 +128,29 @@ export function medievalWalls(
           return xy(t.x, t.y - lift + z);
         };
         const h = -0.94 + 0.12 * wear;
+        const crest = desert ? 'L' + atEdge(x, h - 0.82) : '';
         blocks +=
-          'M' + atEdge(x - r, 0.2) + 'L' + atEdge(x - r, h) + 'L' + atEdge(x + r, h) + 'L' + atEdge(x + r, 0.2) + 'Z';
+          'M' +
+          atEdge(x - r, 0.2) +
+          'L' +
+          atEdge(x - r, h) +
+          crest +
+          'L' +
+          atEdge(x + r, h) +
+          'L' +
+          atEdge(x + r, 0.2) +
+          'Z';
+        if (coastal) blocks += 'M' + atEdge(x, 0.02) + 'L' + atEdge(x, h * 0.7);
+        if (tropical)
+          courses +=
+            'M' +
+            point(x - r, y + 1) +
+            'L' +
+            point(x + r, y + 3.7) +
+            'M' +
+            point(x + r, y + 1) +
+            'L' +
+            point(x - r, y + 3.7);
         coping += 'M' + atEdge(x - r, h) + 'L' + atEdge(x + r, h);
         // On receding walls we see the top of each merlon as well as its face.
         if (Math.abs(v) > 0.42) {
@@ -143,6 +182,7 @@ export function medievalWalls(
     [blocks, ink, 0.22],
     [coping, light, 0.28],
     [parapet, face],
+    ...(snow ? [[top, light, high ? 1.34 : 0.36] as Layer] : []),
     [parapet, ink, 0.12],
     [lightEdge, light, 0.1],
   );
@@ -243,7 +283,7 @@ export function medievalWalls(
           [walk, ink, 0.33],
           ['M' + edge(join(0), 0) + 'L' + edge(end, 0), light, 0.83],
         );
-        for (let s = front + 0.24; s + 1.15 < end; s += 2.35) {
+        for (let s = front + 0.24; s + 1.15 < end; s += spacing) {
           const tooth =
             'M' +
             edge(s, w) +
@@ -261,7 +301,20 @@ export function medievalWalls(
           layers.push([tooth, light], [tooth, ink, 0.2]);
         }
       }
-      if (gate) {
+      // Roofed watches in wet and snowy regions, open battlements in dry ones.
+      const cap =
+        gate || tropical || snow || coastal ? regionalCap(region, theme, x, y + t, r * 1.1, gate ? 6.5 : 5.8) : [];
+      if (cap.length) {
+        for (const { points, weight, fill } of cap) {
+          const d =
+            points
+              .slice(1)
+              .map((b, i) => inkLine(points[i], b, 0.07, 2, x + i, i === 0))
+              .join('') + (fill === 'none' ? '' : 'Z');
+          if (fill !== 'none') layers.push([d, fill]);
+          layers.push([d, ink, weight]);
+        }
+      } else if (gate) {
         const tip = p(-0.03, t - 5.85);
         const cap = 'M' + p(-1.15, t) + 'Q' + p(0, t + 2.83) + ' ' + p(1.15, t) + 'L' + tip + 'Z';
         layers.push(
@@ -288,7 +341,7 @@ export function medievalWalls(
 
 /** Physical scene walls are narrower than those on the illustrated street
  * plan. Convert the survey and the gate widths together before drawing. */
-export function medievalWallSvg(wall: import('../scene/scene.js').WallFeature, theme: RenderTheme) {
+export function medievalWallSvg(wall: import('../scene/scene.js').WallFeature, theme: RenderTheme, region?: string) {
   const k = wall.large ? 0.56 : 0.44;
   const point = (p: P) => ({ x: p.x / k, y: p.y / k });
   const runs = wall.polylines.flatMap((path) => path.slice(1).map((b, i) => ({ a: point(path[i]), b: point(b) })));
@@ -306,7 +359,7 @@ export function medievalWallSvg(wall: import('../scene/scene.js').WallFeature, t
   const towers = wall.towers
     .map(point)
     .filter((t) => gates.every((g) => Math.hypot(t.x - g.x, t.y - g.y) > g.radius + 7));
-  const layers = medievalWalls(runs, gates, towers, theme, true, wall.material);
+  const layers = medievalWalls(runs, gates, towers, theme, true, wall.material, region);
   return (
     `<g data-medieval="walls" transform="scale(${k})" stroke-linecap="round" stroke-linejoin="round">` +
     layers

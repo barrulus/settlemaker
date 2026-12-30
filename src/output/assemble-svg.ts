@@ -168,7 +168,8 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const L = { ...scene.layers, water: waterInView(scene.layers.water, b) };
   const pixels = options.pixelsPerUnit;
   const medieval = !options.paintOnly && options.palette?.artwork === 'medieval';
-  const harbours = (L.harbours ?? []).map(h => harbourArtwork(h, theme, medieval));
+  const region = artworkBiome(scene.biome);
+  const harbours = (L.harbours ?? []).map(h => harbourArtwork(h, theme, medieval, region));
   // The retained scene and normal renderer always keep their original art.
   // Only native, measured features can be simplified in a display request.
   // Limit ornament on the temporary overview even on large screens. Road
@@ -258,7 +259,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
       const glyph = assets.glyphs![s.id];
       const stretch = ((s.scaleY ?? s.scale) / glyph.viewBox[3]) / (s.scale / glyph.viewBox[2]);
       const elevation = projected(s) ? medievalBuilding(s.id, ARTWORK_INK[s.id].bounds,
-        s.artworkVariant ?? s.materialVariant ?? 0, theme, s.rotationDeg * Math.PI / 180, stretch, artworkBiome(scene.biome)) : undefined;
+        s.artworkVariant ?? s.materialVariant ?? 0, theme, s.rotationDeg * Math.PI / 180, stretch, region) : undefined;
       const art = elevation ?? housing(s) ?? glyph;
       return `<g id="${id}">${lightRoof(id, fixedRoof ? art.body : recolourRoof(art.body, scene.biome, s.materialVariant ?? 0), nativeArtwork(s))}</g>`
         + (elevation || housing(s)?.sil ? `<g id="${id}-sil">${art.sil}</g>` : '');
@@ -415,15 +416,15 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     parts.push('</g>');
   }
 
-  for (const p of L.piers) if (p.kind === 'beach-landing') parts.push(medieval ? medievalLanding(p.ring, theme, true) : beachLandingArtwork(p.ring, theme));
+  for (const p of L.piers) if (p.kind === 'beach-landing') parts.push(medieval ? medievalLanding(p.ring, theme, true, region) : beachLandingArtwork(p.ring, theme));
   const jetties = L.piers.filter(p => p.kind === 'fishing-jetty');
-  if (jetties.length) parts.push(`<g id="fishing-jetties" clip-path="url(#${clipId})">${jetties.map(p => medieval ? medievalLanding(p.ring, theme) : fishingJettyArtwork(p.ring, theme)).join('')}</g>`);
+  if (jetties.length) parts.push(`<g id="fishing-jetties" clip-path="url(#${clipId})">${jetties.map(p => medieval ? medievalLanding(p.ring, theme, false, region) : fishingJettyArtwork(p.ring, theme)).join('')}</g>`);
   if (L.bridges?.length) {
     parts.push('<g id="bridges">');
     for (const { id, path, width } of L.bridges) {
       parts.push(`<g data-bridge="${id}">`);
       if (medieval) {
-        const art = medievalWaterfront(theme);
+        const art = medievalWaterfront(theme, region);
         for (let i = 1; i < path.length; i++) art.bridge(path[i - 1], path[i], width);
         parts.push(waterfrontSvg(art));
       } else parts.push(bridgeArtwork(path, width, scene.biome, true));
@@ -489,7 +490,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     parts.push('<g id="walls">');
     for (const wallF of L.walls) {
       if (medieval && nativeArtwork({ id: towerId })) {
-        parts.push(medievalWallSvg(wallF, theme));
+        parts.push(medievalWallSvg(wallF, theme, region));
         continue;
       }
       if(assets.name===SETTLEMENT_SET.name){
@@ -527,7 +528,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
         if (!drawnTrees.has(v.kind)) {
           drawnTrees.add(v.kind);
           const seed = v.kind.split('').reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0), 0);
-          const tree = medievalTree(seed, String(leaf), /pine|spruce/.test(v.kind));
+          const tree = medievalTree(seed, String(leaf), /pine|spruce/.test(v.kind), v.kind);
           parts.push(`<defs><g id="tree-${v.kind}" data-medieval="tree" stroke="${theme.smInk}" stroke-linejoin="round">`,
             ...tree.map(p => `<path d="${p.d}" fill="${p.fill}" stroke-width="${p.width}"/>`), '</g></defs>');
         }

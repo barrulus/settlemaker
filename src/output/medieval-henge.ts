@@ -6,7 +6,7 @@ type Point = [number, number];
 
 /** Keep the gaps, fallen stones and lintel pairs in the generated ring.
  * Apply the site bearing to their feet, then raise the standing stones. */
-export function stoneMarks(id: string, angle: number, theme: RenderTheme): Mark[] {
+export function stoneMarks(id: string, angle: number, theme: RenderTheme, region = 'temperate'): Mark[] {
   const family = id.slice('sm-henge-'.length, -2);
   const seed = [11, 42, 74]['abc'.indexOf(id.at(-1)!)];
   const recipe = henge(family, { seed });
@@ -19,7 +19,7 @@ export function stoneMarks(id: string, angle: number, theme: RenderTheme): Mark[
     marks.push({ points, weight, fill });
   }
   const stone = theme.smStone,
-    sun = '#efd497',
+    sun = region === 'tundra' ? '#eae9dd' : region === 'tropical' ? theme.treeFill : '#efd497',
     shade = '#786048';
   for (const { at, size, rotation, state } of recipe.stones) {
     const [x, y] = position(at);
@@ -57,6 +57,12 @@ export function stoneMarks(id: string, angle: number, theme: RenderTheme): Mark[
           draw(low[i][1] < low[j][1] ? shade : stone, 0.66, low[i], low[j], top[j], top[i]);
         }
         draw(sun, 0.72, ...top);
+        if (region === 'tundra')
+          draw(sun, 0.35, top[3], top[4], foot(-0.13, 0.49, h - 1.32), foot(0.4, 0.36, h - 0.45));
+        if (region === 'tropical' && !lying) {
+          for (const u of [-0.26, 0.16])
+            draw(theme.treeFill, 0.33, foot(u, 0.32, h), foot(u + 0.1, 0.44, h - 4), foot(u + 0.22, 0.39, h));
+        }
         if (!lying) {
           draw('none', 0.48, [x - 1, y - h + 4], [x - 0.5, y - h + 7], [x - 1.25, y - h + 9]);
           for (let j = 0; j < 3; j++) draw('none', 0.36, [x + 0.3, y + j], [x + 2, y + j - 2]);
