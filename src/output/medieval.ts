@@ -93,6 +93,10 @@ export function medievalTree(seed: number, leaf: string, pine: boolean, species 
 }
 
 const residences = /^sm-(service-wing|market-booth|house(-large)?(-tiled)?|longhouse|hut(-mud|-straw)?|city-(corner|row-house-[ab]|tenement|shop-house))$/;
+export function isTownhouse(slot: string) {
+  return /^sm-city-(row-house-[ab]|shop-house|tenement)(?:--|$)/.test(slot);
+}
+
 export function hasMedievalBuilding(slot: string) {
   const id = slot.split('--')[0];
   return residences.test(id) || landmarkSlots.test(id);
@@ -103,11 +107,12 @@ export function hasMedievalBuilding(slot: string) {
  * rectangle, compensating for the renderer's subsequent rotation and stretch. */
 export function medievalBuilding(
   slot: string, bounds: readonly number[], variant: number, theme: RenderTheme, angle = 0, stretch = 1,
-  region = slot.split('--')[1],
+  region = slot.split('--')[1], party?: { left: boolean; right: boolean },
 ) {
   if (!hasMedievalBuilding(slot)) return;
   const id = slot.split('--')[0];
   const civic = landmarkSlots.test(id);
+  const townhouse = isTownhouse(id);
   const ink = theme.smInk, plaster = theme.smStone;
   const n = (variant + id.length) % 5;
   const roof = region && region !== 'temperate'
@@ -130,10 +135,18 @@ export function medievalBuilding(
     const coastal = !booth && region === 'coastal';
     const thatch = !booth && region === 'tropical';
     const snow = !booth && region === 'tundra';
-    const rise = unit * (booth ? 0.5 : (snow ? 0.44 : coastal ? 0.4 : 0.34) + n * 0.016);
+    const rise = townhouse ? Math.min(w * 0.59, h * 0.43) * (snow ? 1.12 : terrace ? 0.73 : 1)
+      : unit * (booth ? 0.5 : (snow ? 0.44 : coastal ? 0.4 : 0.34) + n * 0.016);
     const eave = rise * (terrace ? 1 : snow ? 0.54 : 0.66);
-    const horizontal = w >= h;
-    const a = (w * 0.93 - Math.abs(s) * rise) / 2;
+    // Local +y is the surveyed street. A terrace shares a ridge along
+    // the road even on plots much deeper than they are wide. Reserve room
+    // for the projection at the ends of a run, never at a party wall.
+    const horizontal = townhouse || w >= h;
+    const margin = (w * 0.07 + Math.abs(s) * rise) / 2;
+    const leftInset = party?.left ? 0 : margin;
+    const rightInset = party?.right ? 0 : margin;
+    x += (leftInset - rightInset) / 2;
+    const a = (w - leftInset - rightInset) / 2;
     const b = (h * 0.93 - Math.abs(c) * rise) / 2;
     const point = (u: number, v: number, z: number): Point => [
       x + (horizontal ? u : -v) * a + (rise / 2 - z) * s,
@@ -146,14 +159,22 @@ export function medievalBuilding(
       silhouette += d;
     }
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-    const base = corners.map(([u, v]) => point(u * 0.94, v * 0.94, 0));
+    const attached = (u: number) => u < 0 ? party?.left : party?.right;
+    const base = corners.map(([u, v]) => point(attached(u) ? u : u * 0.94, v * 0.94, 0));
     const edges = corners.map(([u, v]) => point(u, v, eave));
-    const ridge = [-1, 1].map(u => point(u * (thatch ? 0.63 : coastal ? 0.74 : 1), 0, rise));
+    const ridge = [-1, 1].map(u => point(u * (attached(u) ? 1 : thatch ? 0.63 : coastal ? 0.74 : 1), 0, rise));
     // Clockwise edges running to the left face the viewer. Door and window
     // heights are independent of the bearing of the street.
     const visible = (p: Point, q: Point) => (p[0] - q[0]) * c - (p[1] - q[1]) * stretch * s;
     const spans = base.map((p, i) => visible(p, base[(i + 1) % 4]));
-    const front = spans.indexOf(Math.max(...spans));
+    const front = townhouse ? 2 : spans.indexOf(Math.max(...spans));
+    const entry = 0.38 + n * 0.058;
+    if (townhouse) {
+      // Small stone threshold visible from the lane on oblique streets.
+      const step = (u: number, v: number) => point(1 - 2 * (entry + u), v, 0);
+      polygon([step(0.16, 0.89), step(-0.16, 0.89), step(-0.16, 1.09), step(0.16, 1.09)],
+        tone(plaster, 0xffe4b5, 0.6), 0.015);
+    }
     for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4, p = base[i], q = base[j];
       const span = spans[i];
@@ -162,28 +183,50 @@ export function medievalBuilding(
         const [px, py] = between(p, q, u);
         return [px - s * z * eave, py - c * z * eave / stretch];
       };
-      const gable = !terrace && !thatch && !coastal && i % 2 === 1;
+      const shared = i === 1 ? party?.right : i === 3 && party?.left;
+      const gable = !terrace && (shared || (!thatch && !coastal)) && i % 2 === 1;
       polygon([p, q, edges[j], ...(gable ? [ridge[i === 1 ? 1 : 0]] : []), edges[i]],
-        gable ? tone(plaster, 0x71361a, 0.28) : plaster);
+        gable ? tone(plaster, 0x71361a, 0.28) : townhouse && i === 0 ? tone(plaster, 0x66452d, 0.22) : plaster);
+      if (shared) continue;
       if (booth) {
         pen(line(wall(0.07, 0), wall(0.07, 1)) + line(wall(0.93, 0), wall(0.93, 1)), unit * 0.055);
         pen(line(wall(0.05, 0.4), wall(0.96, 0.4)), unit * 0.075);
         continue;
       }
-      if (span < unit * 0.2) continue;
+      // Narrow townhouses can have a clear front door even when the
+      // projected frontage is shorter than the exposed gable.
+      if (townhouse && i === front ? c < 0.2 : span < unit * 0.2) continue;
       if (coastal) {
         polygon([wall(0, 0), wall(1, 0), wall(1, 0.21), wall(0, 0.21)], theme.landmarkFill, 0.012);
         pen(line(wall(0.03, 0.73), wall(0.97, 0.73)), unit * 0.035);
       }
-      const door = i === front;
+      const street = i === front;
       pen(line(wall(0.04, 0.88), wall(0.96, 0.88)), unit * 0.02);
       const post = (u: number) => line(wall(u, 0.08), wall(u, 0.92));
-      if (door) {
-        const entry = 0.38 + n * 0.058;
-        pen(line(wall(entry, 0.11), wall(entry, 0.61)), unit * 0.08);
-        if (n % 2) pen(post(0.08) + post(0.92) + post(entry - 0.11) + post(entry + 0.11), unit * 0.017);
+      if (street) {
+        if (townhouse) {
+          const door = (u: number, z: number) => wall(entry + u, z);
+          polygon([door(-0.094, 0), door(-0.094, 0.58), door(0, 0.73), door(0.094, 0.58), door(0.094, 0)], ink, 0.015);
+          pen(line(wall(0, 0.74), wall(1, 0.74)) + post(0.04) + post(0.96), unit * 0.025);
+          if (id === 'sm-city-shop-house') {
+            const awning = (u: number, v: number) => point(u, v, eave * (0.82 - (v - 1) * 0.7));
+            for (let k = 0; k < 5; k++) {
+              const l = -0.81 + k * 0.324, r = l + 0.324;
+              polygon([awning(l, 0.98), awning(r, 0.98), awning(r, 1.12), awning(l, 1.12)],
+                k % 2 ? '#ffe4aa' : roof, 0.012);
+            }
+          }
+        } else pen(line(wall(entry, 0.11), wall(entry, 0.61)), unit * 0.08);
+        if (n % 2 && !townhouse) pen(post(0.08) + post(0.92) + post(entry - 0.11) + post(entry + 0.11), unit * 0.017);
       }
-      for (const u of !door ? [0.48] : [0.18, 0.82]) {
+      const rear = townhouse && i === 0;
+      if (rear) {
+        pen(post(0.05) + post(0.95) + line(wall(0.05, 0.18), wall(0.95, 0.18)), unit * 0.017);
+        if (n % 2) pen(line(wall(0.05, 0.18), wall(0.31, 0.84))
+          + line(wall(0.95, 0.18), wall(0.69, 0.84)), unit * 0.017);
+      }
+      const windows = street ? [0.18, 0.82] : rear && !(n % 2) ? [0.27, 0.73] : [0.48];
+      for (const u of windows) {
         pen(line(wall(u, 0.4), wall(u, 0.63)), unit * 0.046);
         pen(line(wall(u - 0.048, 0.34), wall(u + 0.046, 0.34)), unit * 0.014);
       }
@@ -191,7 +234,7 @@ export function medievalBuilding(
         pen(line(wall(0.5, 1.07), wall(0.5, 1.33)), unit * 0.03);
         pen(line(wall(0.24, 0.91), wall(0.47, 1.31)) + line(wall(0.51, 1.31), wall(0.76, 0.91)), unit * 0.014);
       }
-      if (!door) {
+      if (!street && !rear) {
         let hatch = '';
         for (let k = 0; k < 6; k++) hatch += line(wall(0.13 * k, 0.15), wall(0.13 * k + 0.17, 0.74));
         pen(hatch, unit * 0.012);
@@ -217,6 +260,7 @@ export function medievalBuilding(
       const area = dx * (r[1] - p[1]) * stretch - dy * (r[0] - p[0]);
       if (area <= 0) continue;
       const hip = r === t;
+      if (hip && attached(i === 1 ? 1 : -1)) continue;
       const lit = hip ? dx * (c - s) > dy * (s + c)
         : (p[0] - r[0]) * (s + c) + (p[1] - r[1]) * stretch * (c - s) < 0;
       if (hip) {
@@ -251,7 +295,7 @@ export function medievalBuilding(
         const tiles = hip ? 5 : 9;
         for (let j = 1; j < tiles; j++) ribs += line(at(j / tiles, 0.06), at(j / tiles, hip ? 0.63 : 0.94));
         pen(ribs, unit * 0.012);
-        if (!hip && visible(p, q) > unit * 0.65) {
+        if (!townhouse && !hip && visible(p, q) > unit * 0.65) {
           polygon([at(0.36, 0.14), at(0.64, 0.14), at(0.64, 0.52), at(0.5, 0.84), at(0.36, 0.52)], plaster, 0.019);
           pen(line(at(0.33, 0.47), at(0.5, 0.84)) + line(at(0.5, 0.84), at(0.67, 0.47)), unit * 0.037);
           pen(line(at(0.5, 0.24), at(0.5, 0.55)), unit * 0.064);
@@ -275,9 +319,29 @@ export function medievalBuilding(
       }
       pen(hatch, unit * 0.009, 'none');
     }
+    // A projecting loft on the street slope gives an edge-on house a
+    // readable front. Its return and cap are visible from behind, but
+    // the window faces the same direction as the front door.
+    if (townhouse && !thatch && (coastal || n % 3 !== 0)) {
+      const half = 0.29, depth = 0.82;
+      const pitch = rise - eave;
+      const face = (u: number, z: number) => point(u, depth, rise - z * pitch);
+      const peak = face(0, 0.21), rear = point(0, 0.21, rise - 0.21 * pitch);
+      if (c > 0) {
+        polygon([face(-half, depth), face(half, depth), face(half, 0.51), peak, face(-half, 0.51)], plaster, 0.018);
+        if (c > 0.25) pen(line(face(0, 0.71), face(0, 0.46)), unit * 0.055);
+      }
+      for (const side of [-1, 1]) {
+        const u = side * half, shoulder = face(u, 0.51);
+        const valley = point(u, 0.51, rise - 0.51 * pitch);
+        if (side * s > 0) polygon([face(u, depth), shoulder, valley], shade, 0.015);
+        if (half * a + side * s * 0.3 * pitch > 0)
+          polygon([shoulder, peak, rear, valley], snow ? '#e2dbbf' : side < 0 ? sun : shade, 0.017);
+      }
+    }
     pen(line(ridge[0], ridge[1]), unit * 0.026);
     if (!thatch && n !== 3 && id !== 'sm-city-corner' && id !== 'sm-service-wing' && !booth) {
-      const [x, y] = between(ridge[0], ridge[1], n % 2 ? 0.31 : 0.7);
+      const [x, y] = between(ridge[0], ridge[1], townhouse ? (n % 2 ? 0.18 : 0.82) : n % 2 ? 0.31 : 0.7);
       const size = unit * 0.05;
       const at = (u: number, v: number): Point =>
         [x + size * (c * u + s * v), y + size * (c * v - s * u) / stretch];

@@ -12,7 +12,7 @@ export { fieldBorderPlants, hedgeStamp } from './output/field-borders.js';
 export { medievalMaterials } from './appearance/medieval.js';
 export { resolveAppearance, themedMaterial } from './appearance/resolve.js';
 export { PALETTES, paletteForBiome, paletteForTheme } from './output/palette.js';
-export { hasMedievalBuilding, inkLine, medievalTree, medievalBuilding, medievalFrame, medievalFrameSvg } from './output/medieval.js';
+export { hasMedievalBuilding, isTownhouse, inkLine, medievalTree, medievalBuilding, medievalFrame, medievalFrameSvg } from './output/medieval.js';
 export { blend, cssHex, themeFrom } from './output/render-theme.js';
 export { decodeJsonParam, decodeBurgParam, encodeBurgParam, UrlCodecError } from './url/codec.js';
 export { parseSettlementUrl, sanitizeThemeOverrides } from './url/params.js';

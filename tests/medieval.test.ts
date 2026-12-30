@@ -230,6 +230,26 @@ it.each(['coastal', 'tropical'])('keeps both ends of a %s roof filled when seen 
   }
 });
 
+it('keeps townhouse entrances on the street even when a different wall faces the viewer', async () => {
+  const { PALETTES, BIOMES, medievalBuilding, themeFrom } = await import('../src/index.js');
+  const theme = themeFrom(PALETTES.medieval);
+  for (const region of BIOMES) {
+    for (const id of ['sm-city-row-house-a', 'sm-city-row-house-b', 'sm-city-shop-house', 'sm-city-tenement']) {
+      for (const angle of [0, 1.1, -1.1, Math.PI / 2, Math.PI, -2.3]) {
+        const art = medievalBuilding(id, [0, 0, 48, 80], 1, theme, angle, 1, region)!;
+        const doors = art.strokes.filter(p => p.fill === theme.smInk);
+        expect(doors).toHaveLength(Math.cos(angle) > 0.2 ? 1 : 0);
+        if (doors.length) {
+          // Local +y is the entrance. The two jambs must still project vertically.
+          const [x, y, , , u, v] = doors[0].d.match(/-?[\d.]+/g)!.map(Number);
+          expect(y).toBeGreaterThan(65);
+          expect(Math.abs((u - x) * Math.cos(angle) - (v - y) * Math.sin(angle))).toBeLessThan(0.03);
+        }
+      }
+    }
+  }
+});
+
 it('changes the actual Medieval architecture in every regional family with the paints held fixed', async () => {
   const { ARTWORK_INK, BIOMES, PALETTES, hasMedievalBuilding, medievalBuilding, themeFrom } = await import('../src/index.js');
   const theme = themeFrom(PALETTES.medieval);
