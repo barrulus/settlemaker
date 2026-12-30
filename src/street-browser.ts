@@ -9,7 +9,7 @@ export { KOPPEN_CLASSES, koppenFor, climateProfile, settlementLandscape } from '
 export { BIOMES, FMG_BIOMES, biomeThemeFor, normaliseBiome } from './appearance/biomes.js';
 export { resolveAppearance, themedMaterial } from './appearance/resolve.js';
 export { PALETTES, paletteForBiome, paletteForTheme } from './output/palette.js';
-export { hasMedievalBuilding, inkLine, medievalBuilding, medievalFrame, medievalFrameSvg } from './output/medieval.js';
+export { hasMedievalBuilding, inkLine, medievalTree, medievalBuilding, medievalFrame, medievalFrameSvg } from './output/medieval.js';
 export { blend, cssHex, themeFrom } from './output/render-theme.js';
 export { decodeJsonParam, decodeBurgParam, encodeBurgParam, UrlCodecError } from './url/codec.js';
 export { parseSettlementUrl, sanitizeThemeOverrides } from './url/params.js';
@@ -20,3 +20,4 @@ import { SM_TOKENS } from './assets/refined-style.js';
 import { ART_TOKENS } from './assets/artwork-data.js';
 export const SKIN_TOKENS = Object.freeze({ ...SM_TOKENS, ...ART_TOKENS });
 export { henge } from './assets/infrastructure-art.js';
+export { medievalWalls, wallRuns } from './output/medieval-walls.js';

@@ -1,3 +1,4 @@
+import { landmarkMarks, landmarkSlots } from './medieval-landmarks.js';
 import { blend, cssHex, type RenderTheme } from './render-theme.js';
 
 type Point = [number, number];
@@ -26,11 +27,51 @@ export function inkLine(a: Point, b: Point, wobble: number, pitch: number, seed:
   return d;
 }
 
+/** A two-unit tree shared by orchard stamps, garden glyphs and SVG exports.
+ * Keep the bottom third open so the forks and spreading roots stay legible. */
+export function medievalTree(seed: number, leaf: string, pine: boolean) {
+  const layers: { d: string; fill: string; width: number; tone: number }[] = [];
+  const dark = tone(leaf, 0x1c1b09, 0.68);
+  const paint = (d: string, fill: string, width = 0, tone = 0) => layers.push({ d, fill, width, tone });
+  paint('M-.51,.91Q-.34,.78 .12,.8T.55,.94Q.04,1 -.51,.91Z', dark);
+  paint('M-.3,.94L-.1,.78L-.07,.51L-.49,.05L-.4,.01L-.08,.3L-.12,-.13L.06,-.14L.08,.31L.41,.04L.45,.13L.11,.53L.12,.8L.29,.92L.04,.88L-.12,.96L-.1,.87Z', '#976437', 0.061);
+  paint('M-.06,.81L-.03,.44L.01,.51L-.03,.8Z', '#e6b369');
+  const level = (Math.abs(seed) % 7) * 0.026;
+  const crown = (d: string, value: number, width: number) =>
+    paint(d, tone(dark, 0xd6c15d, value + level), width, value + level);
+  if (pine) {
+    for (let i = 0; i < 3; i++) {
+      const w = 0.69 - i * 0.135, y = 0.41 - 0.32 * i;
+      const p = (u: number, v: number) => xy([w * u, y + v]);
+      crown('M' + p(0, -0.7) + 'Q' + p(-0.38,-0.26) + ' ' + p(-1,0)
+        + 'L' + p(-0.51,-0.06) + ' ' + p(-0.58,0.04) + ' ' + p(0,-0.08)
+        + ' ' + p(0.58,0.06) + ' ' + p(0.51,-0.07) + ' ' + p(1,0)
+        + 'Q' + p(0.44,-0.22) + ' ' + p(0,-0.7) + 'Z', 0.14+i*0.1, 0.058);
+      crown('M'+p(0,-0.59)+'L'+p(-0.62,-0.11)+' '+p(-0.08,-0.27)+'Z', 0.62, 0);
+    }
+  } else {
+    let state = seed;
+    const random = () => ((state = Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
+    function tuft(x: number, y: number, w: number, h: number, count: number, value: number, weight: number) {
+      const at = (i: number, r: number) => xy([x + Math.cos(i*2*Math.PI/count)*w*r, y + Math.sin(i*2*Math.PI/count)*h*r]);
+      let d = 'M'+at(0,0.82);
+      for (let i=0; i<count; i++) d += 'Q'+at(i+0.5,1.02+random()*0.26)+' '+at(i+1,i===count-1 ? 0.82 : 0.74+random()*0.14);
+      crown(d+'Z',value,weight);
+    }
+    tuft(0,-0.25,0.82,0.67,15,0.03,0.074);
+    for (const [x,y,r] of [[0.43,-0.08,0.33],[-0.45,-0.07,0.32],[0,-0.04,0.29],[0.27,-0.44,0.36],[-0.35,-0.42,0.37],[-0.06,-0.64,0.3]]) {
+      const t = 0.21 - x*0.19 - y*0.28 + random()*0.09;
+      tuft(x,y,r,r,8,t,0.034);
+      tuft(x-0.06,y-0.07,r*0.56,r*0.48,5,t+0.22,0);
+    }
+  }
+  return layers;
+}
+
 const residences = /^sm-(house(-large)?(-tiled)?|longhouse|hut(-mud|-straw)?|city-(corner|row-house-[ab]|tenement|shop-house))$/;
-const halls = /^sm-city-(inn|guildhall|market-hall|workshop|bathhouse|warehouse|chapel|church|cathedral|temple-hall|palace-hall|castle-keep)$/;
 export function hasMedievalBuilding(slot: string) {
   const id = slot.split('--')[0];
-  return residences.test(id) || halls.test(id);
+  return residences.test(id) || landmarkSlots.test(id);
 }
 
 /** Parallel projection. Buildings rotate on the ground, but all
@@ -41,10 +82,10 @@ export function medievalBuilding(
 ) {
   if (!hasMedievalBuilding(slot)) return;
   const id = slot.split('--')[0];
-  const civic = halls.test(id);
+  const civic = landmarkSlots.test(id);
   const ink = theme.smInk, plaster = theme.smStone;
   const n = (variant + id.length) % 5;
-  const roof = civic ? theme.landmarkFill : tone(theme.buildingFill, [0x572716, 0xffb057, 0x632015, 0x913d25, 0x713e23][n], 0.36);
+  const roof = tone(theme.buildingFill, [0x572716, 0xffb057, 0x632015, 0x913d25, 0x713e23][n], 0.36);
   const sun = tone(roof, 0xffc875, 0.24), shade = tone(roof, 0x28140d, 0.31);
   const [left, top, right, bottom] = bounds;
   const width = right - left, height = (bottom - top) * stretch;
@@ -67,7 +108,7 @@ export function medievalBuilding(
       (y + (horizontal ? v : u) * b + (rise / 2 - z) * c) / stretch,
     ];
     const line = (p: Point, q: Point, move = true) => inkLine(p, q, unit * 0.017, unit * 0.3, seed += 3.8, move);
-    function polygon(points: Point[], fill: string, weight = civic ? 0.024 : 0.035) {
+    function polygon(points: Point[], fill: string, weight = 0.035) {
       const d = points.map((p, i) => line(p, points[(i + 1) % points.length], i === 0)).join('') + 'Z';
       pen(d, unit * weight, fill);
       silhouette += d;
@@ -99,9 +140,9 @@ export function medievalBuilding(
       if (door) {
         const entry = 0.38 + n * 0.058;
         pen(line(wall(entry, 0.11), wall(entry, 0.61)), unit * 0.08);
-        if (civic || n % 2) pen(post(0.08) + post(0.92) + post(entry - 0.11) + post(entry + 0.11), unit * 0.017);
+        if (n % 2) pen(post(0.08) + post(0.92) + post(entry - 0.11) + post(entry + 0.11), unit * 0.017);
       }
-      for (const u of !door ? [0.48] : civic ? [0.13, 0.26, 0.74, 0.87] : [0.18, 0.82]) {
+      for (const u of !door ? [0.48] : [0.18, 0.82]) {
         pen(line(wall(u, 0.4), wall(u, 0.63)), unit * 0.046);
         pen(line(wall(u - 0.048, 0.34), wall(u + 0.046, 0.34)), unit * 0.014);
       }
@@ -132,23 +173,52 @@ export function medievalBuilding(
           hatch += line(between(start, end, f), between(between(p, q, f), between(r, t, f), (k + 0.7) / 4));
         }
       }
-      pen(hatch, unit * (civic ? 0.006 : 0.009), 'none');
+      pen(hatch, unit * 0.009, 'none');
     }
     pen(line(ridge[0], ridge[1]), unit * 0.026);
-    if ((n !== 3 || civic) && id !== 'sm-city-corner') {
-      const [x, y] = between(ridge[0], ridge[1], civic ? 0.5 : n % 2 ? 0.31 : 0.7);
-      const tower = /guildhall|chapel|church|cathedral/.test(id);
-      const size = unit * (tower ? 0.097 : 0.05);
+    if (n !== 3 && id !== 'sm-city-corner') {
+      const [x, y] = between(ridge[0], ridge[1], n % 2 ? 0.31 : 0.7);
+      const size = unit * 0.05;
       const at = (u: number, v: number): Point =>
         [x + size * (c * u + s * v), y + size * (c * v - s * u) / stretch];
       polygon([at(-1, 0.6), at(-1, -1.1), at(1, -1.1), at(1, 0.6)], plaster, 0.026);
-      if (tower) {
-        polygon([at(-1.3, -1), at(0, -2.85), at(1.3, -1)], shade, 0.032);
-        pen(line(at(0, -0.45), at(0, 0.1)), size * 0.42);
-      } else pen(line(at(-1.2, -1.1), at(1.2, -1.1)), unit * 0.045);
+      pen(line(at(-1.2, -1.1), at(1.2, -1.1)), unit * 0.045);
     }
   }
-  if (id === 'sm-city-corner') {
+  if (civic) {
+    // Undo the lot rotation before fitting. Every steeple and mast stands
+    // upright, including when the street runs diagonally across the sheet.
+    const marks = landmarkMarks(id, theme, variant);
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const mark of marks) {
+      mark.points = mark.points.map(([x, y]) => {
+        const u = x * c + y * s, v = y * c - x * s;
+        minX = Math.min(minX, u);
+        maxX = Math.max(maxX, u);
+        minY = Math.min(minY, v);
+        maxY = Math.max(maxY, v);
+        return [u, v];
+      });
+    }
+    const scale = Math.min(width / (maxX - minX + 5), height / (maxY - minY + 5));
+    for (const mark of marks) {
+      const points = mark.points.map(([x, y]): Point => [
+        width / 2 + (x - (minX + maxX) / 2) * scale,
+        (height / 2 + (y - (minY + maxY) / 2) * scale) / stretch,
+      ]);
+      const closed = mark.fill !== 'none';
+      if (closed) points.push(points[0]);
+      let d = '';
+      for (let i = 1; i < points.length; i++) {
+        d += inkLine(points[i - 1], points[i], scale * 0.59, scale * 12, seed += 4.1, i === 1);
+      }
+      if (closed) {
+        d += 'Z';
+        silhouette += d;
+      }
+      pen(d, scale * mark.weight, mark.fill);
+    }
+  } else if (id === 'sm-city-corner') {
     const arms = [[0.5, 0.17, 1, 0.34], [0.17, 0.65, 0.34, 0.7]];
     const depth = ([x, y]: number[]) => x * width * s + y * height * c;
     for (const [x, y, w, h] of arms.sort((a, b) => depth(a) - depth(b))) wing(x * width, y * height, w * width, h * height);

@@ -13,6 +13,8 @@ it('renders Medieval deterministically on the same Aldford survey and frames onl
   const svg = session.renderFull(appearance);
   expect(svg).toContain('data-medieval="home"');
   expect(svg).toContain('data-medieval="hall"');
+  expect(svg).toContain('data-medieval="walls"');
+  expect(svg).toContain('data-medieval="tree"');
   expect(svg.match(/data-medieval="frame"/g)).toHaveLength(1);
   expect(svg).not.toMatch(/NaN|undefined|Infinity/);
   expect(svg.match(/data-building-id="[^"]+"/g)).toEqual(natural.match(/data-building-id="[^"]+"/g));
@@ -31,4 +33,36 @@ it('respects an imported house drawing and custom ink', async () => {
   const svg = session.renderFull({ theme: 'medieval', style: { smInk: '#123abc' } });
   expect(svg).toContain('class="test-house"');
   expect(svg).toContain('stroke="#123abc"');
+});
+
+it('keeps the three cathedral finials upright on rotated and stretched sites', async () => {
+  const { PALETTES, themeFrom, medievalBuilding } = await import('../src/index.js');
+  const { landmarkMarks } = await import('../src/output/medieval-landmarks.js');
+  const theme = themeFrom(PALETTES.medieval);
+  const marks = landmarkMarks('sm-city-cathedral', theme, 0);
+  const finials = marks.flatMap(({ points, weight }, i) => weight === 1.6 && points.length === 2 ? [i] : []);
+  expect(finials).toHaveLength(3);
+  for (const angle of [0, 0.72, 1.58, 3.14, 4.4]) {
+    const stretch = 0.74;
+    const art = medievalBuilding('sm-city-cathedral--temperate', [0, 0, 56, 59], 0, theme, angle, stretch)!;
+    for (const i of finials) {
+      const [x, y, , , u, v] = art.strokes[i].d.match(/-?[\d.]+/g)!.map(Number);
+      const dx = u - x, dy = (v - y) * stretch;
+      expect(Math.abs(dx * Math.cos(angle) - dy * Math.sin(angle))).toBeLessThan(0.025);
+      expect(dx * Math.sin(angle) + dy * Math.cos(angle)).toBeLessThan(-1);
+    }
+  }
+});
+
+it('gives each civic building and shanty shelter a distinct silhouette', async () => {
+  const { PALETTES, themeFrom, medievalBuilding } = await import('../src/index.js');
+  const theme = themeFrom(PALETTES.medieval);
+  const ids = [
+    ...['cathedral', 'church', 'chapel', 'market-hall', 'guildhall', 'inn', 'bathhouse', 'workshop',
+      'warehouse', 'castle-keep', 'castle-bailey'].map(id => 'sm-city-' + id),
+    'sm-tent', 'sm-hide-tent', 'sm-lean-to', 'sm-shack',
+  ];
+  const silhouettes = ids.map(id => medievalBuilding(id, [0, 0, 64, 64], 1, theme, 1.23)!.silhouette);
+  expect(new Set(silhouettes).size).toBe(ids.length);
+  expect(silhouettes.join('')).not.toMatch(/undefined|NaN|Infinity/);
 });

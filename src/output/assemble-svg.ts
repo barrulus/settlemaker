@@ -1,4 +1,5 @@
-import { hasMedievalBuilding, medievalBuilding, medievalFrameSvg } from './medieval.js';
+import { medievalWallSvg } from './medieval-walls.js';
+import { hasMedievalBuilding, medievalBuilding, medievalTree, medievalFrameSvg } from './medieval.js';
 import { HOUSING_VARIANTS } from '../assets/housing-data.js';
 import { roundedRingPath } from './rounded-ring.js';
 import { roadSurfaceRing } from '../village/road-surface.js';
@@ -469,6 +470,10 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   if (L.walls.length > 0) {
     parts.push('<g id="walls">');
     for (const wallF of L.walls) {
+      if (medieval && nativeArtwork({ id: towerId })) {
+        parts.push(medievalWallSvg(wallF, theme));
+        continue;
+      }
       if(assets.name===SETTLEMENT_SET.name){
         parts.push(wallArtwork(wallF,scene.biome,options.cullOffscreenArtwork?b:undefined,L.roads));
         const g=assets.glyphs?.[towerId];
@@ -497,8 +502,20 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     const leaf = tokens[plant + '-leaf'] ?? theme.treeFill;
     const shade = tokens[plant + '-dark'] ?? theme.smInk;
     const light = tokens[plant + '-light'] ?? theme.smCanopy2;
+    const drawnTrees = new Set<string>();
     for (const v of [...canopy].sort((a, b) => a.at.y - b.at.y)) {
       const glyph = assets.glyphs![v.kind];
+      if (medieval && nativeArtwork({ id: v.kind }) && ARTWORK_MANIFEST[v.kind]?.layer === 'tree') {
+        if (!drawnTrees.has(v.kind)) {
+          drawnTrees.add(v.kind);
+          const seed = v.kind.split('').reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0), 0);
+          const tree = medievalTree(seed, String(leaf), /pine|spruce/.test(v.kind));
+          parts.push(`<defs><g id="tree-${v.kind}" data-medieval="tree" stroke="${theme.smInk}" stroke-linejoin="round">`,
+            ...tree.map(p => `<path d="${p.d}" fill="${p.fill}" stroke-width="${p.width}"/>`), '</g></defs>');
+        }
+        parts.push(`<use href="#tree-${v.kind}" transform="translate(${fmt(v.at.x)} ${fmt(v.at.y)}) scale(${fmt(v.scale / 2)})"/>`);
+        continue;
+      }
       const transform = glyphTransform(v.at, v.scale, v.rotationDeg, glyph.viewBox, glyph.anchor);
       const crown = crowns.get(v);
       parts.push(crown ? `<g transform="${transform}" fill="${leaf}" stroke="${shade}" color="${light}" stroke-width="3">${crown}</g>`
