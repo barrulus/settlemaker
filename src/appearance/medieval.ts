@@ -18,9 +18,9 @@ const materials: Record<Biome, [string, string, string]> = {
   // Roof, masonry, civic slate
   temperate: ['#b85c35', '#d9b67c', '#504b43'],
   desert: ['#d89c52', '#edcb92', '#53726a'],
-  tundra: ['#647187', '#cfbda1', '#414858'],
+  tundra: ['#6c7178', '#cfbda1', '#46494e'],
   tropical: ['#be8034', '#ca9f62', '#773d2a'],
-  coastal: ['#996052', '#dec7a1', '#355860'],
+  coastal: ['#996052', '#dec7a1', '#49565a'],
 };
 
 export function medievalMaterials(

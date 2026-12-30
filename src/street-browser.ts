@@ -7,6 +7,8 @@ export { resolveSettlementEngine, VILLAGE_POP_CEILING } from './input/settlement
 export { ROUTE_CLASS_ORDER } from './village/route-class.js';
 export { KOPPEN_CLASSES, koppenFor, climateProfile, settlementLandscape } from './appearance/climates.js';
 export { BIOMES, FMG_BIOMES, biomeThemeFor, normaliseBiome } from './appearance/biomes.js';
+export { resolveFieldBorders, isFieldBorders, type FieldBorders } from './appearance/field-borders.js';
+export { fieldBorderPlants, hedgeStamp } from './output/field-borders.js';
 export { medievalMaterials } from './appearance/medieval.js';
 export { resolveAppearance, themedMaterial } from './appearance/resolve.js';
 export { PALETTES, paletteForBiome, paletteForTheme } from './output/palette.js';

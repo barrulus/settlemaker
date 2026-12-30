@@ -1,3 +1,5 @@
+import { resolveFieldBorders, type FieldBorders } from '../appearance/field-borders.js';
+import { fieldBorderPlants, hedgeStamp } from './field-borders.js';
 import { medievalWaterfront, waterfrontSvg } from './medieval-waterfront.js';
 import { medievalWallSvg } from './medieval-walls.js';
 import { hasMedievalBuilding, medievalBuilding, medievalTree, medievalFrameSvg } from './medieval.js';
@@ -32,6 +34,7 @@ const NORMAL_STROKE = 0.15;
 const THICK_STROKE = 1.8;
 
 export interface AssembleOptions {
+  fieldBorders?: FieldBorders;
   skin?: SettlementSkin;
   skinBiome?: string;
   palette?: Palette;
@@ -319,6 +322,24 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
           continue;
         }
         if (fieldPattern) parts.push(`<path class="hatch" d="${ringPath(f.ring)}" fill="url(#${clipId}-field-a${bucket})"/>`);
+      }
+    }
+    if (!options.paintOnly) {
+      const pattern = resolveFieldBorders(profile, scene.localBiome, options.fieldBorders);
+      const plants = fieldBorderPlants(L.fields.map(f => f.ring), scene.seed, pattern);
+      if (plants.length) {
+        const stamps = new Map<string, string>();
+        const uses = plants.map(({ x, y, r, tree, variant }) => {
+          const id = clipId + (tree ? '-border-tree-' : '-hedge-') + variant;
+          if (!stamps.has(id)) {
+            const layers = tree ? medievalTree(variant, theme.treeFill, false) : hedgeStamp(variant, theme.treeFill);
+            stamps.set(id, '<g id="' + id + '">' + layers.map(p =>
+              `<path d="${p.d}" fill="${p.fill}" stroke-width="${p.width}"/>`).join('') + '</g>');
+          }
+          return `<use href="#${id}" transform="translate(${fmt(x)} ${fmt(y)}) scale(${fmt(r)})"/>`;
+        });
+        parts.push(`<g data-field-borders="${pattern}" stroke="${theme.smInk}" stroke-linejoin="round"><defs>`,
+          ...stamps.values(), '</defs>', uses.join(''), '</g>');
       }
     }
     parts.push('</g>');

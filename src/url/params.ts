@@ -1,3 +1,4 @@
+import { isFieldBorders, type FieldBorders } from '../appearance/field-borders.js';
 import { isWallType } from '../input/wall-type.js';
 import { resolveSettlementEngine, type SettlementEngine } from '../input/settlement-engine.js';
 import type { AzgaarBurgInput } from '../input/azgaar-input.js';
@@ -11,6 +12,7 @@ export interface ParsedSettlementUrl {
   seedOverride?: number;
   /** Generation override shared by flat and compressed links. */
   farmland?: boolean;
+  fieldBorders?: FieldBorders;
   /** theme= preset name; caller validates against PALETTES. */
   paletteName?: string;
   /** style= decoded overrides, merged over the palette-derived theme. */
@@ -258,6 +260,10 @@ export async function parseSettlementUrl(
   try { resolveSettlementEngine(burg.population, burg.engine); }
   catch (error) { throw new UrlCodecError('engine', (error as Error).message); }
 
+  const fieldBorders = params.get('fieldBorders');
+  if (fieldBorders !== null && !isFieldBorders(fieldBorders)) {
+    throw new UrlCodecError('fieldBorders', 'fieldBorders must be auto, open, hedges or trees.');
+  }
   const farmland = params.get('farmland');
   if (farmland !== null && farmland !== '1' && farmland !== '0') {
     throw new UrlCodecError('farmland', 'farmland must be 1 or 0.');
@@ -284,6 +290,7 @@ export async function parseSettlementUrl(
 
   return {
     burg,
+    ...(fieldBorders !== null ? { fieldBorders } : {}),
     ...(farmland !== null ? { farmland: farmland === '1' } : {}),
     ...(seedOverride !== undefined ? { seedOverride } : {}),
     ...(paletteName !== undefined ? { paletteName } : {}),
