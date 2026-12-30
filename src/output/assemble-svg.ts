@@ -1,3 +1,4 @@
+import { hasMedievalBuilding, medievalBuilding, medievalFrameSvg } from './medieval.js';
 import { HOUSING_VARIANTS } from '../assets/housing-data.js';
 import { roundedRingPath } from './rounded-ring.js';
 import { roadSurfaceRing } from '../village/road-surface.js';
@@ -9,7 +10,7 @@ import { landscapeHash } from '../assets/landscape-placement.js';
 import { recolourRoof, roofColour } from '../assets/architecture-palette.js';
 import { greenGround } from '../assets/greens-art.js';
 import { farmDetails, wallArtwork, bridgeArtwork } from './artwork.js';
-import { ARTWORK_MANIFEST, ART_TOKENS, artworkBiome, cityGlyph } from '../assets/artwork.js';
+import { ARTWORK_INK, ARTWORK_MANIFEST, ART_TOKENS, artworkBiome, cityGlyph } from '../assets/artwork.js';
 import type { Palette } from '../types/interfaces.js';
 import type { BuildingFeature, Scene, ScenePoint, SymbolInstance } from '../scene/scene.js';
 import type { AssetSet } from '../assets/asset-sets.js';
@@ -217,8 +218,12 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const nativeArtwork = (s: { id: string }) => assets.name === SETTLEMENT_SET.name && !skin?.overrides.has(s.id) && (!options.assetSet || options.assetSet===SETTLEMENT_SET);
   const housing = (s: SymbolInstance) => nativeArtwork(s) && Number.isInteger(s.artworkVariant)
     ? HOUSING_VARIANTS[s.id]?.[s.artworkVariant!] : undefined;
-  const materialId = (s: SymbolInstance) => `glyph-${s.id}${housing(s) ? `-shape-${s.artworkVariant}` : ''}${defaultArt(s) && s.materialVariant ? `-tone-${s.materialVariant}` : ''}`;
-  const shadowId = (s: SymbolInstance) => housing(s) ? `${materialId(s)}-sil` : `glyph-${s.id}-sil`;
+  const medieval = options.palette?.artwork === 'medieval';
+  const projected = (s: SymbolInstance) => medieval && nativeArtwork(s) && ARTWORK_INK[s.id] && hasMedievalBuilding(s.id);
+  const projectionId = (s: SymbolInstance) => projected(s)
+    ? `-bearing-${s.rotationDeg}-stretch-${(s.scaleY ?? s.scale) / s.scale}`.replaceAll('.', 'p') : '';
+  const materialId = (s: SymbolInstance) => `glyph-${s.id}${housing(s) ? `-shape-${s.artworkVariant}` : ''}${defaultArt(s) && s.materialVariant ? `-tone-${s.materialVariant}` : ''}${projectionId(s)}`;
+  const shadowId = (s: SymbolInstance) => housing(s) || projected(s) ? `${materialId(s)}-sil` : `glyph-${s.id}-sil`;
   const fixedRoof = !!terrain || options.theme?.buildingFill !== undefined
     || (!options.palette && (skin?.city.buildingFill !== undefined
       || skin?.tokens[`--sm-city-${artworkBiome(scene.biome)}-roof`] !== undefined));
@@ -241,11 +246,15 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
       ? `<g${linked} transform="${transform}">${lighting.uses(s.rotationDeg, theme.shadowOffset, stretch)}</g>`
       : `<use href="#${id}"${linked}${lighting?.attributes(s.rotationDeg, theme.shadowOffset, stretch) ?? ''} transform="${transform}"/>`;
   };
-  const materialDefs = [...new Map(visibleSymbols.filter(s => defaultArt(s) && (s.materialVariant || housing(s))).map(s => [materialId(s), s])).entries()]
+  const materialDefs = [...new Map(visibleSymbols.filter(s => defaultArt(s) && (s.materialVariant || housing(s) || projected(s))).map(s => [materialId(s), s])).entries()]
     .map(([id, s]) => {
-      const art = housing(s) ?? assets.glyphs![s.id];
+      const glyph = assets.glyphs![s.id];
+      const stretch = ((s.scaleY ?? s.scale) / glyph.viewBox[3]) / (s.scale / glyph.viewBox[2]);
+      const elevation = projected(s) ? medievalBuilding(s.id, ARTWORK_INK[s.id].bounds,
+        s.artworkVariant ?? s.materialVariant ?? 0, theme, s.rotationDeg * Math.PI / 180, stretch) : undefined;
+      const art = elevation ?? housing(s) ?? glyph;
       return `<g id="${id}">${lightRoof(id, fixedRoof ? art.body : recolourRoof(art.body, scene.biome, s.materialVariant ?? 0), nativeArtwork(s))}</g>`
-        + (housing(s)?.sil ? `<g id="${id}-sil">${art.sil}</g>` : '');
+        + (elevation || housing(s)?.sil ? `<g id="${id}-sil">${art.sil}</g>` : '');
     }).join('');
   const glyphDefs = [...glyphIds].map(id => {
     const g = assets.glyphs![id];
@@ -506,6 +515,10 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     parts.push('</g>');
   }
 
+  // A viewport tile has no page edges of its own.
+  if (medieval && !options.cullOffscreenArtwork) {
+    parts.push(medievalFrameSvg(b.min_x, b.min_y, w, h, theme.smInk));
+  }
   parts.push('</svg>');
   return resolveVarFallbacks(parts.join('\n'), tokens, options.palette ? color => themedMaterial(color, options.palette!) : undefined);
 }

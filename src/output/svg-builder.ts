@@ -52,7 +52,9 @@ export function generateSvg(model: Model, options: SvgOptions = {}): string {
     skin: options.skin,
     skinBiome: options.skinBiome,
     assetSet: options.assetSet,
-    palette: options.palette,
+    // Like the legacy village renderer, this compatibility API only changes
+    // paint. Illustrated replacements belong to the physical map renderer.
+    palette: options.palette?.artwork ? { ...options.palette, artwork: undefined } : options.palette,
     theme: options.theme,
     clipId: options.clipId,
     symbols: options.symbols,

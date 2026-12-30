@@ -93,5 +93,10 @@ export function themeFrom(palette: Palette): RenderTheme {
     smVoid: cssHex(blend(palette.dark, palette.medium, 0.5)),
     smCanopy1: cssHex(darken(green, 0.15)),
     smCanopy2: cssHex(green),
+    ...(palette.artwork === 'medieval' && {
+      roadCore: '#f5d193', landmarkFill: '#504b43', smStone: '#d9b67c',
+      smTimber: '#996037', fieldFill: '#d9a551', fieldFurrow: '#795029',
+      shadowOpacity: 0.38, shadowOffset: { dx: 0.85, dy: 1.25 },
+    }),
   };
 }

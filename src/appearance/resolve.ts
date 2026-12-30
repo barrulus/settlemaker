@@ -83,6 +83,17 @@ export function resolveAppearance(
     }
   }
   if(palette || explicit.smInk!==undefined)tokens['--sm-city-roof-ink']=city.smInk;
+  if (palette?.artwork === 'medieval') {
+    for (const b of BIOMES) {
+      for (const family of ['city', 'village']) {
+        tokens[`--sm-${family}-${b}-light`] = '#da925b';
+      }
+      tokens[`--sm-landscape-${b}-dark`] = '#342a15';
+      tokens[`--sm-landscape-${b}-light`] = '#b7a651';
+      tokens[`--sm-infra-${b}-stone`] = city.smStone;
+    }
+    tokens['--sm-village-ink'] = tokens['--sm-wall-ink'] = city.smInk;
+  }
   tokens['--sm-shadow-color'] = city.shadowColor;
   tokens['--sm-shadow-opacity'] = city.shadowOpacity;
   const village: BiomeTheme = { ...(skin?.village ?? regional), tokens };

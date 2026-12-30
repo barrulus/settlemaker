@@ -21,6 +21,8 @@ export enum WardType {
 export type Street = Polygon;
 
 export interface Palette {
+  /** Optional illustrated treatment, independent of settlement geometry. */
+  artwork?: 'medieval';
   paper: number;
   light: number;
   medium: number;
