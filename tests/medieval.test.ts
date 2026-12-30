@@ -66,3 +66,51 @@ it('gives each civic building and shanty shelter a distinct silhouette', async (
   expect(new Set(silhouettes).size).toBe(ids.length);
   expect(silhouettes.join('')).not.toMatch(/undefined|NaN|Infinity/);
 });
+
+it('fits civic grounds to vacant land while retaining the planned citadel gate', async () => {
+  const { planStreetSettlement, themeFrom, PALETTES } = await import('../src/index.js');
+  const { reservation } = await import('../src/settlement/street-landmarks.js');
+  const { medievalSite, medievalYard } = await import('../src/output/medieval-sites.js');
+  const { Point } = await import('../src/types/point.js');
+  const { burg, seedOverride } = await parseSettlementUrl(new URLSearchParams(
+    'name=Aldford&seed=173566&pop=3000&walls=1&plaza=1&shanty=1&temple=1&citadel=1&capital=1&henge=1&roads=5%3Atown%2C108%3Amain%2C228%3Amain',
+  ));
+  const map = planStreetSettlement(burg, { seed: seedOverride, farmland: true });
+  const theme = themeFrom(PALETTES.medieval);
+  expect(map.landmarks.some(l => l.compound === 'castle-bailey')).toBe(true);
+  for (const site of map.landmarks) {
+    const block = map.blocks[site.block];
+    const before = block.lots.slice();
+    const fitted = medievalSite(site, block, map.walls, theme);
+    if (site.access) {
+      expect(fitted.centre).toEqual(site.centre);
+      expect(fitted.angle).toBe(site.angle);
+    }
+    const yard = medievalYard(fitted, block, map.walls);
+    if (site.kind === 'market-hall') expect(yard.some(item => item.symbol === 'sm-market-booth')).toBe(true);
+    for (const item of [fitted, ...yard]) {
+      const u = new Point(Math.cos(item.angle), Math.sin(item.angle));
+      const box = reservation(item.centre, u, item.width, item.height);
+      expect(box.inside(block.polygon)).toBe(true);
+      for (let i = 0; i < before.length; i += 8) expect(box.overlaps(before, i)).toBe(false);
+      if (item !== fitted && site.access) {
+        expect(box.touches({ a: site.centre, b: site.access }, 2)).toBe(false);
+      }
+    }
+    expect(before).toEqual(block.lots);
+  }
+});
+
+it('draws the henge families, temple and enclosed estates in ink at different bearings', async () => {
+  const { medievalBuilding, themeFrom, PALETTES } = await import('../src/index.js');
+  const { hengeKinds } = await import('../src/assets/infrastructure-art.js');
+  for (const id of [...hengeKinds.map(family => 'sm-henge-' + family + '-a'), 'sm-city-temple-hall',
+    'sm-city-palace-court', 'sm-city-palace-open', 'sm-city-castle-bailey']) {
+    const draw = (angle: number) => medievalBuilding(id, [0, 0, 96, 96], 0, themeFrom(PALETTES.medieval), angle)!;
+    const art = draw(1.24);
+    expect(art.body).not.toMatch(/NaN|undefined|Infinity/);
+    expect(art.strokes.length).toBeGreaterThan(30);
+    expect(art.silhouette).not.toBe(draw(0).silhouette);
+    expect(draw(1.24).body).toBe(art.body);
+  }
+});

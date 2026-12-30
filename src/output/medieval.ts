@@ -68,7 +68,7 @@ export function medievalTree(seed: number, leaf: string, pine: boolean) {
   return layers;
 }
 
-const residences = /^sm-(house(-large)?(-tiled)?|longhouse|hut(-mud|-straw)?|city-(corner|row-house-[ab]|tenement|shop-house))$/;
+const residences = /^sm-(service-wing|market-booth|house(-large)?(-tiled)?|longhouse|hut(-mud|-straw)?|city-(corner|row-house-[ab]|tenement|shop-house))$/;
 export function hasMedievalBuilding(slot: string) {
   const id = slot.split('--')[0];
   return residences.test(id) || landmarkSlots.test(id);
@@ -98,7 +98,8 @@ export function medievalBuilding(
 
   function wing(x: number, y: number, w: number, h: number) {
     const unit = Math.min(w, h);
-    const rise = unit * (0.34 + n * 0.016);
+    const booth = id === 'sm-market-booth';
+    const rise = unit * (booth ? 0.5 : 0.34 + n * 0.016);
     const eave = rise * 0.66;
     const horizontal = w >= h;
     const a = (w * 0.93 - Math.abs(s) * rise) / 2;
@@ -133,6 +134,11 @@ export function medievalBuilding(
       const gable = i % 2 === 1;
       polygon([p, q, edges[j], ...(gable ? [ridge[i === 1 ? 1 : 0]] : []), edges[i]],
         gable ? tone(plaster, 0x71361a, 0.28) : plaster);
+      if (booth) {
+        pen(line(wall(0.07, 0), wall(0.07, 1)) + line(wall(0.93, 0), wall(0.93, 1)), unit * 0.055);
+        pen(line(wall(0.05, 0.4), wall(0.96, 0.4)), unit * 0.075);
+        continue;
+      }
       if (span < unit * 0.2) continue;
       const door = i === front;
       pen(line(wall(0.04, 0.88), wall(0.96, 0.88)), unit * 0.02);
@@ -164,6 +170,13 @@ export function medievalBuilding(
       if (outside <= 0) continue;
       const lit = (p[0] - r[0]) * (s + c) + (p[1] - r[1]) * stretch * (c - s) < 0;
       polygon([p, q, t, r], lit ? sun : near ? roof : shade);
+      if (booth) {
+        for (const f of [0.2, 0.6]) {
+          const stripe = [between(p, q, f), between(p, q, f + 0.2), between(r, t, f + 0.2), between(r, t, f)];
+          polygon(stripe, '#efd69a', 0.014);
+        }
+        continue;
+      }
       let hatch = '';
       for (let k = 1; k <= 3; k++) {
         const start = between(p, r, k / 4), end = between(q, t, k / 4);
@@ -176,7 +189,7 @@ export function medievalBuilding(
       pen(hatch, unit * 0.009, 'none');
     }
     pen(line(ridge[0], ridge[1]), unit * 0.026);
-    if (n !== 3 && id !== 'sm-city-corner') {
+    if (n !== 3 && id !== 'sm-city-corner' && id !== 'sm-service-wing' && !booth) {
       const [x, y] = between(ridge[0], ridge[1], n % 2 ? 0.31 : 0.7);
       const size = unit * 0.05;
       const at = (u: number, v: number): Point =>
@@ -188,7 +201,7 @@ export function medievalBuilding(
   if (civic) {
     // Undo the lot rotation before fitting. Every steeple and mast stands
     // upright, including when the street runs diagonally across the sheet.
-    const marks = landmarkMarks(id, theme, variant);
+    const marks = landmarkMarks(id, theme, variant, angle);
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (const mark of marks) {
       mark.points = mark.points.map(([x, y]) => {
@@ -219,7 +232,8 @@ export function medievalBuilding(
       pen(d, scale * mark.weight, mark.fill);
     }
   } else if (id === 'sm-city-corner') {
-    const arms = [[0.5, 0.17, 1, 0.34], [0.17, 0.65, 0.34, 0.7]];
+    // Corner houses share a small inner yard with the other three wings.
+    const arms = [[0.5, 0.27, 1, 0.54], [0.27, 0.765, 0.54, 0.47]];
     const depth = ([x, y]: number[]) => x * width * s + y * height * c;
     for (const [x, y, w, h] of arms.sort((a, b) => depth(a) - depth(b))) wing(x * width, y * height, w * width, h * height);
   } else wing(width / 2, height / 2, width, height);

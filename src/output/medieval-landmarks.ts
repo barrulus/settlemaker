@@ -1,14 +1,20 @@
+import { stoneMarks } from './medieval-henge.js';
+import { estateMarks } from './medieval-estates.js';
 import type { RenderTheme } from './render-theme.js';
 
 type Point = [number, number];
-type Mark = { points: Point[]; fill: string; weight: number };
+export type Mark = { points: Point[]; fill: string; weight: number };
 
 export const landmarkSlots =
-  /^sm-(tent|hide-tent|lean-to|shack|city-(inn|guildhall|market-hall|workshop|bathhouse|warehouse|chapel|church|cathedral|temple-hall|palace-(court|open|hall|wing|pavilion|gallery|gatehouse|chapel)|castle-(bailey|keep|hall|barracks|tower-round|tower-square|gatehouse|chapel)))$/;
+  /^sm-(henge-(lintelled-ring|broken-ring|double-ring|horseshoe|oval-ring|ruined-ring)-[abc]|fort|tent|hide-tent|lean-to|shack|city-(inn|guildhall|market-hall|workshop|bathhouse|warehouse|chapel|church|cathedral|temple-hall|palace-(court|open|hall|wing|pavilion|gallery|gatehouse|chapel)|castle-(bailey|keep|hall|barracks|tower-round|tower-square|gatehouse|chapel)))$/;
 
 /** Small elevations in page coordinates. The caller fits the complete drawing,
  * including finials and guy ropes, into the surveyed ink rectangle. */
-export function landmarkMarks(id: string, theme: RenderTheme, variant: number) {
+export function landmarkMarks(id: string, theme: RenderTheme, variant: number, angle = 0) {
+  if (id.startsWith('sm-henge-')) return stoneMarks(id, angle, theme);
+  if (/castle-(bailey|keep)|palace-(court|open|hall)|temple-hall|^sm-fort$/.test(id)) {
+    return estateMarks(id, angle, theme);
+  }
   const marks: Mark[] = [];
   const { smInk: ink, smStone: stone, landmarkFill: slate, buildingFill: red } = theme;
   const light = '#f2d69b',
@@ -136,46 +142,9 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number) {
       line([x - 9, 59], [x + 9, 59]);
       for (const u of [-5, 0]) arch(x + u, 75, 2.4, 12);
     }
-  } else if (/church|chapel|temple-hall/.test(id)) {
+  } else if (/church|chapel/.test(id)) {
     hall(9, 94, 84, 46);
     tower(id.endsWith('church') ? 23 : 67, 93, 10, 37, id.endsWith('chapel') ? 16 : 31);
-  } else if (/castle-bailey|castle-keep|palace-(court|open)/.test(id)) {
-    const palace = id.includes('palace');
-    const court = !id.endsWith('keep');
-    if (court) {
-      rect(10, 46, 80, 38, shade);
-      battlements(10, 45, 80, 12);
-      for (const x of [11, 89]) drum(x, 63, 8, 31, true);
-    }
-    rect(24, 29, 51, 55, stone);
-    rect(61, 29, 14, 55, shade);
-    stonework(25, 33, 48, 35);
-    for (const y of [49, 65]) {
-      line([24, y + 3], [75, y + 3]);
-      for (const x of [37, 46, 55, 64]) arch(x, y, 3.5, 10);
-    }
-    if (palace) shape(red, [21, 31], [34, 11], [65, 11], [78, 31]);
-    else battlements(23, 29, 54, 8);
-    mark('none', 1.7, [48, 29], [48, 0]);
-    shape(red, [48, 0], [60, 3], [69, 1], [62, 7], [65, 11], [48, 8]);
-    for (const x of [25, 74]) drum(x, 58, 7, 34, palace || court);
-    if (court) {
-      rect(10, 72, 80, 22, stone);
-      battlements(10, 69, 80, 12);
-      for (let i = 0; i < 3; i++) {
-        line([11, 78 + i * 6], [89, 78 + i * 6]);
-        for (let x = 16 + (i % 2) * 4; x < 88; x += 9) line([x, 78 + i * 6], [x, 83 + i * 6]);
-      }
-      for (const x of [12, 88]) drum(x, 97, 10, 35, palace);
-    }
-    const y = court ? 97 : 86;
-    rect(36, y - 30, 27, 30, stone);
-    battlements(35, y - 31, 29, 5);
-    stonework(37, y - 26, 25, 25);
-    arch(49, y, 18, 23, light);
-    arch(49, y, 13, 19);
-    for (const x of [45, 49, 53]) mark(shade, 0.25, [x - 0.7, y - 14], [x + 0.7, y - 14], [x, y - 7]);
-    rect(43, y - 13, 12, 1, shade);
   } else if (/tower-|gatehouse/.test(id)) {
     drum(45, 87, 22, 55, id.endsWith('round'));
     if (id.endsWith('gatehouse')) arch(45, 87, 19, 31);
@@ -266,6 +235,10 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number) {
       mark('none', 2, [21, 45], [0, 52], [0, 74]);
       rect(-5, 73, 10, 10, stone);
     }
+  }
+  // Let the eaves recede while leaving every upright vertical.
+  if (id.startsWith('sm-city-')) {
+    for (const mark of marks) for (const p of mark.points) p[1] += 0.14 * (p[0] - 50);
   }
   return marks;
 }

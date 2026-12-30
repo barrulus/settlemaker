@@ -21,3 +21,4 @@ import { ART_TOKENS } from './assets/artwork-data.js';
 export const SKIN_TOKENS = Object.freeze({ ...SM_TOKENS, ...ART_TOKENS });
 export { henge } from './assets/infrastructure-art.js';
 export { medievalWalls, wallRuns } from './output/medieval-walls.js';
+export { medievalSite, medievalYard } from './output/medieval-sites.js';
