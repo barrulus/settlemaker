@@ -57,6 +57,7 @@ export function medievalWalls(
   const xy = (x: number, y: number) => Math.round(x * 100) / 100 + ',' + Math.round(y * 100) / 100;
   const lift = high ? 3.8 : wood ? 2.05 : 1;
   const width = high ? 2.15 : 1;
+  const runs: Wall[] = [];
   let base = '',
     wall = '',
     top = '',
@@ -69,6 +70,7 @@ export function medievalWalls(
   wallRuns(walls, gates, (at, u, v, from, to) => {
     const p = at(from, 0),
       q = at(to, 0);
+    if (high && Math.abs(v) > 0.25) runs.push(p.y < q.y ? { a: p, b: q } : { a: q, b: p });
     const run = (y: number) => inkLine([p.x, p.y + y], [q.x, q.y + y], 0.16, 3.3, p.x + q.y);
     const point = (x: number, y: number) => {
       const p = at(x, 0);
@@ -104,13 +106,22 @@ export function medievalWalls(
         lightEdge += 'M' + point(x - r, h) + 'L' + point(x - r * 0.9, front + 0.22);
       } else if (high) {
         const atEdge = (s: number, z: number) => {
-          const t = at(s, Math.sign(u) * 0.8);
+          const t = at(s, (u < 0 ? -1 : 1) * 0.8);
           return xy(t.x, t.y - lift + z);
         };
         const h = -0.94 + 0.12 * wear;
         blocks +=
           'M' + atEdge(x - r, 0.2) + 'L' + atEdge(x - r, h) + 'L' + atEdge(x + r, h) + 'L' + atEdge(x + r, 0.2) + 'Z';
         coping += 'M' + atEdge(x - r, h) + 'L' + atEdge(x + r, h);
+        // On receding walls we see the top of each merlon as well as its face.
+        if (Math.abs(v) > 0.42) {
+          const back = (s: number) => {
+            const a = at(s, (u < 0 ? -1 : 1) * 0.12);
+            return xy(a.x, a.y - lift + h);
+          };
+          blocks += 'M' + atEdge(x - r, h) + 'L' + back(x - r) + 'L' + back(x + r) + 'L' + atEdge(x + r, h) + 'Z';
+          if (detail) coping += 'M' + back(x) + 'L' + atEdge(x, h);
+        }
         if (detail)
           for (let k = 0; k < 4; k++) {
             const s = x + ((k % 2) - 0.5) * pitch * 0.45;
@@ -136,6 +147,9 @@ export function medievalWalls(
     [lightEdge, light, 0.1],
   );
   if (high) {
+    // A surveyed wall can be split every few metres. Carry the join
+    // across a subdivision, stopping at an actual bend or gate.
+    const next = new Map(runs.map((run) => [xy(run.a.x, run.a.y), run]));
     const sites = towers.map((p) => ({ ...p, gate: false }));
     for (const gate of gates)
       for (const sign of [-1, 1]) {
@@ -168,6 +182,85 @@ export function medievalWalls(
           }
         }
       layers.push([seams, ink, 0.093, 0.7], [cuts, ink, 0.54]);
+      // Only a wall coming towards us hides the foot of the drum. Rejoin
+      // its walk at the curved masonry, never across a clipped gate opening.
+      for (const { a, b } of runs) {
+        if (y < a.y - r || y > b.y || x < Math.min(a.x, b.x) - r || x > Math.max(a.x, b.x) + r) continue;
+        let length = Math.hypot(b.x - a.x, b.y - a.y);
+        const u = (b.x - a.x) / length,
+          v = (b.y - a.y) / length;
+        const along = (x - a.x) * u + (y - a.y) * v;
+        const offset = (x - a.x) * v - (y - a.y) * u;
+        // Only the run containing the tower owns the join. At a shared
+        // vertex the outgoing run owns it, including after a gate cut.
+        if (Math.abs(offset) > 1.9 || along < -0.01 || along >= length - 0.01) continue;
+        let tip = b;
+        while (length - along < 9) {
+          const following = next.get(xy(tip.x, tip.y));
+          if (!following || following.b.y <= tip.y) break;
+          const dx = following.b.x - tip.x,
+            dy = following.b.y - tip.y;
+          if (Math.abs(dx * v - dy * u) > 0.3) break;
+          length += dx * u + dy * v;
+          tip = following.b;
+        }
+        const join = (side: number) => {
+          // The front of the drum is y = 2.76 - 1.27 (x / r)^2.
+          const dx = v * (offset - side),
+            dy = -u * (offset - side);
+          const k = 1.27 / (r * r);
+          const beta = v + 2 * k * u * dx;
+          const gamma = 2.76 - dy - k * dx * dx;
+          const root = Math.sqrt(Math.max(0, beta * beta + 4 * k * u * u * gamma));
+          const contact = (2 * gamma) / (beta + root || 1);
+          const limit = u ? (Math.sign(u) * r - dx) / u : Infinity;
+          return Math.min(length - along, Math.max(-along, Math.min(limit, contact)));
+        };
+        const edge = (s: number, d: number, h = 0) =>
+          xy(x + u * s + v * (offset - d), y + v * s - u * (offset - d) - lift + h);
+        const w = ((u < 0 ? -1 : 1) * width) / 2;
+        const end = Math.min(length - along, join(0) + 5.6);
+        const front = join(w),
+          rear = join(-w);
+        if (end <= Math.max(front, rear)) continue;
+        const side =
+          'M' + edge(front, w) + 'L' + edge(front, w, lift) + 'L' + edge(end, w, lift) + 'L' + edge(end, w) + 'Z';
+        const walk =
+          'M' +
+          edge(end, -w) +
+          'L' +
+          edge(rear, -w) +
+          'L' +
+          edge(join(0), 0) +
+          'L' +
+          edge(front, w) +
+          'L' +
+          edge(end, w);
+        layers.push(
+          [side, face],
+          ['M' + edge(front, w) + 'L' + edge(front, w, lift) + 'L' + edge(end, w, lift), ink, 0.3],
+          [walk + 'Z', stone],
+          [walk, ink, 0.33],
+          ['M' + edge(join(0), 0) + 'L' + edge(end, 0), light, 0.83],
+        );
+        for (let s = front + 0.24; s + 1.15 < end; s += 2.35) {
+          const tooth =
+            'M' +
+            edge(s, w) +
+            'L' +
+            edge(s, w, -0.9) +
+            'L' +
+            edge(s, w * 0.24, -0.9) +
+            'L' +
+            edge(s + 1.15, w * 0.24, -0.9) +
+            'L' +
+            edge(s + 1.15, w, -0.9) +
+            'L' +
+            edge(s + 1.15, w) +
+            'Z';
+          layers.push([tooth, light], [tooth, ink, 0.2]);
+        }
+      }
       if (gate) {
         const tip = p(-0.03, t - 5.85);
         const cap = 'M' + p(-1.15, t) + 'Q' + p(0, t + 2.83) + ' ' + p(1.15, t) + 'L' + tip + 'Z';

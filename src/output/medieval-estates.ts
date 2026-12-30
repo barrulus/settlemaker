@@ -11,6 +11,12 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
   const sun = '#f0d398',
     shade = '#98704c',
     lead = '#746e60';
+  // Baths have no assigned street entrance. Present the nearer arcade
+  // on the square lot, with enough of a return to show the depth.
+  if (id.endsWith('bathhouse')) {
+    angle -= Math.round(angle / (Math.PI / 2)) * (Math.PI / 2);
+    if (Math.abs(angle) < 0.27) angle = angle < 0 ? -0.27 : 0.27;
+  }
   const c = Math.cos(angle),
     s = Math.sin(angle);
   const point = (x: number, y: number, z = 0): Point => [x * c - y * s, x * s + y * c - z];
@@ -132,6 +138,50 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme): Mark
   const palace = id.includes('palace');
   const temple = id.includes('temple');
   const court = /bailey|court|open|sm-fort/.test(id);
+  if (id.endsWith('bathhouse')) {
+    block(0, 0, 76, 52, 22, stone, 'hall');
+    block(0, 0, 78, 54, 2, sun, 'plain', 22);
+    // Lead domes over the hot and cold rooms. The ribs run to a vent
+    // at the crown and the lower rims follow the projected roof plane.
+    for (const [x, r] of [
+      [-26, 10],
+      [26, 10],
+      [0, 18],
+    ]) {
+      add(x, 0, () => {
+        const [a, b] = point(x, 0, 25);
+        const dome = (u: number, h: number): Point => [a + u * r, b - h * r];
+        const rib = (u: number) => [
+          dome(0, 1.2),
+          dome(0.53 * u, 1.03),
+          dome(0.86 * u, 0.7),
+          dome(u, 0.2),
+          dome(u, -0.49 * (1 - u * u)),
+        ];
+        const ribs = [-1, -0.69, -0.17, 0.42, 0.84, 1];
+        for (let i = 1; i < ribs.length; i++)
+          face(i < 3 ? '#938877' : i < 5 ? lead : slate, ...rib(ribs[i - 1]), ...rib(ribs[i]).reverse());
+        block(x, 0, 5, 5, 4, ink, 'plain', 25 + 1.17 * r);
+      });
+    }
+    for (const x of [-29, 29]) {
+      add(x, -18, () => {
+        block(x, -18, 6, 6, 17, ink, 'plain', 24);
+        block(x, -18, 8, 8, 2, ink, 'plain', 41);
+        const [a, b] = point(x, -18, 44);
+        paint('none', 0.7, [a, b], [a - 1, b - 3], [a + 2, b - 7], [a + 2, b - 10], [a, b - 12]);
+      });
+    }
+    add(0, 30, () => {
+      block(0, 30, 22, 11, 17, stone);
+      roof(0, 30, 25, 14, 17, 7, true);
+      const door = (x: number, h: number) => point(x, 35.5, h);
+      face(ink, door(-5, 0), door(-5, 10), door(-3, 13), door(0, 14), door(3, 13), door(5, 10), door(5, 0));
+      pen(door(-7, 0), door(-7, 11), door(-4, 15), door(0, 16), door(4, 15), door(7, 11), door(7, 0));
+    });
+    for (const item of queue.sort((a, b) => a.depth - b.depth)) item.draw();
+    return marks;
+  }
   if (temple) {
     for (let i = 0; i < 3; i++) block(0, 0, 77 - i * 4, 88 - i * 4, 1.8, sun, 'plain', i * 1.8);
     block(0, -2, 58, 65, 21, stone, 'temple', 5.4);

@@ -1,3 +1,4 @@
+import { medievalWaterfront, waterfrontSvg } from './medieval-waterfront.js';
 import type { HarbourFeature, ScenePoint } from '../scene/scene.js';
 import type { RenderTheme } from './render-theme.js';
 
@@ -53,7 +54,7 @@ export interface HarbourArtwork { ground: string; fixtures: string }
 /** Native vector harbour art in physical metres. The planner owns every apron,
  * mole, berth and fixture; rendering adds masonry, deck grain and working gear.
  * Ground follows water and precedes roads. Fixtures belong above structures. */
-export function harbourArtwork(harbour: HarbourFeature, theme: RenderTheme): HarbourArtwork {
+export function harbourArtwork(harbour: HarbourFeature, theme: RenderTheme, medieval = false): HarbourArtwork {
   const ground: string[] = [], fixtures: string[] = [];
   const prefix = `harbour-${harbour.id.replace(/[^A-Za-z0-9_-]/g, '-')}`;
   const ink = theme.smInk, stone = theme.smStone, timber = theme.smTimber;
@@ -65,6 +66,31 @@ export function harbourArtwork(harbour: HarbourFeature, theme: RenderTheme): Har
     // Sand meets grass without the masonry coping of a constructed quay.
     ground.push(`<path data-harbour-surface="beach" d="${d}" fill="${theme.roadCore}"/>`
       + `<path d="${d}" fill="${timber}" opacity=".12"/>`);
+  }
+
+  const group = (content: string[]) => content.length ? `<g data-harbour-id="${escape(harbour.id)}" stroke-linejoin="round">${content.join('')}</g>` : '';
+  if (medieval) {
+    const art = medievalWaterfront(theme);
+    for (const quay of harbour.quays) art.quay(quay.edge, 2.05, quay.ring);
+    for (const mole of harbour.breakwaters) art.quay(mole.path, mole.width, mole.ring);
+    for (const berth of harbour.berths) {
+      const deck = berthFrame(berth.ring);
+      if (deck) art.pier(deck.start, deck.end, deck.width);
+    }
+    if (art.layers.length) ground.push(waterfrontSvg(art));
+    for (const [i, { kind, at, angle }] of harbour.fixtures.entries()) {
+      const gear = medievalWaterfront(theme);
+      const bearing = angle * Math.PI / 180;
+      if (kind === 'crane') gear.crane(at, Math.cos(bearing) < 0 ? -1 : 1);
+      if (kind === 'beacon') gear.light(at, 0.75);
+      if (kind === 'bollard') gear.pile([at.x, at.y], 0.5, 1.55);
+      if (kind === 'boat') {
+        const end = (s: number) => ({ x: at.x + s * Math.cos(bearing), y: at.y + s * Math.sin(bearing) });
+        gear.boat(end(-3.8), end(4.2), 2.25, i);
+      }
+      fixtures.push(`<g data-harbour-fixture="${kind}">${waterfrontSvg(gear)}</g>`);
+    }
+    return { ground: group(ground), fixtures: group(fixtures) };
   }
 
   for (const [i, quay] of harbour.quays.entries()) {
@@ -164,7 +190,6 @@ export function harbourArtwork(harbour: HarbourFeature, theme: RenderTheme): Har
     }
     fixtures.push(`<g data-harbour-fixture="${fixture.kind}" transform="${transform}">${art}</g>`);
   }
-  const group = (content: string[]) => content.length ? `<g data-harbour-id="${escape(harbour.id)}" stroke-linejoin="round">${content.join('')}</g>` : '';
   return { ground: group(ground), fixtures: group(fixtures) };
 }
 
@@ -201,4 +226,17 @@ export function beachLandingArtwork(ring: ScenePoint[], theme: RenderTheme): str
     + `<path d="M1.2-.5Q4-1.3 6.5 0Q4 1.3 1.2.5Z" fill="${wood}" stroke="${ink}" stroke-width=".15"/>`
     + `<path d="M2-.52V.52M3.2-.6V.6M4.4-.53V.53" stroke="${sand}" stroke-width=".17"/>`
     + `<path d="M1.3 0L.8 1.4" stroke="${ink}" stroke-width=".07"/><circle cx=".8" cy="1.4" r=".17" fill="${wood}"/></g>`;
+}
+
+export function medievalLanding(ring: ScenePoint[], theme: RenderTheme, beach = false) {
+  const frame = berthFrame(ring);
+  if (!frame) return '';
+  const art = medievalWaterfront(theme);
+  if (beach) {
+    // The first edge is the sill, even on a landing wider than its length.
+    const [a, b, c] = ring;
+    const at = (s: number) => ({ x: (a.x + b.x) / 2 + s * (c.x - b.x), y: (a.y + b.y) / 2 + s * (c.y - b.y) });
+    art.boat(at(0.12), at(0.95), 2.2, 0);
+  } else art.pier(frame.start, frame.end, frame.width);
+  return waterfrontSvg(art);
 }

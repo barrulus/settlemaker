@@ -9,7 +9,12 @@ import type { RenderTheme } from './render-theme.js';
 export function medievalSite(site: StreetLandmark, block: Block, walls: { a: Point; b: Point }[], theme: RenderTheme) {
   const id = site.compound ? 'sm-city-' + site.compound : site.symbol.split('--')[0];
   if (!landmarkSlots.test(id) || site.kind === 'warehouse') return site;
-  const anchored = site.access || site.compound || site.kind === 'temple-hall' || site.kind === 'castle-keep';
+  const anchored =
+    site.access ||
+    site.compound ||
+    site.kind === 'bathhouse' ||
+    site.kind === 'temple-hall' ||
+    site.kind === 'castle-keep';
   const marks = landmarkMarks(id, theme, 0, site.angle);
   const points = marks.flatMap((m) => m.points);
   const { polygon, lots } = block;

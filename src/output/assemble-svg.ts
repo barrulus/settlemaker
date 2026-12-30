@@ -1,3 +1,4 @@
+import { medievalWaterfront, waterfrontSvg } from './medieval-waterfront.js';
 import { medievalWallSvg } from './medieval-walls.js';
 import { hasMedievalBuilding, medievalBuilding, medievalTree, medievalFrameSvg } from './medieval.js';
 import { HOUSING_VARIANTS } from '../assets/housing-data.js';
@@ -22,7 +23,7 @@ import { linkedBuildingIds } from '../scene/symbol-buildings.js';
 import { WALL_GATE_CLEARANCE, wallTowerCanvas } from '../assets/fortification-dimensions.js';
 import { artworkPaintRadius } from '../assets/artwork-bounds.js';
 import { waterInView } from '../scene/water-view.js';
-import { beachLandingArtwork, fishingJettyArtwork, harbourArtwork } from './harbour-artwork.js';
+import { medievalLanding, beachLandingArtwork, fishingJettyArtwork, harbourArtwork } from './harbour-artwork.js';
 import { harbourSolidRings } from '../scene/harbours.js';
 import { compactRoofStrokes, distantCrown, DisplayRoofs } from './display-detail.js';
 import { prepareRoofLighting } from './roof-lighting.js';
@@ -161,7 +162,8 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const frame = (value: number) => value.toFixed(options.preciseBounds ? 6 : 1);
   const L = { ...scene.layers, water: waterInView(scene.layers.water, b) };
   const pixels = options.pixelsPerUnit;
-  const harbours = (L.harbours ?? []).map(h => harbourArtwork(h, theme));
+  const medieval = options.palette?.artwork === 'medieval';
+  const harbours = (L.harbours ?? []).map(h => harbourArtwork(h, theme, medieval));
   // The retained scene and normal renderer always keep their original art.
   // Only native, measured features can be simplified in a display request.
   // Limit ornament on the temporary overview even on large screens. Road
@@ -219,7 +221,6 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const nativeArtwork = (s: { id: string }) => assets.name === SETTLEMENT_SET.name && !skin?.overrides.has(s.id) && (!options.assetSet || options.assetSet===SETTLEMENT_SET);
   const housing = (s: SymbolInstance) => nativeArtwork(s) && Number.isInteger(s.artworkVariant)
     ? HOUSING_VARIANTS[s.id]?.[s.artworkVariant!] : undefined;
-  const medieval = options.palette?.artwork === 'medieval';
   const projected = (s: SymbolInstance) => medieval && nativeArtwork(s) && ARTWORK_INK[s.id] && hasMedievalBuilding(s.id);
   const projectionId = (s: SymbolInstance) => projected(s)
     ? `-bearing-${s.rotationDeg}-stretch-${(s.scaleY ?? s.scale) / s.scale}`.replaceAll('.', 'p') : '';
@@ -409,10 +410,22 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     parts.push('</g>');
   }
 
-  for (const p of L.piers) if (p.kind === 'beach-landing') parts.push(beachLandingArtwork(p.ring, theme));
+  for (const p of L.piers) if (p.kind === 'beach-landing') parts.push(medieval ? medievalLanding(p.ring, theme, true) : beachLandingArtwork(p.ring, theme));
   const jetties = L.piers.filter(p => p.kind === 'fishing-jetty');
-  if (jetties.length) parts.push(`<g id="fishing-jetties" clip-path="url(#${clipId})">${jetties.map(p => fishingJettyArtwork(p.ring, theme)).join('')}</g>`);
-  if(L.bridges?.length){parts.push('<g id="bridges">');for(const crossing of L.bridges)parts.push(`<g data-bridge="${crossing.id}">${bridgeArtwork(crossing.path,crossing.width,scene.biome,true)}</g>`);parts.push('</g>');}
+  if (jetties.length) parts.push(`<g id="fishing-jetties" clip-path="url(#${clipId})">${jetties.map(p => medieval ? medievalLanding(p.ring, theme) : fishingJettyArtwork(p.ring, theme)).join('')}</g>`);
+  if (L.bridges?.length) {
+    parts.push('<g id="bridges">');
+    for (const { id, path, width } of L.bridges) {
+      parts.push(`<g data-bridge="${id}">`);
+      if (medieval) {
+        const art = medievalWaterfront(theme);
+        for (let i = 1; i < path.length; i++) art.bridge(path[i - 1], path[i], width);
+        parts.push(waterfrontSvg(art));
+      } else parts.push(bridgeArtwork(path, width, scene.biome, true));
+      parts.push('</g>');
+    }
+    parts.push('</g>');
+  }
 
   // An explicitly unsuccessful fit retains semantic geometry, not a coloured
   // placeholder or its shadow. Polygon-only exports still show every footprint.
@@ -443,7 +456,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   if (ordinary.length > 0 || L.piers.length > 0) {
     parts.push('<g id="buildings">');
     for (const bld of ordinary) parts.push(`<path class="${bld.kind}"${buildingAttribute(bld.id)}${bld.landmark?'':roofStyle(bld)} d="${ringPath(bld.ring)}"/>`);
-    for (const pier of L.piers) if (!pier.harbourId && !pier.kind) parts.push(`<path class="pier" d="${ringPath(pier.ring)}"/>`);
+    for (const pier of L.piers) if (!pier.harbourId && !pier.kind) parts.push(medieval ? medievalLanding(pier.ring, theme) : `<path class="pier" d="${ringPath(pier.ring)}"/>`);
     parts.push('</g>');
   }
 

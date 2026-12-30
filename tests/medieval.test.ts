@@ -105,7 +105,7 @@ it('draws the henge families, temple and enclosed estates in ink at different be
   const { medievalBuilding, themeFrom, PALETTES } = await import('../src/index.js');
   const { hengeKinds } = await import('../src/assets/infrastructure-art.js');
   for (const id of [...hengeKinds.map(family => 'sm-henge-' + family + '-a'), 'sm-city-temple-hall',
-    'sm-city-palace-court', 'sm-city-palace-open', 'sm-city-castle-bailey']) {
+    'sm-city-palace-court', 'sm-city-palace-open', 'sm-city-bathhouse', 'sm-city-castle-bailey']) {
     const draw = (angle: number) => medievalBuilding(id, [0, 0, 96, 96], 0, themeFrom(PALETTES.medieval), angle)!;
     const art = draw(1.24);
     expect(art.body).not.toMatch(/NaN|undefined|Infinity/);
@@ -113,4 +113,33 @@ it('draws the henge families, temple and enclosed estates in ink at different be
     expect(art.silhouette).not.toBe(draw(0).silhouette);
     expect(draw(1.24).body).toBe(art.body);
   }
+});
+
+it('rejoins the near wall at the tower face across subdivisions without filling a gate', async () => {
+  const { PALETTES, themeFrom } = await import('../src/index.js');
+  const { medievalWalls } = await import('../src/output/medieval-walls.js');
+  const theme = themeFrom(PALETTES.medieval);
+  const origin = { x: 0, y: 0 };
+  const draw = (ys: number[]) => {
+    const runs = ys.slice(1).map((y, i) => ({ a: { x: 0, y: ys[i] }, b: { x: 0, y } }));
+    return medievalWalls(runs, [], [origin], theme, true);
+  };
+  // The additional walk must cover the drum but leave the roof visible.
+  const join = (ys: number[]) => {
+    const layers = draw(ys);
+    const cuts = layers.findIndex(([, , width]) => width === 0.54);
+    const deck = layers.findIndex(([, colour]) => colour === '#77543b');
+    expect(cuts).toBeGreaterThan(0);
+    expect(deck).toBeGreaterThan(cuts);
+    return layers.slice(cuts + 1, deck);
+  };
+  const near = join([0, 30]);
+  expect(near.some(([, colour]) => colour === theme.smStone)).toBe(true);
+  expect(join([30, 3, 0])).toEqual(near);
+  expect(join([-30, 0, 30])).toEqual(near);
+  expect(join([-30, 0])).toEqual([]);
+  const gates = [{ ...origin, u: 0, v: 1 }];
+  const layers = medievalWalls([{ a: { x: 0, y: -30 }, b: { x: 0, y: 30 } }], gates, [], theme, true);
+  expect(JSON.stringify(layers)).not.toMatch(/NaN|Infinity|undefined/);
+  expect(layers.filter(([, , width]) => width === 0.33)).toHaveLength(1);
 });

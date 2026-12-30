@@ -12,7 +12,7 @@ export const landmarkSlots =
  * including finials and guy ropes, into the surveyed ink rectangle. */
 export function landmarkMarks(id: string, theme: RenderTheme, variant: number, angle = 0) {
   if (id.startsWith('sm-henge-')) return stoneMarks(id, angle, theme);
-  if (/castle-(bailey|keep)|palace-(court|open|hall)|temple-hall|^sm-fort$/.test(id)) {
+  if (/castle-(bailey|keep)|palace-(court|open|hall)|temple-hall|bathhouse|^sm-fort$/.test(id)) {
     return estateMarks(id, angle, theme);
   }
   const marks: Mark[] = [];
@@ -148,7 +148,7 @@ export function landmarkMarks(id: string, theme: RenderTheme, variant: number, a
   } else if (/tower-|gatehouse/.test(id)) {
     drum(45, 87, 22, 55, id.endsWith('round'));
     if (id.endsWith('gatehouse')) arch(45, 87, 19, 31);
-  } else if (id.endsWith('bathhouse') || id.endsWith('pavilion')) {
+  } else if (id.endsWith('pavilion')) {
     rect(9, 54, 82, 33, stone);
     rect(9, 56, 82, 6, shade);
     for (let x = 17; x < 90; x += 13) arch(x, 86, 8, 20);
