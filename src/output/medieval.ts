@@ -207,20 +207,25 @@ export function medievalBuilding(
         point(-0.2, 0.06, rise), point(-0.64, 0.06, rise)], shade, 0.021);
       return;
     }
-    if (thatch || coastal) {
-      for (const i of [1, 3]) {
-        const a = edges[i], b = edges[(i + 1) % 4], top = ridge[i === 1 ? 1 : 0];
-        if (visible(a, b) > 0) polygon([a, b, top], shade);
+    // Each eave corner meets the ridge at the corresponding end. A hip
+    // can face the viewer even when the vertical wall below it is hidden.
+    const peaks = [ridge[0], ridge[1], ridge[1], ridge[0]];
+    for (const i of thatch || coastal ? [1, 3, 0, 2] : [0, 2]) {
+      const j = (i + 1) % 4;
+      const p = edges[i], q = edges[j], r = peaks[i], t = peaks[j];
+      const dx = q[0] - p[0], dy = (q[1] - p[1]) * stretch;
+      const area = dx * (r[1] - p[1]) * stretch - dy * (r[0] - p[0]);
+      if (area <= 0) continue;
+      const hip = r === t;
+      const lit = hip ? dx * (c - s) > dy * (s + c)
+        : (p[0] - r[0]) * (s + c) + (p[1] - r[1]) * stretch * (c - s) < 0;
+      if (hip) {
+        polygon([p, q, r], lit ? roof : shade);
+        // Leave edge-on slivers in plain wash, clear of the outline.
+        if (area < unit * 0.09 * Math.hypot(dx, dy)) continue;
+      } else {
+        polygon([p, q, t, r], lit ? sun : visible(p, q) > 0 ? roof : shade);
       }
-    }
-    for (const i of [0, 2]) {
-      const p = edges[i], q = edges[i + 1], r = ridge[i / 2], t = ridge[1 - i / 2];
-      const near = visible(p, q) > 0;
-      const outside = (p[0] - r[0]) * (q[1] - p[1]) - (p[1] - r[1]) * (q[0] - p[0]);
-      // Cull a back-facing plane when the gable is nearly end-on.
-      if (outside <= 0) continue;
-      const lit = (p[0] - r[0]) * (s + c) + (p[1] - r[1]) * stretch * (c - s) < 0;
-      polygon([p, q, t, r], lit ? sun : near ? roof : shade);
       if (booth) {
         for (const f of [0.2, 0.6]) {
           const stripe = [between(p, q, f), between(p, q, f + 0.2), between(r, t, f + 0.2), between(r, t, f)];
@@ -230,8 +235,9 @@ export function medievalBuilding(
       }
       if (thatch) {
         let straw = '';
-        for (let j = 1; j < 12; j++) {
-          const a = between(p, q, j / 12), b = between(r, t, j / 12);
+        const bundles = hip ? 7 : 12;
+        for (let j = 1; j < bundles; j++) {
+          const a = between(p, q, j / bundles), b = between(r, t, j / bundles);
           straw += line(a, between(a, b, 0.4 + 0.16 * (j % 4)));
         }
         pen(straw, unit * 0.011);
@@ -242,9 +248,10 @@ export function medievalBuilding(
         // Hipped pantiles with a shuttered loft dormer.
         const at = (u: number, v: number) => between(between(p, q, u), between(r, t, u), v);
         let ribs = '';
-        for (let j = 1; j < 9; j++) ribs += line(at(j / 9, 0.06), at(j / 9, 0.94));
+        const tiles = hip ? 5 : 9;
+        for (let j = 1; j < tiles; j++) ribs += line(at(j / tiles, 0.06), at(j / tiles, hip ? 0.63 : 0.94));
         pen(ribs, unit * 0.012);
-        if (near && Math.abs(visible(p, q)) > unit * 0.65) {
+        if (!hip && visible(p, q) > unit * 0.65) {
           polygon([at(0.36, 0.14), at(0.64, 0.14), at(0.64, 0.52), at(0.5, 0.84), at(0.36, 0.52)], plaster, 0.019);
           pen(line(at(0.33, 0.47), at(0.5, 0.84)) + line(at(0.5, 0.84), at(0.67, 0.47)), unit * 0.037);
           pen(line(at(0.5, 0.24), at(0.5, 0.55)), unit * 0.064);

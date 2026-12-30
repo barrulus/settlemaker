@@ -207,6 +207,29 @@ it('uses distinct projected regional roofs with finite paths on the same lot', a
   expect(new Set(roofs).size).toBe(roofs.length);
 });
 
+it.each(['coastal', 'tropical'])('keeps both ends of a %s roof filled when seen broadside', async region => {
+  const { default: sharp } = await import('sharp');
+  const { PALETTES, medievalBuilding, themeFrom } = await import('../src/index.js');
+  const theme = themeFrom(PALETTES.medieval);
+  // Probe inside both hips, between the ridge ends and the outer eaves.
+  // The wall on the far side is hidden, but its sloping roof is visible.
+  for (const vertical of [false, true]) {
+    const [w, h] = vertical ? [80, 140] : [140, 80];
+    for (const degrees of [-12, 0, 12, 180]) {
+      const angle = (degrees + (vertical ? 90 : 0)) * Math.PI / 180;
+      const art = medievalBuilding('sm-house', [0, 0, w, h], 2, theme, angle, 1, region)!;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${art.body}</svg>`;
+      const alpha = await sharp(Buffer.from(svg)).extractChannel('alpha').raw().toBuffer();
+      for (const end of [15, 125]) {
+        for (let across = 25; across <= 55; across++) {
+          const [x, y] = vertical ? [across, end] : [end, across];
+          expect(alpha[y * w + x], `angle ${angle}, pixel ${x},${y}`).toBeGreaterThan(240);
+        }
+      }
+    }
+  }
+});
+
 it('changes the actual Medieval architecture in every regional family with the paints held fixed', async () => {
   const { ARTWORK_INK, BIOMES, PALETTES, hasMedievalBuilding, medievalBuilding, themeFrom } = await import('../src/index.js');
   const theme = themeFrom(PALETTES.medieval);
