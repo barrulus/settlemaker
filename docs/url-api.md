@@ -248,9 +248,18 @@ For a fragment payload put the option before the hash, as in
 
 | Parameter | Used by | Meaning |
 | --- | --- | --- |
+| `fieldBorders` | Both | `auto` (default), `open`, `hedges` or `trees`. Field planting changes the drawing only. |
 | `theme` | Both | Named palette; omitted retains natural biome colours. |
 | `style` | Both | Compressed JSON with partial `RenderTheme` overrides. |
 | `villageTheme` | Village | One of `temperate`, `desert`, `tundra`, `tropical`, `coastal`. |
+
+With farmland enabled, temperate and coastal biomes, grassland, temperate
+deciduous forest and temperate rainforest support planted margins. With no
+explicit biome, the climate alone determines eligibility. For Cfa, Cfb, Dfa,
+Dfb or an unspecified climate, `auto` mixes hedges and occasional trees,
+using hedges alone on the coast. Csa, Csb, Dsa and Dsb use rows of trees.
+Other combinations keep open margins even with a planting override.
+Use `fieldBorders=open` to keep the fields without planting their boundaries.
 
 Shared palette keys are `default`, `classic`, `parchment`, `blueprint`, `bw`, `ink`,
 `night`, `ancient`, `colour`, `simple`. `default` aliases `parchment`; `classic` selects the
@@ -283,6 +292,7 @@ const parsed = await parseSettlementUrl(new URLSearchParams(location.search));
 const result = generateSettlement(parsed.burg, {
   seed: parsed.seedOverride,
   farmland: parsed.farmland,
+  fieldBorders: parsed.fieldBorders,
   theme: parsed.paletteName,
   style: parsed.themeOverrides,
 });

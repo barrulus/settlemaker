@@ -301,9 +301,14 @@ const smallCity = generateSettlement(
 
 Both planners use the same regional ground, water and material colours. Omit
 `theme` for natural biome colours, or choose `night`, `blueprint`, `parchment`,
-`classic`, `bw`, `ink`, `ancient`, `colour` or `simple`. `default` is an alias for
+`medieval`, `classic`, `bw`, `ink`, `ancient`, `colour` or `simple`. `default` is an alias for
 `parchment`. Themes recolour the artwork without changing settlement geometry;
 biomes can change both artwork and planning. Skins replace artwork for your setting.
+
+The `medieval` theme uses illustrated timber houses and civic halls inside
+the existing artwork bounds. Full SVG maps add a pen border and compass rose.
+Viewport tiles omit the frame. The website adds paper grain and field textures
+in its street renderer. An explicit skin drawing still takes priority.
 
 ## Make it your own
 

@@ -1,3 +1,8 @@
+import { resolveFieldBorders, type FieldBorders } from '../appearance/field-borders.js';
+import { fieldBorderPlants, hedgeStamp } from './field-borders.js';
+import { medievalWaterfront, waterfrontSvg } from './medieval-waterfront.js';
+import { medievalWallSvg } from './medieval-walls.js';
+import { hasMedievalBuilding, medievalBuilding, medievalTree, medievalFrameSvg } from './medieval.js';
 import { HOUSING_VARIANTS } from '../assets/housing-data.js';
 import { roundedRingPath } from './rounded-ring.js';
 import { roadSurfaceRing } from '../village/road-surface.js';
@@ -9,18 +14,18 @@ import { landscapeHash } from '../assets/landscape-placement.js';
 import { recolourRoof, roofColour } from '../assets/architecture-palette.js';
 import { greenGround } from '../assets/greens-art.js';
 import { farmDetails, wallArtwork, bridgeArtwork } from './artwork.js';
-import { ARTWORK_MANIFEST, ART_TOKENS, artworkBiome, cityGlyph } from '../assets/artwork.js';
+import { ARTWORK_INK, ARTWORK_MANIFEST, ART_TOKENS, artworkBiome, cityGlyph } from '../assets/artwork.js';
 import type { Palette } from '../types/interfaces.js';
 import type { BuildingFeature, Scene, ScenePoint, SymbolInstance } from '../scene/scene.js';
 import type { AssetSet } from '../assets/asset-sets.js';
 import { assetSetFor, SETTLEMENT_SET } from '../assets/asset-sets.js';
-import { blend, cssHex, type RenderTheme } from './render-theme.js';
+import { blend, cssHex, themeFrom, type RenderTheme } from './render-theme.js';
 import { refinedStyle, resolveVarFallbacks } from '../assets/refined-style.js';
 import { linkedBuildingIds } from '../scene/symbol-buildings.js';
 import { WALL_GATE_CLEARANCE, wallTowerCanvas } from '../assets/fortification-dimensions.js';
 import { artworkPaintRadius } from '../assets/artwork-bounds.js';
 import { waterInView } from '../scene/water-view.js';
-import { beachLandingArtwork, fishingJettyArtwork, harbourArtwork } from './harbour-artwork.js';
+import { medievalLanding, beachLandingArtwork, fishingJettyArtwork, harbourArtwork } from './harbour-artwork.js';
 import { harbourSolidRings } from '../scene/harbours.js';
 import { compactRoofStrokes, distantCrown, DisplayRoofs } from './display-detail.js';
 import { prepareRoofLighting } from './roof-lighting.js';
@@ -29,9 +34,12 @@ const NORMAL_STROKE = 0.15;
 const THICK_STROKE = 1.8;
 
 export interface AssembleOptions {
+  fieldBorders?: FieldBorders;
   skin?: SettlementSkin;
   skinBiome?: string;
   palette?: Palette;
+  /** Keep legacy model geometry while applying the palette's regional colours. */
+  paintOnly?: boolean;
   theme?: Partial<RenderTheme>;
   assetSet?: AssetSet;
   clipId?: string;
@@ -144,7 +152,10 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const profile = scene.climate ?? scene.biome;
   const skin = options.skin ? resolveSkin(options.skin, options.skinBiome ?? profile) : undefined;
   const terrain = skin ? skin.landscape.terrain : climateProfile(profile)?.terrain;
-  const { city: theme, tokens } = resolveAppearance(scene.biome, options.palette, options.theme, skin, terrain);
+  const { city: theme, tokens } = resolveAppearance(scene.biome, options.palette, options.theme, skin, terrain, scene.localBiome);
+  if (options.paintOnly && options.palette?.artwork && !options.theme?.shadowOffset) {
+    theme.shadowOffset = themeFrom({ ...options.palette, artwork: undefined }).shadowOffset;
+  }
   const assets = options.assetSet ?? skin?.assets ?? assetSetFor(scene.biome);
   if(assets.name===SETTLEMENT_SET.name && !options.palette){
     const b=artworkBiome(scene.biome);
@@ -159,7 +170,9 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const frame = (value: number) => value.toFixed(options.preciseBounds ? 6 : 1);
   const L = { ...scene.layers, water: waterInView(scene.layers.water, b) };
   const pixels = options.pixelsPerUnit;
-  const harbours = (L.harbours ?? []).map(h => harbourArtwork(h, theme));
+  const medieval = !options.paintOnly && options.palette?.artwork === 'medieval';
+  const region = artworkBiome(scene.biome);
+  const harbours = (L.harbours ?? []).map(h => harbourArtwork(h, theme, medieval, region));
   // The retained scene and normal renderer always keep their original art.
   // Only native, measured features can be simplified in a display request.
   // Limit ornament on the temporary overview even on large screens. Road
@@ -217,8 +230,11 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   const nativeArtwork = (s: { id: string }) => assets.name === SETTLEMENT_SET.name && !skin?.overrides.has(s.id) && (!options.assetSet || options.assetSet===SETTLEMENT_SET);
   const housing = (s: SymbolInstance) => nativeArtwork(s) && Number.isInteger(s.artworkVariant)
     ? HOUSING_VARIANTS[s.id]?.[s.artworkVariant!] : undefined;
-  const materialId = (s: SymbolInstance) => `glyph-${s.id}${housing(s) ? `-shape-${s.artworkVariant}` : ''}${defaultArt(s) && s.materialVariant ? `-tone-${s.materialVariant}` : ''}`;
-  const shadowId = (s: SymbolInstance) => housing(s) ? `${materialId(s)}-sil` : `glyph-${s.id}-sil`;
+  const projected = (s: SymbolInstance) => medieval && nativeArtwork(s) && ARTWORK_INK[s.id] && hasMedievalBuilding(s.id);
+  const projectionId = (s: SymbolInstance) => projected(s)
+    ? `-bearing-${s.rotationDeg}-stretch-${(s.scaleY ?? s.scale) / s.scale}`.replaceAll('.', 'p') : '';
+  const materialId = (s: SymbolInstance) => `glyph-${s.id}${housing(s) ? `-shape-${s.artworkVariant}` : ''}${defaultArt(s) && s.materialVariant ? `-tone-${s.materialVariant}` : ''}${projectionId(s)}`;
+  const shadowId = (s: SymbolInstance) => housing(s) || projected(s) ? `${materialId(s)}-sil` : `glyph-${s.id}-sil`;
   const fixedRoof = !!terrain || options.theme?.buildingFill !== undefined
     || (!options.palette && (skin?.city.buildingFill !== undefined
       || skin?.tokens[`--sm-city-${artworkBiome(scene.biome)}-roof`] !== undefined));
@@ -241,11 +257,15 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
       ? `<g${linked} transform="${transform}">${lighting.uses(s.rotationDeg, theme.shadowOffset, stretch)}</g>`
       : `<use href="#${id}"${linked}${lighting?.attributes(s.rotationDeg, theme.shadowOffset, stretch) ?? ''} transform="${transform}"/>`;
   };
-  const materialDefs = [...new Map(visibleSymbols.filter(s => defaultArt(s) && (s.materialVariant || housing(s))).map(s => [materialId(s), s])).entries()]
+  const materialDefs = [...new Map(visibleSymbols.filter(s => defaultArt(s) && (s.materialVariant || housing(s) || projected(s))).map(s => [materialId(s), s])).entries()]
     .map(([id, s]) => {
-      const art = housing(s) ?? assets.glyphs![s.id];
+      const glyph = assets.glyphs![s.id];
+      const stretch = ((s.scaleY ?? s.scale) / glyph.viewBox[3]) / (s.scale / glyph.viewBox[2]);
+      const elevation = projected(s) ? medievalBuilding(s.id, ARTWORK_INK[s.id].bounds,
+        s.artworkVariant ?? s.materialVariant ?? 0, theme, s.rotationDeg * Math.PI / 180, stretch, region) : undefined;
+      const art = elevation ?? housing(s) ?? glyph;
       return `<g id="${id}">${lightRoof(id, fixedRoof ? art.body : recolourRoof(art.body, scene.biome, s.materialVariant ?? 0), nativeArtwork(s))}</g>`
-        + (housing(s)?.sil ? `<g id="${id}-sil">${art.sil}</g>` : '');
+        + (elevation || housing(s)?.sil ? `<g id="${id}-sil">${art.sil}</g>` : '');
     }).join('');
   const glyphDefs = [...glyphIds].map(id => {
     const g = assets.glyphs![id];
@@ -302,6 +322,24 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
           continue;
         }
         if (fieldPattern) parts.push(`<path class="hatch" d="${ringPath(f.ring)}" fill="url(#${clipId}-field-a${bucket})"/>`);
+      }
+    }
+    if (!options.paintOnly) {
+      const pattern = resolveFieldBorders(profile, scene.localBiome, options.fieldBorders);
+      const plants = fieldBorderPlants(L.fields.map(f => f.ring), scene.seed, pattern);
+      if (plants.length) {
+        const stamps = new Map<string, string>();
+        const uses = plants.map(({ x, y, r, tree, variant }) => {
+          const id = clipId + (tree ? '-border-tree-' : '-hedge-') + variant;
+          if (!stamps.has(id)) {
+            const layers = tree ? medievalTree(variant, theme.treeFill, false) : hedgeStamp(variant, theme.treeFill);
+            stamps.set(id, '<g id="' + id + '">' + layers.map(p =>
+              `<path d="${p.d}" fill="${p.fill}" stroke-width="${p.width}"/>`).join('') + '</g>');
+          }
+          return `<use href="#${id}" transform="translate(${fmt(x)} ${fmt(y)}) scale(${fmt(r)})"/>`;
+        });
+        parts.push(`<g data-field-borders="${pattern}" stroke="${theme.smInk}" stroke-linejoin="round"><defs>`,
+          ...stamps.values(), '</defs>', uses.join(''), '</g>');
       }
     }
     parts.push('</g>');
@@ -399,10 +437,22 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     parts.push('</g>');
   }
 
-  for (const p of L.piers) if (p.kind === 'beach-landing') parts.push(beachLandingArtwork(p.ring, theme));
+  for (const p of L.piers) if (p.kind === 'beach-landing') parts.push(medieval ? medievalLanding(p.ring, theme, true, region) : beachLandingArtwork(p.ring, theme));
   const jetties = L.piers.filter(p => p.kind === 'fishing-jetty');
-  if (jetties.length) parts.push(`<g id="fishing-jetties" clip-path="url(#${clipId})">${jetties.map(p => fishingJettyArtwork(p.ring, theme)).join('')}</g>`);
-  if(L.bridges?.length){parts.push('<g id="bridges">');for(const crossing of L.bridges)parts.push(`<g data-bridge="${crossing.id}">${bridgeArtwork(crossing.path,crossing.width,scene.biome,true)}</g>`);parts.push('</g>');}
+  if (jetties.length) parts.push(`<g id="fishing-jetties" clip-path="url(#${clipId})">${jetties.map(p => medieval ? medievalLanding(p.ring, theme, false, region) : fishingJettyArtwork(p.ring, theme)).join('')}</g>`);
+  if (L.bridges?.length) {
+    parts.push('<g id="bridges">');
+    for (const { id, path, width } of L.bridges) {
+      parts.push(`<g data-bridge="${id}">`);
+      if (medieval) {
+        const art = medievalWaterfront(theme, region);
+        for (let i = 1; i < path.length; i++) art.bridge(path[i - 1], path[i], width);
+        parts.push(waterfrontSvg(art));
+      } else parts.push(bridgeArtwork(path, width, scene.biome, true));
+      parts.push('</g>');
+    }
+    parts.push('</g>');
+  }
 
   // An explicitly unsuccessful fit retains semantic geometry, not a coloured
   // placeholder or its shadow. Polygon-only exports still show every footprint.
@@ -433,7 +483,7 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   if (ordinary.length > 0 || L.piers.length > 0) {
     parts.push('<g id="buildings">');
     for (const bld of ordinary) parts.push(`<path class="${bld.kind}"${buildingAttribute(bld.id)}${bld.landmark?'':roofStyle(bld)} d="${ringPath(bld.ring)}"/>`);
-    for (const pier of L.piers) if (!pier.harbourId && !pier.kind) parts.push(`<path class="pier" d="${ringPath(pier.ring)}"/>`);
+    for (const pier of L.piers) if (!pier.harbourId && !pier.kind) parts.push(medieval ? medievalLanding(pier.ring, theme) : `<path class="pier" d="${ringPath(pier.ring)}"/>`);
     parts.push('</g>');
   }
 
@@ -460,6 +510,10 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
   if (L.walls.length > 0) {
     parts.push('<g id="walls">');
     for (const wallF of L.walls) {
+      if (medieval && nativeArtwork({ id: towerId })) {
+        parts.push(medievalWallSvg(wallF, theme, region));
+        continue;
+      }
       if(assets.name===SETTLEMENT_SET.name){
         parts.push(wallArtwork(wallF,scene.biome,options.cullOffscreenArtwork?b:undefined,L.roads));
         const g=assets.glyphs?.[towerId];
@@ -488,8 +542,20 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     const leaf = tokens[plant + '-leaf'] ?? theme.treeFill;
     const shade = tokens[plant + '-dark'] ?? theme.smInk;
     const light = tokens[plant + '-light'] ?? theme.smCanopy2;
+    const drawnTrees = new Set<string>();
     for (const v of [...canopy].sort((a, b) => a.at.y - b.at.y)) {
       const glyph = assets.glyphs![v.kind];
+      if (medieval && nativeArtwork({ id: v.kind }) && ARTWORK_MANIFEST[v.kind]?.layer === 'tree') {
+        if (!drawnTrees.has(v.kind)) {
+          drawnTrees.add(v.kind);
+          const seed = v.kind.split('').reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0), 0);
+          const tree = medievalTree(seed, String(leaf), /pine|spruce/.test(v.kind), v.kind);
+          parts.push(`<defs><g id="tree-${v.kind}" data-medieval="tree" stroke="${theme.smInk}" stroke-linejoin="round">`,
+            ...tree.map(p => `<path d="${p.d}" fill="${p.fill}" stroke-width="${p.width}"/>`), '</g></defs>');
+        }
+        parts.push(`<use href="#tree-${v.kind}" transform="translate(${fmt(v.at.x)} ${fmt(v.at.y)}) scale(${fmt(v.scale / 2)})"/>`);
+        continue;
+      }
       const transform = glyphTransform(v.at, v.scale, v.rotationDeg, glyph.viewBox, glyph.anchor);
       const crown = crowns.get(v);
       parts.push(crown ? `<g transform="${transform}" fill="${leaf}" stroke="${shade}" color="${light}" stroke-width="3">${crown}</g>`
@@ -506,6 +572,10 @@ export function assembleSvg(scene: Scene, options: AssembleOptions = {}): string
     parts.push('</g>');
   }
 
+  // A viewport tile has no page edges of its own.
+  if (medieval && !options.cullOffscreenArtwork) {
+    parts.push(medievalFrameSvg(b.min_x, b.min_y, w, h, theme.smInk));
+  }
   parts.push('</svg>');
   return resolveVarFallbacks(parts.join('\n'), tokens, options.palette ? color => themedMaterial(color, options.palette!) : undefined);
 }

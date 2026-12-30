@@ -76,3 +76,15 @@ describe('physical harbour artwork', () => {
     expect(ids.every(id => /^[\w-]+$/.test(id))).toBe(true);
   });
 });
+
+it('projects the medieval harbour fixtures and working stages into repeatable SVG', async () => {
+  const { PALETTES } = await import('../src/output/palette.js');
+  const theme = themeFrom(PALETTES.medieval);
+  const art = harbourArtwork(example(), theme, true);
+  expect(art).toEqual(harbourArtwork(example(), theme, true));
+  expect(art.ground).toContain('data-medieval="waterfront"');
+  expect(art.fixtures.match(/data-harbour-fixture=/g)).toHaveLength(4);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -24 104 96">' + art.ground + art.fixtures + '</svg>';
+  expect(svg).not.toMatch(/NaN|Infinity|undefined/);
+  expect((await sharp(Buffer.from(svg)).png().toBuffer()).length).toBeGreaterThan(500);
+});

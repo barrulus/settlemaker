@@ -29,6 +29,7 @@ export interface SettlementOptions {
   seed?: number;
   /** Include fields and outer woodland. Defaults to true through 1,000 residents. */
   farmland?: boolean;
+  fieldBorders?: SettlementRenderOptions['fieldBorders'];
   theme?: ThemeName;
   style?: Partial<RenderTheme>;
   skin?: SettlementSkin;
@@ -196,6 +197,8 @@ export function createSettlementModel(burg: AzgaarBurgInput, options: Settlement
     addFishingJetties(layout, frontage.input);
     const landscape = options.skin ? biomeLandscape(options.skin, input.biome, localBiome) : settlementLandscape(input.biome, localBiome);
     if (landscape?.code) layout.scene.climate = landscape.code;
+    if (localBiome) layout.scene.localBiome = localBiome;
+    else if (!landscape?.code && input.biome && input.biome !== layout.scene.biome) layout.scene.localBiome = input.biome;
     timeGenerationStage('landscape', observe, () => dressSettlement(layout, seed, farmland, landscape));
     const diagnostics = [...layout.diagnostics];
     if (frontage.adjustments.length) {
@@ -235,6 +238,6 @@ export function planSettlement(input: AzgaarBurgInput, options: SettlementOption
   const model = createSettlementModel(input, options);
   const palette = options.theme === undefined ? undefined : paletteForTheme(options.theme);
   return { kind: 'planned', model,
-    svg: timeGenerationStage('svg', options.onStageTiming, () => renderSettlement(model, { ...options.render, palette, theme: options.style, skin: options.skin, skinBiome: koppenFor(input.koppen)?.code ?? input.biome })),
+    svg: timeGenerationStage('svg', options.onStageTiming, () => renderSettlement(model, { ...options.render, palette, fieldBorders: options.fieldBorders, theme: options.style, skin: options.skin, skinBiome: koppenFor(input.koppen)?.code ?? input.biome })),
     geojson: timeGenerationStage('geojson', options.onStageTiming, () => exportSettlement(model)) };
 }

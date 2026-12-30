@@ -114,7 +114,7 @@ export function landmarkDemand(site: Site, { quays, shelter }: Streets, profile:
 // In the landmark's local frame, the two box axes and the segment normal
 // are the only possible separating axes. This catches narrow intrusions
 // between corners, including the concave edges of bent street blocks.
-function reservation(centre: Point, u: Point, width: number, height: number) {
+export function reservation(centre: Point, u: Point, width: number, height: number) {
   function crosses(ax: number, ay: number, bx: number, by: number, pad: number) {
     const x = ax - centre.x,
       y = ay - centre.y,

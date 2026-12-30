@@ -1,3 +1,4 @@
+import { fieldBorderPadding } from '../output/field-borders.js';
 import type { LocalBounds } from '../generator/bounds.js';
 import type { Scene, ScenePoint } from './scene.js';
 import type { AssembleOptions } from '../output/assemble-svg.js';
@@ -78,7 +79,7 @@ function prepareSceneQuery(scene: Scene, indexed: boolean): SceneIndex {
       theme.arteryWidth+theme.casingDelta*2,theme.roadWidth+theme.casingDelta*2,theme.shoreWidth,screenRoad);
     const view=expand(bounds,padding);
     return {...scene,bounds,layers:{...L,buildings:buildings(view),symbols:symbols(view),vegetation:vegetation(view),
-      fields:fields(view),greens:greens(view),roads:roads(view),piers:piers(view),bridges:bridges(view),
+      fields:fields(expand(view,fieldBorderPadding)),greens:greens(view),roads:roads(view),piers:piers(view),bridges:bridges(view),
       ...(L.ground ? { ground: ground(view) } : {}),
       ...(L.harbours ? { harbours: harbours(view) } : {})}};
   }};

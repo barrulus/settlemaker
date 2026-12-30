@@ -24,6 +24,7 @@ export interface SessionAppearance {
   /** null restores the biome's natural palette, independent of the initial options. */
   theme?: ThemeName | null;
   style?: Partial<RenderTheme>;
+  fieldBorders?: AssembleOptions['fieldBorders'];
 }
 export interface SessionViewOptions {
   bounds?: LocalBounds;
@@ -89,9 +90,10 @@ export function createSettlementSession(input: AzgaarBurgInput, options: Settlem
   const modelDuration=performance.now()-started;
   const base:AssembleOptions={skin:options.skin,skinBiome:koppenFor(input.koppen)?.code ?? input.biome,
     palette:options.theme===undefined?undefined:paletteForTheme(options.theme),
-    theme:options.style};
+    theme:options.style,fieldBorders:options.fieldBorders};
   const appearance=(change?:SessionAppearance):AssembleOptions=>({...base,
     ...(change&&Object.hasOwn(change,'theme')?{palette:change.theme==null?undefined:paletteForTheme(change.theme)}:{}),
+    fieldBorders:change?.fieldBorders ?? base.fieldBorders,
     theme:{...base.theme,...change?.style}});
   const scene=model.scene;
   const index=createSceneIndex(scene);

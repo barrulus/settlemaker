@@ -15,6 +15,10 @@ export const PALETTE_PARCHMENT: Palette = { paper: 0xfff2c8, light: 0xd5ad6e, me
 
 const NAMED_PALETTES = {
   default: PALETTE_PARCHMENT,
+  medieval: {
+    artwork: 'medieval', paper: 0xe3c37e, light: 0xb85c35, medium: 0x886135,
+    dark: 0x321c10, green: 0x9e984e, tree: 0x777139, water: 0x83a69b,
+  },
   classic: PALETTE_DEFAULT,
   parchment: PALETTE_PARCHMENT,
   blueprint: PALETTE_BLUEPRINT,
