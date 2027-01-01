@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" stroke-linecap="round" stroke-linejoin="round">
+<g stroke-linejoin="round" stroke-linecap="round">
+<g transform="rotate(-5)">
+<g transform="translate(3.2 4.3)" opacity="0.22">
+<path d="M-37-24L36-23.4 38-21 37.4 23 35 25-36 24.2-38 22-38.6-22Z" fill="#392e2e"/>
+</g>
+<path d="M-37-24L36-23.4 38-21 37.4 23 35 25-36 24.2-38 22-38.6-22Z" fill="#694532"/>
+<path d="M-38 16L37 16 36 23.5-37 23Z" fill="#876346"/>
+<path d="M-38.5-22L-37-24 36-23.4 38-21 37.5 16.6-38 16Z" fill="#a37b55"/>
+<path d="M-38-21.8L-36.5-23.4 35.7-23 37.4-21 37.1-6.1-37.9-6.5Z" fill="#dbb789"/>
+<path d="M-38-6L37.1-5.7 37 1.6-37.6 1Z" fill="#c2996b"/>
+<path d="M-38-15.8L-14-15.4 22-15.8 37.5-15M-37.8-6.3L37.5-5.9M-38 1L37 1.6M-37.5 8.7L37.5 9.1" fill="none" stroke="#725442" stroke-width="0.60" opacity="0.68"/>
+<path d="M-37.5 16L37.2 16.6" fill="none" stroke="#694532" stroke-width="1.05"/>
+<path d="M-37-23.75L-28-23.85M-20-23.8L18-23.65M28-23.6L36-23.2" fill="none" stroke="#876346" stroke-width="0.74"/>
+<path d="M-36-22.3L22-21.8M-21-14.2L3-14.5M10-14L33-13.8M-36-5H-8M-6-4.8H14M-9 2.6H31M-36 10H-5" fill="none" stroke="#f3e7cb" stroke-width="0.63" opacity="0.72"/>
+<path d="M-35-19h9M-20-18.6l8-.4 4 .6 4-.6M6-20l10 .4M13-17.6h5M-33-9h7M-21-10h7q4 2 7 0h5M-8-11l-3-.2M6-9l13-1M10-2h7M-20-1h6M-19 5l9-.4M7 4l7 .3M11 6h8M-34 13h5M-19 12h5M-12 14h10M12 14h8M29-10h5M30 6h6M-34 21h8M10 21h7" fill="none" stroke="#725442" stroke-width="0.48" opacity="0.73"/>
+<path d="M-39-17L-36.3-17.4-36 10-38.6 10ZM35-18L38.4-18.2 38 11 35 11Z" fill="#876346"/>
+<path d="M-21 0V24M28 0V24" fill="none" stroke="#694532" stroke-width="1.20" opacity="0.6"/>
+<g transform="translate(-25 0)">
+<path d="M-3-24.3L3.5-24 3-7 3.4 9 3 17 3 24.9-3.4 24.7-3.2 17-3.7 8Z" fill="#667987"/>
+<path d="M-2.7-23.8H3L2.5-6H-3Z" fill="#a6b6bc"/>
+<path d="M-2.8 17H2.6V24.4H-3Z" fill="#4c5967"/>
+<path d="M-2.4-23L-2.7-7M-2.6-4V13" fill="none" stroke="#d0d3cc" stroke-width="0.62"/>
+<path d="M-3.4-6H3M-3.2 16.7H3" fill="none" stroke="#503f38" stroke-width="0.55"/>
+<circle cx="0.16" cy="-19.68" r="1.19" fill="#4c5967"/>
+<circle cx="0" cy="-20" r="0.877" fill="#d0d3cc"/>
+<circle cx="-0.23" cy="-20.34" r="0.428" fill="#f3e7cb"/>
+<circle cx="0.16" cy="-9.68" r="1.19" fill="#4c5967"/>
+<circle cx="0" cy="-10" r="0.877" fill="#d0d3cc"/>
+<circle cx="-0.23" cy="-10.34" r="0.428" fill="#f3e7cb"/>
+<circle cx="0.16" cy="10.32" r="1.19" fill="#4c5967"/>
+<circle cx="0" cy="10" r="0.877" fill="#d0d3cc"/>
+<circle cx="-0.23" cy="9.66" r="0.428" fill="#f3e7cb"/>
+<circle cx="0.16" cy="21.12" r="1.19" fill="#4c5967"/>
+<circle cx="0" cy="20.8" r="0.877" fill="#d0d3cc"/>
+<circle cx="-0.23" cy="20.46" r="0.428" fill="#f3e7cb"/>
+</g>
+<g transform="translate(24 0)">
+<path d="M-3-24.3L3.5-24 3-7 3.4 9 3 17 3 24.9-3.4 24.7-3.2 17-3.7 8Z" fill="#667987"/>
+<path d="M-2.7-23.8H3L2.5-6H-3Z" fill="#a6b6bc"/>
+<path d="M-2.8 17H2.6V24.4H-3Z" fill="#4c5967"/>
+<path d="M-2.4-23L-2.7-7M-2.6-4V13" fill="none" stroke="#d0d3cc" stroke-width="0.62"/>
+<path d="M-3.4-6H3M-3.2 16.7H3" fill="none" stroke="#503f38" stroke-width="0.55"/>
+<circle cx="0.16" cy="-19.68" r="1.19" fill="#4c5967"/>
+<circle cx="0" cy="-20" r="0.877" fill="#d0d3cc"/>
+<circle cx="-0.23" cy="-20.34" r="0.428" fill="#f3e7cb"/>
+<circle cx="0.16" cy="-9.68" r="1.19" fill="#4c5967"/>
+<circle cx="0" cy="-10" r="0.877" fill="#d0d3cc"/>
+<circle cx="-0.23" cy="-10.34" r="0.428" fill="#f3e7cb"/>
+<circle cx="0.16" cy="10.32" r="1.19" fill="#4c5967"/>
+<circle cx="0" cy="10" r="0.877" fill="#d0d3cc"/>
+<circle cx="-0.23" cy="9.66" r="0.428" fill="#f3e7cb"/>
+<circle cx="0.16" cy="21.12" r="1.19" fill="#4c5967"/>
+<circle cx="0" cy="20.8" r="0.877" fill="#d0d3cc"/>
+<circle cx="-0.23" cy="20.46" r="0.428" fill="#f3e7cb"/>
+</g>
+<path d="M-6 13L-3 11H3L5.5 13 5.3 21 2 24H-3L-6 21Z" fill="#4c5967"/>
+<path d="M-3.4 10.4H2.8L3.4 18.4.2 21.6-3 18.4Z" fill="#cfa866"/>
+<path d="M-3 12H2.8" fill="none" stroke="#ead297" stroke-width="1.10"/>
+<circle cx="0" cy="16" r="1.23" fill="#392e2e"/>
+<path d="M0 16V18.6" fill="none" stroke="#392e2e" stroke-width="1.22"/>
+</g>
+</g>
+</svg>

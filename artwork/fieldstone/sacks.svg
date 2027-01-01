@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(-12,-9) rotate(-12) scale(1.18)">
+<g transform="translate(0,0) rotate(12)">
+<g transform="translate(3,4)" opacity="0.24">
+<path d="M-20-21L-5-18 3-26 8-20 21-21 18-11Q25 0 18 12L20 21 9 18-14 21-21 19-18 11Q-24 1-17-12Z" fill="#392e2e"/>
+</g>
+<path d="M-20-21L-5-18 3-26 8-20 21-21 18-11Q25 0 18 12L20 21 9 18-14 21-21 19-18 11Q-24 1-17-12Z" fill="#a37b55"/>
+<path d="M-18-19L-4-15 1-21 15-17 18-5 15 9 9 15-16 17-18 0Z" fill="#dbb789"/>
+<path d="M-19-9L-9-7M11 10L18 14M-15 13L-7 10M-13-10L-18-15" fill="none" stroke="#c2996b" stroke-width="1.6"/>
+<path d="M-20-3L18-1M-20 0L18 2" fill="none" stroke="#876346" stroke-width="1.6"/>
+<circle cx="2" cy="0" r="3" fill="#876346"/>
+</g>
+</g>
+<g transform="translate(14,15) rotate(6) scale(1.09)">
+<g transform="translate(0,0) rotate(12)">
+<g transform="translate(3,4)" opacity="0.24">
+<path d="M-20-21L-5-18 3-26 8-20 21-21 18-11Q25 0 18 12L20 21 9 18-14 21-21 19-18 11Q-24 1-17-12Z" fill="#392e2e"/>
+</g>
+<path d="M-20-21L-5-18 3-26 8-20 21-21 18-11Q25 0 18 12L20 21 9 18-14 21-21 19-18 11Q-24 1-17-12Z" fill="#a37b55"/>
+<path d="M-18-19L-4-15 1-21 15-17 18-5 15 9 9 15-16 17-18 0Z" fill="#dbb789"/>
+<path d="M-19-9L-9-7M11 10L18 14M-15 13L-7 10M-13-10L-18-15" fill="none" stroke="#c2996b" stroke-width="1.6"/>
+<path d="M-20-3L18-1M-20 0L18 2" fill="none" stroke="#876346" stroke-width="1.6"/>
+<circle cx="2" cy="0" r="3" fill="#876346"/>
+</g>
+</g>
+</svg>

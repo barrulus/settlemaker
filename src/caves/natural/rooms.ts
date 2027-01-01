@@ -3,7 +3,7 @@ import type { BuiltRoom } from '../underground.js';
 import { use, place, times, box, paint, dot } from './svg.js';
 
 // Preserve the size of everyday objects when a desk or a bed appears in a larger room.
-export function furnish(p: Building, r: BuiltRoom) {
+export function furnish(p: Building, r: BuiltRoom, fieldstone = false) {
   const { halfWidth: w, halfHeight: h, use: role } = r;
   const hall = Math.min(w, h);
   const top = 1 - h,
@@ -23,7 +23,10 @@ export function furnish(p: Building, r: BuiltRoom) {
     two((i) => two((j) => put('chair', x + i * d * 0.27, y + j * d * 0.34, d * 0.34, j === 1 ? 180 : 0)));
   const shelf = put('bookcase', left + 0.56, top - 0.25, 2.6);
   const boxes = (id = 'crates') => four(id, Math.min(3, hall * 0.91));
-  const table = seats(0, 0, Math.min(3.5, hall * 1.18));
+  // In a small house keep the central aisle clear for the two content sites.
+  const table = fieldstone && p.kind === 'house'
+    ? seats(0, -h * 0.61, Math.min(3.5, hall * 0.72))
+    : seats(0, 0, Math.min(3.5, hall * 1.18));
   const ruined = p.ruined;
   const glow = (x: number, y: number, size: number) =>
     ruined || p.kind === 'crypt' ? '' : dot(x, y, size, paint('flame'));
@@ -129,14 +132,20 @@ export function furnish(p: Building, r: BuiltRoom) {
         return (
           table +
           two((i) => put('bench', 0, i * (h - 1.35), 3.8)) +
-          two((i) => put('rack', i * (w - 1.5), top + 0.5, 2.66))
+          two((i) =>
+            fieldstone && r.shape === 'octagon'
+              ? put('rack', i * (w - 1.9), top + 0.9, 2.66, i * 45)
+              : put('rack', i * (w - 1.5), top + 0.5, 2.66),
+          )
         );
       case 'Watchtower':
       case 'Stair tower':
         return two((i) => put('rack', i * 2.7, 2.11, 2.45, 180)) + fire(-2.7, -1.6);
       case 'Gatehouse':
       case 'Winch room':
-        return two((i) => put('winch', 0, i * (h - 2.35), 2.12));
+        return fieldstone && h < 3.4
+          ? put('winch', 0, 0, Math.min(2.12, h))
+          : two((i) => put('winch', 0, i * (h - 2.35), 2.12));
       case 'Treasury':
       case 'Vault':
       case 'Strongroom':
@@ -182,7 +191,7 @@ export function furnish(p: Building, r: BuiltRoom) {
       case 'Mausoleum':
       case 'Burial vault':
         return (
-          four(ruined ? 'broken-tomb' : 'sarcophagus', 5.25) +
+          four(ruined ? 'broken-tomb' : 'sarcophagus', fieldstone ? Math.min(4.5, hall * 0.86) : 5.25) +
           two((i) => fire(i * (w - 2.05), role === 'Mausoleum' ? 2.45 : 0))
         );
       case 'Ossuary':
@@ -200,7 +209,7 @@ export function furnish(p: Building, r: BuiltRoom) {
       case 'Dormitory':
         return four('bed', 3.34);
       case 'Ore face':
-        return put('pickaxe', -w + 3.5, -1, 1.91, 16 * Math.sign(r.x - p.width / 2));
+        return put('pickaxe', -w + 3.5, fieldstone ? -2 : -1, 1.91, 16 * Math.sign(r.x - p.width / 2));
       case 'Hoist':
         return put('crates', -2, -2, 2.4) + fire(3, -2);
       case 'Forge':
@@ -218,7 +227,7 @@ export function furnish(p: Building, r: BuiltRoom) {
       case 'Workshop':
       case 'Finishing room':
         return (
-          put('workbench', 0, 0, Math.min(w * 1.25, 4.8)) +
+          put('workbench', 0, 0, Math.min(w * 1.25, fieldstone && p.kind === 'mine' ? 3.5 : 4.8)) +
           two((i) => put('crates', i * w * 0.56, top + 0.4, 2.7))
         );
       case 'Cask store':

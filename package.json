@@ -9,6 +9,7 @@
     "clean": "node scripts/clean-dist.mjs",
     "prepack": "npm run clean && npm run build && npm run build:lib",
     "build": "tsc",
+    "build:fieldstone": "npm run build && node scripts/build-fieldstone.mjs",
     "build:plans": "npm run build && node scripts/build-plan-symbols.mjs",
     "art:index": "npm run build && node scripts/index-artwork.mjs",
     "art:check": "node scripts/build-runtime-art.mjs --check && npm run build && node scripts/index-artwork.mjs --check && vitest run tests/artwork-library.test.ts tests/current-symbol-library.test.ts tests/skins.test.ts --maxWorkers=2 --pool=threads",
