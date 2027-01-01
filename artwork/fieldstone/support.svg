@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" stroke-linecap="round" stroke-linejoin="round">
+<rect x="-43.5" y="-7.5" width="87" height="19" rx="2" fill="#392e2e" opacity="0.23"/>
+<rect x="-43.5" y="-7.5" width="87" height="17" rx="2" fill="#694532"/>
+<g transform="translate(-42.5,-6.5)">
+<path d="M0 2L3 0H82L85 2V11L83 13H2L0 11Z" fill="#c2996b"/>
+<path d="M2 9V1.25H80" fill="none" stroke="#dbb789" stroke-width="1.65" opacity="0.91"/>
+<path d="M1,10.6 81,9.6 83,2 85,2 85,11 82,13 2,13Z" fill="#694532" opacity="0.48"/>
+<path d="M58.19,8.32 62.38,7.93 65.05,8.32" fill="none" stroke="#f3e7cb" stroke-width="0.79" opacity="0.55"/>
+<path d="M37.62,6.35 45.23,6.45 50.1,6.35" fill="none" stroke="#f3e7cb" stroke-width="0.81" opacity="0.55"/>
+<path d="M12.5,6.09 19.27,5.22 23.6,6.09" fill="none" stroke="#694532" stroke-width="0.73" opacity="0.55"/>
+<path d="M45.97,4.52 54.45,4.42 59.87,4.52" fill="none" stroke="#f3e7cb" stroke-width="0.79" opacity="0.55"/>
+<path d="M46.61,8.88 52.61,9.23 56.45,8.88" fill="none" stroke="#694532" stroke-width="0.65" opacity="0.55"/>
+</g>
+<g transform="translate(-32,0)">
+<rect x="-8.5" y="-11" width="17" height="26" rx="2" fill="#392e2e" opacity="0.23"/>
+<rect x="-8.5" y="-11" width="17" height="24" rx="2" fill="#694532"/>
+<g transform="translate(-7.5,-10)">
+<path d="M0 2L3 0H12L15 2V18L13 20H2L0 18Z" fill="#c2996b"/>
+<path d="M2 16V1.25H10" fill="none" stroke="#dbb789" stroke-width="1.65" opacity="0.91"/>
+<path d="M1,17.6 11,16.6 13,2 15,2 15,18 12,20 2,20Z" fill="#694532" opacity="0.48"/>
+<path d="M10.58,14.68 13.35,14.21 15.12,14.68" fill="none" stroke="#694532" stroke-width="0.71" opacity="0.55"/>
+</g>
+<rect x="-6" y="-9" width="12" height="18" rx="0" fill="#667987"/>
+<circle cx="0.37" cy="-4.31" r="2.45" fill="#4c5967"/>
+<circle cx="0" cy="-5" r="2.1" fill="#cfa866"/>
+<circle cx="-1.01" cy="-5.74" r="0.71" fill="#f3e7cb"/>
+<circle cx="0.37" cy="5.69" r="2.45" fill="#4c5967"/>
+<circle cx="0" cy="5" r="2.1" fill="#cfa866"/>
+<circle cx="-1.01" cy="4.26" r="0.71" fill="#f3e7cb"/>
+</g>
+<g transform="translate(32,0)">
+<rect x="-8.5" y="-11" width="17" height="26" rx="2" fill="#392e2e" opacity="0.23"/>
+<rect x="-8.5" y="-11" width="17" height="24" rx="2" fill="#694532"/>
+<g transform="translate(-7.5,-10)">
+<path d="M0 2L3 0H12L15 2V18L13 20H2L0 18Z" fill="#c2996b"/>
+<path d="M2 16V1.25H10" fill="none" stroke="#dbb789" stroke-width="1.65" opacity="0.91"/>
+<path d="M1,17.6 11,16.6 13,2 15,2 15,18 12,20 2,20Z" fill="#694532" opacity="0.48"/>
+<path d="M6.74,10.29 9.2,10.8 10.77,10.29" fill="none" stroke="#694532" stroke-width="1.05" opacity="0.55"/>
+</g>
+<rect x="-6" y="-9" width="12" height="18" rx="0" fill="#667987"/>
+<circle cx="0.37" cy="-4.31" r="2.45" fill="#4c5967"/>
+<circle cx="0" cy="-5" r="2.1" fill="#cfa866"/>
+<circle cx="-1.01" cy="-5.74" r="0.71" fill="#f3e7cb"/>
+<circle cx="0.37" cy="5.69" r="2.45" fill="#4c5967"/>
+<circle cx="0" cy="5" r="2.1" fill="#cfa866"/>
+<circle cx="-1.01" cy="4.26" r="0.71" fill="#f3e7cb"/>
+</g>
+</svg>

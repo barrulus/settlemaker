@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(0,0) rotate(-21)">
+<g transform="scale(-1 1)">
+<path d="M5-11L14-7 19-14 19-18 20-15 24-17 21-13 25-12 20-11 15-2 6-4M4 6L16 4 21 12 26 14 21 14 20 18 18 13 14 9 5 13Z" fill="#3d373a"/>
+</g>
+<g transform="scale(1 1)">
+<path d="M5-11L14-7 19-14 19-18 20-15 24-17 21-13 25-12 20-11 15-2 6-4M4 6L16 4 21 12 26 14 21 14 20 18 18 13 14 9 5 13Z" fill="#3d373a"/>
+</g>
+<g transform="translate(0,0)">
+<g transform="translate(3,4)" opacity="0.24">
+<path d="M-7-17Q-18-30 0-35Q17-32 8-18C5-9 16 3 7 14S-1 42 22 28Q10 46-7 36Q-18 28-7 12Q-4 7-9 0Q-12-8-7-17Z" fill="#392e2e"/>
+</g>
+<path d="M-7-17Q-18-30 0-35Q17-32 8-18C5-9 16 3 7 14S-1 42 22 28Q10 46-7 36Q-18 28-7 12Q-4 7-9 0Q-12-8-7-17Z" fill="#3d373a"/>
+<path d="M-9-27L0-34 7-29-3-27-6-20-2-14-5-4-1 6-7 22-4 32-10 27-5 13-7 0-10-9-7-19Z" fill="#64534e"/>
+<g transform="scale(-1 1)">
+<g transform="translate(5 -28) scale(1 1.43)">
+<circle cx="0" cy="0" r="2.1" fill="#cfa866"/>
+</g>
+<circle cx="8" cy="-27" r="1.25" fill="#392e2e"/>
+</g>
+<g transform="scale(1 1)">
+<g transform="translate(5 -28) scale(1 1.43)">
+<circle cx="0" cy="0" r="2.1" fill="#cfa866"/>
+</g>
+<circle cx="8" cy="-27" r="1.25" fill="#392e2e"/>
+</g>
+<g transform="translate(-4 -17) scale(1 1.35)">
+<circle cx="0" cy="0" r="2" fill="#da9e4f"/>
+</g>
+<g transform="translate(4.683 -13) scale(1 1.35)">
+<circle cx="0" cy="0" r="2" fill="#da9e4f"/>
+</g>
+<g transform="translate(-2.181 -9) scale(1 1.35)">
+<circle cx="0" cy="0" r="2" fill="#da9e4f"/>
+</g>
+<g transform="translate(3.282 -5) scale(1 1.35)">
+<circle cx="0" cy="0" r="2" fill="#da9e4f"/>
+</g>
+<g transform="translate(-5.514 -1) scale(1 1.35)">
+<circle cx="0" cy="0" r="2" fill="#da9e4f"/>
+</g>
+<g transform="translate(1.082 3) scale(1 1.35)">
+<circle cx="0" cy="0" r="2" fill="#da9e4f"/>
+</g>
+<g transform="translate(-4.559 7) scale(1 1.35)">
+<circle cx="0" cy="0" r="2" fill="#da9e4f"/>
+</g>
+<g transform="translate(4.314 11) scale(1 1.35)">
+<circle cx="0" cy="0" r="2" fill="#da9e4f"/>
+</g>
+<path d="M-1 16Q-12 32 0 35" fill="none" stroke="#cfa866" stroke-width="1.8"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(0,0) rotate(-12)">
+<g transform="translate(3,4)" opacity="0.24">
+<path d="M-28-33L23-34 28-31 28 34-27 34Z" fill="#392e2e"/>
+</g>
+<path d="M-28-33L23-34 28-31 28 34-27 34Z" fill="#844133"/>
+<path d="M-24-29H27V31H-24Z" fill="#ded4be"/>
+<path d="M-18 29H24M26 0V29" fill="none" stroke="#beac94" stroke-width="1.2"/>
+<path d="M10 23H17V41L13 37 10 41Z" fill="#ad6552"/>
+<rect x="-28" y="-35" width="54" height="62" rx="1" fill="#ad6552"/>
+<rect x="-28" y="-35" width="8" height="64" rx="2" fill="#844133"/>
+<path d="M-25-31V25M-17-32V23" fill="none" stroke="#cf8d68" stroke-width="1.4"/>
+<rect x="-13" y="-29" width="34" height="50" rx="0" fill="none" stroke="#cfa866" stroke-width="1.1"/>
+<rect x="-28" y="-27" width="9" height="3" rx="0" fill="#cfa866"/>
+<rect x="-28" y="-13" width="9" height="3" rx="0" fill="#cfa866"/>
+<rect x="-28" y="1" width="9" height="3" rx="0" fill="#cfa866"/>
+<rect x="-28" y="15" width="9" height="3" rx="0" fill="#cfa866"/>
+<path d="M3-20L14-5 3 11-7-5Z" fill="#844133"/>
+<path d="M3-16L11-5 3 7-4-5Z" fill="#cfa866"/>
+<path d="M3-12L8-5 3 2-1-5Z" fill="#ad6552"/>
+<circle cx="3" cy="-5" r="2" fill="#ead297"/>
+<circle cx="22.37" cy="-29.31" r="2" fill="#4c5967"/>
+<circle cx="22" cy="-30" r="1.65" fill="#cfa866"/>
+<circle cx="21.21" cy="-30.58" r="0.56" fill="#f3e7cb"/>
+<circle cx="22.37" cy="22.69" r="2" fill="#4c5967"/>
+<circle cx="22" cy="22" r="1.65" fill="#cfa866"/>
+<circle cx="21.21" cy="21.42" r="0.56" fill="#f3e7cb"/>
+<rect x="17" y="-8" width="13" height="7" rx="0" fill="#876346"/>
+<circle cx="24.37" cy="-4.31" r="2.95" fill="#4c5967"/>
+<circle cx="24" cy="-5" r="2.6" fill="#cfa866"/>
+<circle cx="22.75" cy="-5.91" r="0.88" fill="#f3e7cb"/>
+</g>
+</svg>

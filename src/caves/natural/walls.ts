@@ -1,3 +1,4 @@
+import { oakDoor } from './fieldstone-building.js';
 import type { Fitting } from '../underground.js';
 import type { Plan, Building } from './types.js';
 import type { Position } from '../plan.js';
@@ -253,6 +254,7 @@ export function openingWidth(p: Building, f: Fitting) {
 // Local x follows the threshold. Timber leaves are viewed edge-on, pivoting
 // at iron pintles. Draw them ajar to preserve the view through the passage.
 export function portal(m: Materials, width: number, gate: boolean, timber = false, ruined = false) {
+  if (m.fieldstone && !ruined) return oakDoor(m, width, gate);
   const half = width / 2;
   const depth = Math.min(0.94, width * 0.43);
   const jamb = depth * 0.37;

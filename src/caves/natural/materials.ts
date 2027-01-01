@@ -91,7 +91,7 @@ export const regions = {
 };
 export function materials(biome: Biome) {
   if (!Object.hasOwn(regions, biome)) throw new Error('Unknown biome: ' + biome);
-  return { ...regions[biome], biome, unlit: false, ruined: false };
+  return { ...regions[biome], biome, unlit: false, ruined: false, fieldstone: false };
 }
 
 export type Materials = ReturnType<typeof materials>;
@@ -127,7 +127,7 @@ export const pattern = (id: string, w: number, h: number, body: string) =>
   '</pattern>';
 
 // Extend staggered boards beyond the repeat so a joint never runs across the floor.
-export function surfaces(m: Materials) {
+export function surfaces(m: Materials, paving?: string) {
   const rng = random(1460);
   function course(id: string, base: string, w: number, h: number, cols: number, rows: number, plank = false) {
     const seam = dark(base, plank ? 0.37 : 0.42);
@@ -180,7 +180,7 @@ export function surfaces(m: Materials) {
   }[m.biome];
   return (
     course('plank', m.floor, w, h, 3, 9, true) +
-    course('flag', light(m.stone, 0.32), 1.08, 0.81, 5, 5) +
+    (paving ?? course('flag', light(m.stone, 0.32), 1.08, 0.81, 5, 5)) +
     course('ashlar', m.stone, 0.82, 0.43, 6, 6) +
     course('shingle', m.roof[1], 0.37, 0.28, 6, 6) +
     pattern(

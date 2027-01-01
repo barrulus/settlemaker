@@ -9,6 +9,7 @@ The index belongs to the engine version recorded in the file.
 | Authoring | [scripts/art](../scripts/art/README.md), [plan artwork](../src/caves/natural/) | Building forms, materials, landscapes, infrastructure and stamps. Edit these sources to change defaults. |
 | Runtime | [src/assets](../src/assets/README.md) | Placement metadata, measured bounds, generated glyphs, compatibility data and skin validation. The registry combines authored and procedural artwork. |
 | Optional example | [Fenland](examples/fenland.skin.json) | A separately imported biome with replacement artwork. |
+| Optional plan art | [Fieldstone](fieldstone/README.md) | Editable drawings and build instructions for the six plan generators. |
 | Downloads and previews | [symbols](../symbols/), [gallery](../docs/gallery.md) | Collection manifests, individual SVGs, sprites, review sheets and rendered examples. Local review builds go in `output/`. |
 | Archive | `artwork/archive/` in a source checkout | Historical comparisons only. Excluded from the published package, runtime and drawing catalogue. |
 

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(0,0) rotate(-7)">
+<g transform="translate(0 4) scale(1 0.76)" opacity="0.19">
+<circle cx="0" cy="0" r="33" fill="#392e2e"/>
+</g>
+<g transform="translate(-9,10) rotate(54) scale(1.1)">
+<path d="M-2-21Q-10-25-5-29Q-2-32 0-27Q6-32 7-27L3-21 2 19Q10 24 5 28L0 25Q-8 32-7 24L-3 20Z" fill="#beac94"/>
+<path d="M-2-22Q-8-27-5-29L0-26 5-28 2-22 0 20 4 26 0 23-5 26-2 20Z" fill="#f3e7cb"/>
+</g>
+<g transform="translate(9,5) rotate(117) scale(1.05)">
+<path d="M-2-21Q-10-25-5-29Q-2-32 0-27Q6-32 7-27L3-21 2 19Q10 24 5 28L0 25Q-8 32-7 24L-3 20Z" fill="#beac94"/>
+<path d="M-2-22Q-8-27-5-29L0-26 5-28 2-22 0 20 4 26 0 23-5 26-2 20Z" fill="#f3e7cb"/>
+</g>
+<g transform="translate(20,3) rotate(26) scale(0.81)">
+<path d="M-2-21Q-10-25-5-29Q-2-32 0-27Q6-32 7-27L3-21 2 19Q10 24 5 28L0 25Q-8 32-7 24L-3 20Z" fill="#beac94"/>
+<path d="M-2-22Q-8-27-5-29L0-26 5-28 2-22 0 20 4 26 0 23-5 26-2 20Z" fill="#f3e7cb"/>
+</g>
+<g transform="translate(-9,-12) rotate(-24)">
+<path d="M-14 2C-23-26 16-30 17-6L14 4 9 8 7 17-8 16-9 9Z" fill="#beac94"/>
+<path d="M-14-1Q-18-20 1-20L10-17 13-9 10-1 6 3 6 12-6 12-8 4Z" fill="#f3e7cb"/>
+<g transform="translate(-7 0) scale(1 0.83)">
+<circle cx="0" cy="0" r="4.8" fill="#503f38"/>
+</g>
+<g transform="translate(7 0) scale(1 0.83)">
+<circle cx="0" cy="0" r="4.8" fill="#503f38"/>
+</g>
+<path d="M-2 8L0 3 3 8Z" fill="#694532"/>
+<rect x="-6" y="12" width="2.4" height="4" rx="0" fill="#f3e7cb"/>
+<rect x="-2.6" y="12" width="2.4" height="4" rx="0" fill="#f3e7cb"/>
+<rect x="0.8" y="12" width="2.4" height="4" rx="0" fill="#f3e7cb"/>
+<rect x="4.2" y="12" width="2.4" height="4" rx="0" fill="#f3e7cb"/>
+<path d="M-6-17L-3-14-5-11 0-8" fill="none" stroke="#beac94" stroke-width="0.96"/>
+</g>
+<g transform="translate(20,22) rotate(48) scale(0.64)">
+<path d="M-14 2C-23-26 16-30 17-6L14 4 9 8 7 17-8 16-9 9Z" fill="#beac94"/>
+<path d="M-14-1Q-18-20 1-20L10-17 13-9 10-1 6 3 6 12-6 12-8 4Z" fill="#f3e7cb"/>
+<g transform="translate(-7 0) scale(1 0.83)">
+<circle cx="0" cy="0" r="4.8" fill="#503f38"/>
+</g>
+<g transform="translate(7 0) scale(1 0.83)">
+<circle cx="0" cy="0" r="4.8" fill="#503f38"/>
+</g>
+<path d="M-2 8L0 3 3 8Z" fill="#694532"/>
+<rect x="-6" y="12" width="2.4" height="4" rx="0" fill="#f3e7cb"/>
+<rect x="-2.6" y="12" width="2.4" height="4" rx="0" fill="#f3e7cb"/>
+<rect x="0.8" y="12" width="2.4" height="4" rx="0" fill="#f3e7cb"/>
+<rect x="4.2" y="12" width="2.4" height="4" rx="0" fill="#f3e7cb"/>
+<path d="M-6-17L-3-14-5-11 0-8" fill="none" stroke="#beac94" stroke-width="0.96"/>
+</g>
+</g>
+</svg>

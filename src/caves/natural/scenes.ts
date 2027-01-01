@@ -1,3 +1,4 @@
+import { flagstones } from './fieldstone-building.js';
 import type { Biome } from '../../appearance/biomes.js';
 import { symbolScale, isBuilding } from '../underground.js';
 import type { CaveRenderOptions } from '../render.js';
@@ -33,6 +34,7 @@ import { entryArt, openEntry, westEntry } from './entrances.js';
 import { materials, lighting, pattern, surfaces } from './materials.js';
 import { planDrawing } from '../plan-art.js';
 import { drawings, groups } from './stamps.js';
+import { cavernDefs, fieldstoneCavern } from './fieldstone-cavern.js';
 import { furnish } from './rooms.js';
 
 const trace = (points: Position[]) => 'M' + points.map((v) => pair(v.x, v.y)).join(' ');
@@ -97,7 +99,7 @@ function cavern(p: Plan, m: Materials, d: string, lake: string, rings: Position[
   const bed = glacial ? light(face, 0.58) : volcanic ? mix(m.floor, '#63504a', 0.51) : light(m.stone, 0.44);
 
   // Sweep a fractured ledge round the survey, with the light on its north-west face.
-  const rockwork = rings
+  const rockwork = m.fieldstone ? '' : rings
     .map((ring) => {
       const length = ring.length;
       const ledge = ring
@@ -165,6 +167,9 @@ function cavern(p: Plan, m: Materials, d: string, lake: string, rings: Position[
       })
       .join('');
   const blue = mix(m.water, '#086580', glacial ? 0.75 : 0.42);
+  if (m.fieldstone) {
+    return fieldstoneCavern(p, rings, face, bed, glacial ? blue : m.water) + group(edge, 'id="formations"');
+  }
   const pools = lake
     ? fill(lake, dark(blue, 0.35)) +
       clipped(
@@ -312,7 +317,7 @@ function buildings(p: Building, m: Materials, d: string, rings: Position[][]) {
         'id="open-below"',
       )
     : '';
-  const interior = p.furnished ? p.chambers.map((c) => furnish(p, c)).join('') : '';
+  const interior = p.furnished ? p.chambers.map((c) => furnish(p, c, m.fieldstone)).join('') : '';
   return (
     backdrop +
     outlook +
@@ -359,11 +364,14 @@ function fittings(p: Building, m: Materials) {
             a.x,
             a.y,
             times(Math.ceil(l), (j) =>
-              box((j * l) / Math.ceil(l), -1.18, 0.37, 2.36, paint('oak'), 0.05, stroke(ink, 0.07)),
+              box(
+                (j * l) / Math.ceil(l), -1.18, 0.37, 2.36, paint('oak'), 0.05,
+                m.fieldstone ? '' : stroke(ink, 0.07),
+              ),
             ) +
               both(
                 (s) =>
-                  line('M0 ' + s * 0.65 + 'h' + n(l), ink, 0.23) +
+                  line('M0 ' + s * 0.65 + 'h' + n(l), m.fieldstone ? '#4c5967' : ink, 0.23) +
                   line('M0 ' + s * 0.65 + 'h' + n(l), cream, 0.079),
               ),
             1,
@@ -376,7 +384,7 @@ function fittings(p: Building, m: Materials) {
   const size = p.kind === 'house' ? 1.4 : p.kind === 'castle' ? 2 : 3;
   return (
     rails +
-    (p.kind === 'mine' && p.furnished ? p.chambers.map((c) => furnish(p, c)).join('') : '') +
+    (p.kind === 'mine' && p.furnished ? p.chambers.map((c) => furnish(p, c, m.fieldstone)).join('') : '') +
     (p.fittings ?? [])
       .map(({ x, y, kind, angle }) => {
         if (kind === 'cart' && !p.furnished) return '';
@@ -439,6 +447,7 @@ function contents(p: Plan, options: CaveRenderOptions) {
 export function scene(p: Plan, biome: Biome, options: CaveRenderOptions) {
   const m = materials(biome);
   m.ruined = p.ruined;
+  m.fieldstone = options.art?.scene === 'fieldstone';
   m.unlit = p.kind === 'crypt' || p.ruined;
   if (m.unlit) m.stone = mix(m.stone, '#495363', 0.45);
   const { width: w, height: h } = p;
@@ -470,7 +479,7 @@ export function scene(p: Plan, biome: Biome, options: CaveRenderOptions) {
   const body =
     (natural ? cavern(p, m, d, lake, rings, paper) : buildings(p, m, d, rings)) +
     (p.kind === 'cave' ? '' : fittings(p, m) + (p.ruined ? damage(p) : '')) +
-    fade(box(0, 0, w, h, paint('flecks')), 0.54) +
+    fade(box(0, 0, w, h, paint('flecks')), m.fieldstone ? 0.22 : 0.54) +
     fade(box(0, 0, w, h, paint('noise')), 0.094) +
     (grid ? fill(d, paint('squares')) : '') +
     entryArt(p, m) +
@@ -494,7 +503,8 @@ export function scene(p: Plan, biome: Biome, options: CaveRenderOptions) {
     ? '<use xlink:href="#s-debris"/>' : drawing('debris');
   const defs =
     lighting(m) +
-    surfaces(m) +
+    (natural && m.fieldstone ? cavernDefs(lake) : '') +
+    surfaces(m, m.fieldstone && !natural ? flagstones(m) : undefined) +
     '<clipPath id="floor"><use xlink:href="#rim"/></clipPath>' +
     (lake ? clip('pool', lake) : '') +
     `<path id="rim" d="${d}" fill-rule="evenodd" clip-rule="evenodd"/>` +

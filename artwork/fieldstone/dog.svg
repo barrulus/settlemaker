@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(0,0) rotate(12)">
+<g transform="translate(3,4)" opacity="0.24">
+<path d="M-11-21Q-2-25 9-20C17-12 9-1 15 6C24 23 8 33-5 24Q-14 18-12 8C-9 1-19-13-11-21ZM-10-12L-21-18Q-25-22-20-25L-9-19ZM6-9L12-20Q15-28 19-24L16-14 10-7ZM-8 11L-15 23Q-18 30-12 29L0 19ZM8 17L16 31Q19 37 23 33L15 13Z" fill="#392e2e"/>
+</g>
+<path d="M4 20Q22 37 36 16" fill="none" stroke="#563f36" stroke-width="5"/>
+<path d="M4 20Q22 37 36 16" fill="none" stroke="#c8965f" stroke-width="3"/>
+<path d="M-10-12L-21-18Q-25-22-20-25L-9-19ZM6-9L12-20Q15-28 19-24L16-14 10-7ZM-8 11L-15 23Q-18 30-12 29L0 19ZM8 17L16 31Q19 37 23 33L15 13Z" fill="#c8965f"/>
+<path d="M-11-21Q-2-25 9-20C17-12 9-1 15 6C24 23 8 33-5 24Q-14 18-12 8C-9 1-19-13-11-21Z" fill="#563f36"/>
+<path d="M-11-21Q12-26 11-13L9 0Q21 12 12 22L4 25-8 18-11 9-10-3-14-10Z" fill="#976339"/>
+<path d="M-10-19L-4-19-6-10-3 2-4 9 1 21-8 17-11 9-10-4-14-10Z" fill="#c8965f"/>
+<path d="M-7-9Q-8 4-2 10L6 18 13 12 9-2 5-10Z" fill="#563f36"/>
+<path d="M-12-13Q0-6 12-14" fill="none" stroke="#ad6552" stroke-width="3.8"/>
+<circle cx="8.37" cy="-10.31" r="1.95" fill="#4c5967"/>
+<circle cx="8" cy="-11" r="1.6" fill="#cfa866"/>
+<circle cx="7.23" cy="-11.56" r="0.54" fill="#f3e7cb"/>
+<g transform="translate(-3,-23) rotate(-12)">
+<path d="M-10-6L-5-9-4-18H4L6-9 11-4 8 8-8 9-11 2Z" fill="#c8965f"/>
+<g transform="scale(-1 1)">
+<path d="M7-8Q19-4 13 12Q7 14 6 4Z" fill="#563f36"/>
+<path d="M8-6Q13-4 12 6L9 3Z" fill="#976339"/>
+</g>
+<g transform="scale(1 1)">
+<path d="M7-8Q19-4 13 12Q7 14 6 4Z" fill="#563f36"/>
+<path d="M8-6Q13-4 12 6L9 3Z" fill="#976339"/>
+</g>
+<path d="M-6-7L-1-11 4-8 6 2 0 9-6 4Z" fill="#976339"/>
+<path d="M-1-9L1-9 2 2 0 4Z" fill="#ded4be"/>
+<g transform="translate(0 -18) scale(1 0.53)">
+<circle cx="0" cy="0" r="3" fill="#3d373a"/>
+</g>
+<circle cx="-5.5" cy="-6" r="1.03" fill="#3d373a"/>
+<circle cx="5.5" cy="-6" r="1.03" fill="#3d373a"/>
+</g>
+</g>
+</svg>

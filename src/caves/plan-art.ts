@@ -30,6 +30,8 @@ export interface PlanPackDefinition {
   generator: UndergroundKind;
   id: string;
   name: string;
+  /** Opt in to a built-in surface treatment. Imported artwork never supplies executable code. */
+  scene?: 'fieldstone';
   glyphs?: Record<string, { body: string }>;
 }
 declare const validated: unique symbol;
@@ -37,6 +39,7 @@ export interface PlanArt {
   readonly generator: UndergroundKind;
   readonly name: string;
   readonly id: string;
+  readonly scene?: 'fieldstone';
   readonly [validated]: true;
 }
 const packs = new WeakMap<PlanArt, Map<string, string>>();
@@ -44,7 +47,8 @@ const packs = new WeakMap<PlanArt, Map<string, string>>();
 export function createPlanArt(def: PlanPackDefinition): PlanArt {
   if (!def || def.version !== 1 || typeof def.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(def.id)
       || typeof def.name !== 'string' || !def.name.trim()
-      || Object.keys(def).some(k => !['version', 'generator', 'name', 'id', 'glyphs'].includes(k)))
+      || (def.scene !== undefined && def.scene !== 'fieldstone')
+      || Object.keys(def).some(k => !['version', 'generator', 'name', 'id', 'glyphs', 'scene'].includes(k)))
     throw Error('Expected a version 1 plan pack with a lowercase id, name and generator');
   const allowed = new Set(planSlots(def.generator));
   const bodies = new Map<string, string>();
@@ -57,7 +61,7 @@ export function createPlanArt(def: PlanPackDefinition): PlanArt {
       bodies.set(id, skinSvg(glyph.body, id, 'custom-' + id));
     }
   }
-  const art = Object.freeze({ generator: def.generator, name: def.name, id: def.id }) as PlanArt;
+  const art = Object.freeze({ generator: def.generator, name: def.name, id: def.id, ...(def.scene ? { scene: def.scene } : {}) }) as PlanArt;
   packs.set(art, bodies);
   return art;
 }
