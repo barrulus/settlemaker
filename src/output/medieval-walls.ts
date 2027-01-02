@@ -5,7 +5,7 @@ import type { RenderTheme } from './render-theme.js';
 type P = { x: number; y: number };
 type Wall = { a: P; b: P };
 type Gate = P & { radius?: number; u: number; v: number };
-type Layer = [string, string, number?, number?];
+type Layer = [string, string, number?, number?, 'shadow'?];
 
 // Clip each edge against all openings, including cuts that span a corner.
 export function wallRuns(
@@ -78,8 +78,12 @@ export function medievalWalls(
   let base = '',
     wall = '',
     top = '',
+    rim = '',
+    shadeBand = '',
+    stones = '',
     courses = '',
     blocks = '',
+    caps = '',
     coping = '',
     lightEdge = '',
     shadow = '',
@@ -88,17 +92,28 @@ export function medievalWalls(
     const p = at(from, 0),
       q = at(to, 0);
     if (high && Math.abs(v) > 0.25) runs.push(p.y < q.y ? { a: p, b: q } : { a: q, b: p });
-    const run = (y: number) => inkLine([p.x, p.y + y], [q.x, q.y + y], 0.16, 3.3, p.x + q.y);
-    const point = (x: number, y: number) => {
-      const p = at(x, 0);
+    // Draw the surveyed strips as open-ended surfaces. In a tilted view
+    // adjacent strips may be painted at different depths, so even a single
+    // transverse stroke would leave a seam in the middle of a long wall.
+    const near = (u < 0 ? -1 : 1) * width / 2;
+    const point = (x: number, y: number, side = 0) => {
+      const p = at(x, side * near);
       return xy(p.x, p.y + y);
     };
-    shadow += run(1.6);
-    base += run(0.65);
-    top += run(-lift);
-    wall += run(0.65) + 'L' + point(to, -lift) + 'L' + point(from, -lift) + 'Z';
-    const front = (Math.abs(u) * width) / 2;
-    if (detail && high) for (const y of [1, 2, 3]) courses += run(front - lift + y);
+    const strip = (a: number, b: number, za: number, zb: number, left = 1, right = 1) =>
+      'M' + point(a, za, left) + 'L' + point(b, za, left) +
+      'L' + point(b, zb, right) + 'L' + point(a, zb, right) + 'Z';
+    const edge = (z: number, side = 1) => 'M' + point(from, z, side) + 'L' + point(to, z, side);
+    // A small overlap covers antialiasing at consecutive survey points.
+    const a = from - 0.09, b = to + 0.09;
+    shadow += edge(high ? 1.48 : 0.92, 0);
+    wall += strip(a, b, -lift - 0.08, 0);
+    base += edge(0);
+    top += strip(a, b, -lift, -lift, -1, 1);
+    rim += edge(-lift, -1) + edge(-lift);
+    shadeBand += strip(a, b, -lift, -lift + (high ? 0.46 : 0.2));
+    lightEdge += edge(-lift, -0.72);
+    const front = Math.abs(u) * width / 2;
     const count = Math.max(1, Math.round((to - from) / (wood ? 0.64 : high ? spacing : 1.3)));
     const pitch = (to - from) / count;
     for (let i = 0; i < count; i++) {
@@ -123,10 +138,7 @@ export function medievalWalls(
           'Z';
         lightEdge += 'M' + point(x - r, h) + 'L' + point(x - r * 0.9, front + 0.22);
       } else if (high) {
-        const atEdge = (s: number, z: number) => {
-          const t = at(s, (u < 0 ? -1 : 1) * 0.8);
-          return xy(t.x, t.y - lift + z);
-        };
+        const atEdge = (s: number, z: number) => point(s, z - lift, 1);
         const h = -0.94 + 0.12 * wear;
         const crest = desert ? 'L' + atEdge(x, h - 0.82) : '';
         blocks +=
@@ -153,38 +165,41 @@ export function medievalWalls(
             point(x - r, y + 3.7);
         coping += 'M' + atEdge(x - r, h) + 'L' + atEdge(x + r, h);
         // On receding walls we see the top of each merlon as well as its face.
-        if (Math.abs(v) > 0.42) {
-          const back = (s: number) => {
-            const a = at(s, (u < 0 ? -1 : 1) * 0.12);
-            return xy(a.x, a.y - lift + h);
-          };
-          blocks += 'M' + atEdge(x - r, h) + 'L' + back(x - r) + 'L' + back(x + r) + 'L' + atEdge(x + r, h) + 'Z';
-          if (detail) coping += 'M' + back(x) + 'L' + atEdge(x, h);
+        if (!desert && Math.abs(v) > 0.18) {
+          caps += strip(x - r, x + r, h - lift, h - lift, 1, 0.24);
         }
-        if (detail)
-          for (let k = 0; k < 4; k++) {
-            const s = x + ((k % 2) - 0.5) * pitch * 0.45;
-            courses += 'M' + point(s, y + k) + 'L' + point(s + 0.08 * wear, y + k + 1);
-          }
+        if (detail && Math.abs(u) > 0.16) {
+          // Stagger a few lighter blocks and broken mortar joints. Most
+          // stones share the colour of the unmarked surrounding face.
+          const k = 1 + Math.floor((wear + 1) * 1.45);
+          const z = (k / 4 - 1) * lift;
+          const seam = x + pitch * 0.21 * wear;
+          const end = x + pitch * 0.46;
+          stones += strip(seam, end, z, z + 0.84);
+          courses += 'M' + point(x - pitch * 0.44, z, 1) + 'L' + point(end, z, 1)
+            + 'M' + point(seam, z, 1) + 'L' + point(seam, z + 0.84, 1);
+        }
       } else courses += 'M' + point(x, y - 0.32) + 'L' + point(x + wear * 0.23, front + 0.55);
     }
   });
   layers.push(
-    [shadow, shadowColor, width + 1.3, shadowOpacity],
-    [base, ink, width + 0.68],
-    [base, face, width],
+    [shadow, shadowColor, width + 1.22, shadowOpacity, 'shadow'],
     [wall, face],
-    [courses, ink, 0.11, 0.74],
-    [top, ink, width + 0.65],
-    [top, high ? stone : light, width],
-    [top, light, width * 0.44],
+    [stones, light, undefined, 0.22],
+    [courses, ink, 0.08, 0.32],
+    [shadeBand, ink, undefined, 0.28],
+    [base, ink, 0.17],
+    [top, high && !snow ? stone : light],
+    [top, ink, undefined, high ? 0.22 : 0.08],
+    [rim, ink, 0.14],
     [blocks, stone],
-    [blocks, ink, 0.22],
-    [coping, light, 0.28],
+    [blocks, ink, 0.11, 0.78],
+    [caps, light],
+    [caps, ink, 0.085, 0.65],
+    [coping, light, 0.12],
     [parapet, face],
-    ...(snow ? [[top, light, high ? 1.34 : 0.36] as Layer] : []),
-    [parapet, ink, 0.12],
-    [lightEdge, light, 0.1],
+    [parapet, ink, 0.095],
+    [lightEdge, light, 0.13],
   );
   if (high) {
     // A surveyed wall can be split every few metres. Carry the join
@@ -203,7 +218,11 @@ export function medievalWalls(
       const ring = (h: number) => 'M' + p(-1, h) + 'Q' + p(0, h + 2.54) + ' ' + p(1, h);
       const drum = ring(1.49) + 'L' + p(1, t) + 'L' + p(-1, t) + 'Z';
       const shade = 'M' + p(0.38, t) + 'L' + p(0.38, 2.52) + 'Q' + p(0.76, 2.2) + ' ' + p(1, 1.5) + 'L' + p(1, t) + 'Z';
-      layers.push([drum, stone], [shade, '#866248'], [drum, ink, 0.42], [ring(0.53) + ring(t + 0.84), ink, 0.23]);
+      const mid = 'M' + p(0.06, t) + 'L' + p(0.06, 2.74) + 'Q' + p(0.6, 2.64) + ' ' + p(1, 1.5) + 'L' + p(1, t) + 'Z';
+      layers.push(
+        [drum, stone], [mid, face, undefined, 0.68], [shade, '#866248', undefined, 0.82],
+        [drum, ink, 0.19], [ring(0.53) + ring(t + 0.84), ink, 0.14, 0.72],
+      );
       let cuts = '',
         seams = '';
       for (const u of [-0.6, 0, 0.6]) {
@@ -221,7 +240,7 @@ export function medievalWalls(
             seams += 'M' + p(u, a) + 'L' + p(u, a + 0.92);
           }
         }
-      layers.push([seams, ink, 0.093, 0.7], [cuts, ink, 0.54]);
+      layers.push([seams, ink, 0.075, 0.28], [cuts, ink, 0.54]);
       // Only a wall coming towards us hides the foot of the drum. Rejoin
       // its walk at the curved masonry, never across a clipped gate opening.
       for (const { a, b } of runs) {
@@ -278,10 +297,11 @@ export function medievalWalls(
           edge(end, w);
         layers.push(
           [side, face],
-          ['M' + edge(front, w) + 'L' + edge(front, w, lift) + 'L' + edge(end, w, lift), ink, 0.3],
+          ['M' + edge(front, w) + 'L' + edge(front, w, lift) + 'L' + edge(end, w, lift), ink, 0.17],
           [walk + 'Z', stone],
-          [walk, ink, 0.33],
-          ['M' + edge(join(0), 0) + 'L' + edge(end, 0), light, 0.83],
+          [walk + 'Z', ink, undefined, 0.22],
+          [walk, ink, 0.14],
+          ['M' + edge(rear, -w) + 'L' + edge(end, -w), light, 0.13],
         );
         for (let s = front + 0.24; s + 1.15 < end; s += spacing) {
           const tooth =
@@ -298,7 +318,7 @@ export function medievalWalls(
             'L' +
             edge(s + 1.15, w) +
             'Z';
-          layers.push([tooth, light], [tooth, ink, 0.2]);
+          layers.push([tooth, light], [tooth, ink, 0.11]);
         }
       }
       // Roofed watches in wet and snowy regions, open battlements in dry ones.
@@ -320,19 +340,19 @@ export function medievalWalls(
         layers.push(
           [cap, roof],
           ['M' + p(-1.15, t) + 'L' + tip + 'L' + p(-0.24, t + 1.3) + 'Z', '#837561'],
-          [cap, ink, 0.38],
+          [cap, ink, 0.19],
           ['M' + p(0.48, t + 1.19) + 'L' + tip + 'L' + p(-0.03, t - 6.82), ink, 0.21],
         );
       } else {
         const deck = ring(t) + 'Q' + p(0, t - 2.55) + ' ' + p(-1, t) + 'Z';
-        layers.push([deck, '#77543b'], [deck, ink, 0.38]);
+        layers.push([deck, '#77543b'], [deck, ink, 0.18]);
         let teeth = '';
         for (let i = 0; i < 12; i++) {
           const a = (i * Math.PI) / 6;
           const at = (d: number, z: number) => p(Math.cos(a + d), t + Math.sin(a + d) * 1.27 + z);
           teeth += 'M' + at(-0.17, 0.29) + 'L' + at(-0.17, -0.82) + 'L' + at(0.17, -0.82) + 'L' + at(0.17, 0.29) + 'Z';
         }
-        layers.push([teeth, light], [teeth, ink, 0.23]);
+        layers.push([teeth, light], [teeth, ink, 0.12]);
       }
     }
   }

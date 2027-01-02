@@ -88,3 +88,24 @@ it('projects the medieval harbour fixtures and working stages into repeatable SV
   expect(svg).not.toMatch(/NaN|Infinity|undefined/);
   expect((await sharp(Buffer.from(svg)).png().toBuffer()).length).toBeGreaterThan(500);
 });
+
+it('keeps the hull on its berth and raises the rigging as the camera descends', async () => {
+  const { PALETTES } = await import('../src/output/palette.js');
+  const { medievalWaterfront, waterfrontSvg } = await import('../src/output/medieval-waterfront.js');
+  const theme = themeFrom(PALETTES.medieval);
+  const draw = (degrees: number) => {
+    const angle = degrees * Math.PI / 180;
+    const depth = Math.sin(angle);
+    const art = medievalWaterfront(theme, 'temperate', {
+      depth, height: 0.7 + 0.65 * Math.cos(angle), lift: 2.25 / Math.tan(angle),
+    });
+    art.boat({ x: 0, y: 0 }, { x: 20, y: 0 }, 5, 2);
+    const hull = art.layers.find(([, paint, width]) => paint === theme.smTimber && !width);
+    const ys = [...waterfrontSvg(art).matchAll(/,(-?[\d.]+)/g)].map(m => Number(m[1]) * depth);
+    return { hull, height: -Math.min(...ys) };
+  };
+  const high = draw(55), low = draw(32);
+  expect(high.hull).toBeDefined();
+  expect(low.hull).toEqual(high.hull);
+  expect(low.height).toBeGreaterThan(high.height);
+});

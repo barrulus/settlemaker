@@ -6,7 +6,7 @@ type Point = [number, number];
 
 /** Survey axes rotate on the ground. Roofs, masonry courses and parapets
  * share the same elevation axis as the surrounding streets. */
-export function estateMarks(id: string, angle: number, theme: RenderTheme, region = 'temperate'): Mark[] {
+export function estateMarks(id: string, angle: number, theme: RenderTheme, region = 'temperate', lift?: number): Mark[] {
   const marks: Mark[] = [];
   const { smStone: stone, smInk: ink, landmarkFill: slate, buildingFill: tile } = theme;
   const desert = region === 'desert',
@@ -18,13 +18,14 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme, regio
     lead = '#746e60';
   // Baths have no assigned street entrance. Present the nearer arcade
   // on the square lot, with enough of a return to show the depth.
-  if (id.endsWith('bathhouse')) {
+  if (lift === undefined && id.endsWith('bathhouse')) {
     angle -= Math.round(angle / (Math.PI / 2)) * (Math.PI / 2);
     if (Math.abs(angle) < 0.27) angle = angle < 0 ? -0.27 : 0.27;
   }
   const c = Math.cos(angle),
     s = Math.sin(angle);
-  const point = (x: number, y: number, z = 0): Point => [x * c - y * s, x * s + y * c - z];
+  const vertical = lift ?? 1;
+  const point = (x: number, y: number, z = 0): Point => [x * c - y * s, x * s + y * c - z * vertical];
   function paint(fill: string, weight: number, ...points: Point[]) {
     marks.push({ fill, weight, points });
   }
@@ -113,6 +114,10 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme, regio
     const order = [0, 1, 2, 3].sort((i, j) => rim[i][1] + rim[(i + 1) % 4][1] - rim[j][1] - rim[(j + 1) % 4][1]);
     for (const i of order) {
       const j = (i + 1) % 4;
+      if (lift !== undefined) {
+        const [a, b] = rim[i];
+        if ((rim[j][0] - a) * (ridge[i][1] - b) <= (rim[j][1] - b) * (ridge[i][0] - a)) continue;
+      }
       const light = rim[i][0] + rim[j][0] + rim[i][1] + rim[j][1] < 2 * (point(x, y, z)[0] + point(x, y, z)[1]);
       face(
         tropical ? (light ? '#dba952' : tile) : red ? (light ? '#ca8050' : tile) : light ? lead : slate,
@@ -151,9 +156,9 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme, regio
   }
   function turret(x: number, y: number, r: number, h: number, spire: boolean) {
     const [a, b] = point(x, y);
-    const at = (u: number, z: number): Point => [a + r * u, b - z];
+    const at = (u: number, z: number): Point => [a + r * u, b - z * vertical];
     const ring = (z: number) =>
-      Array.from({ length: 10 }, (_, i) => at(Math.cos((i * Math.PI) / 5), z - r * 0.57 * Math.sin((i * Math.PI) / 5)));
+      Array.from({ length: 10 }, (_, i) => at(Math.cos((i * Math.PI) / 5), z - r * 0.57 * Math.sin((i * Math.PI) / 5) / vertical));
     const low = ring(0),
       high = ring(h);
     face(stone, ...low.slice(0, 6), high[5], high[0]);
@@ -178,7 +183,7 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme, regio
   // steeply pitched roofs use different heights for the same building.
   function crown(x: number, y: number, z: number, radius: number, rise: number) {
     const [a, b] = point(x, y, z);
-    const cap = regionalCap(region, theme, a, b, radius, rise);
+    const cap = regionalCap(region, theme, a, b, radius, rise * vertical);
     marks.push(...cap);
     return cap.length > 0;
   }
@@ -198,7 +203,7 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme, regio
       add(x, 0, () => {
         const [a, b] = point(x, 0, 25);
         if (crown(x, 0, 25, r, r * 1.36)) return;
-        const dome = (u: number, h: number): Point => [a + u * r, b - h * r];
+        const dome = (u: number, h: number): Point => [a + u * r, b - h * r * (h > 0 ? vertical : 1)];
         const rib = (u: number) => [
           dome(0, 1.2),
           dome(0.53 * u, 1.03),
@@ -220,7 +225,7 @@ export function estateMarks(id: string, angle: number, theme: RenderTheme, regio
         paint('none', 0.7, [a, b], [a - 1, b - 3], [a + 2, b - 7], [a + 2, b - 10], [a, b - 12]);
       });
     }
-    add(0, 30, () => {
+    if (lift === undefined || c > 0) add(0, 30, () => {
       block(0, 30, 22, 11, 17, stone);
       roof(0, 30, 25, 14, 17, 7, true);
       const door = (x: number, h: number) => point(x, 35.5, h);
