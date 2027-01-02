@@ -171,7 +171,10 @@ it('rejoins the near wall at the tower face across subdivisions without filling 
   const gates = [{ ...origin, u: 0, v: 1 }];
   const layers = medievalWalls([{ a: { x: 0, y: -30 }, b: { x: 0, y: 30 } }], gates, [], theme, true);
   expect(JSON.stringify(layers)).not.toMatch(/NaN|Infinity|undefined/);
-  expect(layers.filter(([, , width]) => width === 0.33)).toHaveLength(1);
+  // Only the near approach gets a five-sided walk meeting the curved drum.
+  const walks = layers.filter(([d, colour, width]) =>
+    colour === theme.smStone && !width && /^M[^MLQ]+(L[^MLQ]+){4}Z$/.test(d));
+  expect(walks).toHaveLength(1);
 });
 
 it('combines the Medieval climate and local cover before applying explicit paints', async () => {
@@ -296,4 +299,89 @@ it('projects regional harbour fixtures, walls and trees with deterministic ink p
   const trees = ['oak', 'fan-palm', 'acacia', 'treeline-spruce', 'windswept-pine'].map(kind =>
     medievalTree(17, '#647834', /pine|spruce/.test(kind), kind).map(p => p.d).join(''));
   expect(new Set(trees).size).toBe(trees.length);
+});
+
+it('anchors projected houses to their lots while the roof rises with the camera tilt', async () => {
+  const { PALETTES, themeFrom, medievalBuilding } = await import('../src/index.js');
+  const draw = (lift: number) => medievalBuilding('sm-house', [0, 0, 80, 60], 1,
+    themeFrom(PALETTES.medieval), 0, 1, 'temperate', undefined, lift)!;
+  const ys = (lift: number) => draw(lift).silhouette.match(/-?[\d.]+,-?[\d.]+/g)!
+    .map(point => Number(point.split(',')[1]));
+  expect(Math.max(...ys(3))).toBeCloseTo(Math.max(...ys(1.5)), 1);
+  expect(Math.min(...ys(3))).toBeLessThan(Math.min(...ys(1.5)) - 10);
+});
+
+it('keeps the first masonry corner fixed on the survey as the camera drops', async () => {
+  const { PALETTES, themeFrom, medievalBuilding } = await import('../src/index.js');
+  const theme = themeFrom(PALETTES.medieval);
+  // Street bearings from the estuary, seed 42 and population 5,000.
+  for (const [slot, degrees] of [
+    ['inn', 16], ['warehouse', 152], ['market-hall', 28], ['guildhall', -104],
+    ['temple-hall', 154], ['bathhouse', 29], ['workshop', -70], ['chapel', 90],
+  ] as const) {
+    const angle = degrees * Math.PI / 180;
+    const draw = (pitch: number) => medievalBuilding('sm-city-' + slot, [0, 0, 125, 100], 0,
+      theme, angle, 1, 'temperate', undefined, 2.25 / Math.tan(pitch * Math.PI / 180))!;
+    const high = draw(55), low = draw(32);
+    const start = (d: string) => d.match(/^M[-\d.]+,[-\d.]+/)![0];
+    expect(start(low.strokes[0].d), slot).toBe(start(high.strokes[0].d));
+    expect(low.silhouette).not.toEqual(high.silhouette);
+    expect(low.body).not.toMatch(/NaN|undefined|Infinity/);
+  }
+});
+
+it('turns the striped market roof with its block while keeping posts vertical', async () => {
+  const { PALETTES, themeFrom } = await import('../src/index.js');
+  const { projectedLandmark } = await import('../src/output/projected-landmarks.js');
+  for (const angle of [0.48, -1.17, 2.22]) {
+    const { marks } = projectedLandmark('sm-city-market-hall', themeFrom(PALETTES.medieval), angle, 'temperate', 1.57)!;
+    const [a, b] = marks.find(m => m.fill === '#ffe4aa')!.points;
+    expect((b[1] - a[1]) / (b[0] - a[0])).toBeCloseTo(Math.tan(angle), 8);
+    const posts = marks.filter(m => m.weight === 1.3);
+    expect(posts).toHaveLength(3);
+    for (const { points: [top, base] } of posts) {
+      expect(top[0]).toBeCloseTo(base[0], 8);
+      expect(top[1]).toBeLessThan(base[1]);
+    }
+  }
+});
+
+it('leaves the masonry face continuous when adjacent wall lengths are painted separately', async () => {
+  const { PALETTES, themeFrom } = await import('../src/index.js');
+  const { medievalWalls } = await import('../src/output/medieval-walls.js');
+  const { default: sharp } = await import('sharp');
+  const theme = themeFrom(PALETTES.medieval);
+  const run = (x: number) => medievalWalls([{ a: { x, y: 7 }, b: { x: x + 10, y: 7 } }], [], [], theme, false)
+    // Ground shadows are batched and painted below all raised geometry.
+    .filter(([, , , , role]) => role !== 'shadow')
+    .map(([d, paint, width, opacity]) =>
+      `<path d="${d}" opacity="${opacity ?? 1}" ${width
+        ? `fill="none" stroke="${paint}" stroke-width="${width}"` : `fill="${paint}"`}/>`).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 20 10"
+    stroke-linecap="round">${run(0)}${run(10)}</svg>`;
+  const pixels = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer();
+  // The colour should stay constant right through the join at x = 10.
+  for (const y of [53, 61, 73]) {
+    const pixel = (x: number) => pixels.subarray((y * 200 + x) * 4, (y * 200 + x + 1) * 4);
+    expect(pixel(80)[3]).toBe(255);
+    for (let x = 90; x <= 110; x++) expect(pixel(x)).toEqual(pixel(80));
+  }
+});
+
+it('keeps bridge landings level as the camera lowers and the crown rises', async () => {
+  const { PALETTES, themeFrom } = await import('../src/index.js');
+  const { medievalWaterfront } = await import('../src/output/medieval-waterfront.js');
+  const theme = themeFrom(PALETTES.medieval);
+  const a = { x: -24, y: 0 }, b = { x: 24, y: 0 };
+  const draw = (depth: number, region: string) => {
+    const art = medievalWaterfront(theme, region, { depth, height: 1, lift: 1 });
+    art.bridge(a, b, 4);
+    const layers = art.layers.splice(0);
+    art.bridge(b, a, 4);
+    expect(art.layers).toEqual(layers);
+    const deck = layers.find(([d, , width]) => !width && d.startsWith('M-24,-2'))![0];
+    expect(deck).toContain('24,2');
+    return Math.min(...[...deck.matchAll(/,(-?[\d.]+)/g)].map(match => Number(match[1])));
+  };
+  for (const region of ['temperate', 'tropical']) expect(draw(0.5, region)).toBeLessThan(draw(0.85, region));
 });

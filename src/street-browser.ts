@@ -16,8 +16,8 @@ export { hasMedievalBuilding, isTownhouse, inkLine, medievalTree, medievalBuildi
 export { blend, cssHex, themeFrom } from './output/render-theme.js';
 export { decodeJsonParam, decodeBurgParam, encodeBurgParam, UrlCodecError } from './url/codec.js';
 export { parseSettlementUrl, sanitizeThemeOverrides } from './url/params.js';
-export { boundsOfPoints, createBoundsIndex } from './geom/bounds.js';
-export { inWater, snapshotWaterRings, waterIndex } from './generator/water-index.js';
+export { boundsOfPoints, createBoundsIndex, overlapsBounds } from './geom/bounds.js';
+export { createWaterIndex, inWater, snapshotWaterRings, waterIndex } from './generator/water-index.js';
 export { standSpecies, parkSpecies, landscapeHash } from './assets/flora-stands.js';
 import { SM_TOKENS } from './assets/refined-style.js';
 import { ART_TOKENS } from './assets/artwork-data.js';
